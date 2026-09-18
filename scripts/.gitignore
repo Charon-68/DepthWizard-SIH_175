@@ -1,0 +1,35 @@
+cat > .gitignore <<'EOF'
+# Python
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtual environment
+.venv
+.venv/
+venv/
+env/
+
+# macOS
+.DS_Store
+
+# GAMUS dataset
+data/
+*.h5
+*.hdf5
+
+# Generated visualizations
+*.png
+*.jpg
+*.jpeg
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+EOF
