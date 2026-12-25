@@ -1,0 +1,164 @@
+import warnings
+
+import numpy as np
+import pytest
+import rasterio
+from PIL import Image
+from rasterio.transform import from_origin
+
+from src.photo import PhotoError, read_photo
+
+
+def picture(height=60, width=80):
+    """Red rises to the right and green rises downwards, so any turn or flip shows."""
+    rows, cols = np.mgrid[0:height, 0:width]
+    return np.stack([cols * 255 // width, rows * 255 // height, rows * 0 + 90], -1).astype(np.uint8)
+
+
+def write_tiff(path, bands, crs="EPSG:32643", transform=None, **more):
+    bands = np.asarray(bands)
+    transform = transform or from_origin(500000, 2000000, 0.6, 0.6)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # rasterio warns when there are no coordinates
+        with rasterio.open(path, "w", driver="GTiff", count=len(bands), height=bands.shape[1],
+                           width=bands.shape[2], dtype=bands.dtype, crs=crs,
+                           transform=transform, **more) as file:
+            file.write(bands)
+    return path
+
+
+@pytest.mark.parametrize("name", ["a.png", "a.jpg", "a.tif", "a.webp", "a.bmp"])
+def test_ordinary_pictures_have_no_scale(tmp_path, name):
+    Image.fromarray(picture()).save(tmp_path / name)
+    photo = read_photo(tmp_path / name)
+    assert photo.rgb.shape == (60, 80, 3) and photo.rgb.dtype == np.uint8
+    assert abs(photo.rgb.astype(int) - picture()).mean() < 6
+    assert photo.pixel is None and photo.crs is None and photo.valid.all()
+
+
+def test_a_scale_can_be_given(tmp_path):
+    Image.fromarray(picture()).save(tmp_path / "a.png")
+    assert read_photo(tmp_path / "a.png", metres_per_pixel=0.6).pixel == (0.6, 0.6)
+    for wrong in (0, -1, float("nan"), 5000):
+        with pytest.raises(PhotoError, match="metres per pixel"):
+            read_photo(tmp_path / "a.png", metres_per_pixel=wrong)
+
+
+def test_a_phone_photo_is_turned_the_right_way_up(tmp_path):
+    exif = Image.Exif()
+    exif[0x0112] = 6  # the camera was held on its side
+    Image.fromarray(np.rot90(picture())).save(tmp_path / "a.jpg", exif=exif, quality=95)
+    photo = read_photo(tmp_path / "a.jpg")
+    assert abs(photo.rgb.astype(int) - picture()).mean() < 6
+
+
+def test_grey_palette_and_cmyk_pictures_become_colour(tmp_path):
+    for mode in ("L", "P", "CMYK", "1", "LA"):
+        path = tmp_path / f"{mode}.tif" if mode == "CMYK" else tmp_path / f"{mode}.png"
+        Image.fromarray(picture()).convert("RGB").convert(mode).save(path)
+        assert read_photo(path).rgb.shape == (60, 80, 3)
+
+
+def test_transparent_pixels_are_marked_not_black_ground(tmp_path):
+    alpha = np.full((60, 80), 255, np.uint8)
+    alpha[:, :20] = 0
+    Image.fromarray(np.dstack([picture(), alpha])).save(tmp_path / "a.png")
+    photo = read_photo(tmp_path / "a.png")
+    assert not photo.valid[:, :20].any() and photo.valid[:, 20:].all()
+
+
+def test_sixteen_bit_pictures_are_stretched_once_for_all_bands(tmp_path):
+    deep = picture().astype(np.uint16) * 7 + 100  # 11-bit data, as satellites deliver
+    path = write_tiff(tmp_path / "a.tif", deep.transpose(2, 0, 1))
+    photo = read_photo(path)
+    assert photo.rgb.max() > 240 and photo.rgb.min() < 15
+    # One stretch for all bands keeps the colours: red still equals green where it did before.
+    same = picture()[..., 0] == picture()[..., 1]
+    assert (photo.rgb[same][:, 0] == photo.rgb[same][:, 1]).all()
+    assert any("16-bit" in note for note in photo.notes)
+    Image.fromarray(deep[..., 0]).save(tmp_path / "grey16.png")
+    assert read_photo(tmp_path / "grey16.png").rgb.max() > 240
+
+
+def test_geotiff_gives_ground_pixel_size_and_place(tmp_path):
+    photo = read_photo(write_tiff(tmp_path / "a.tif", picture().transpose(2, 0, 1)))
+    assert photo.pixel == pytest.approx((0.6, 0.6), rel=2e-3)
+    assert photo.crs.to_epsg() == 32643 and photo.transform.a == 0.6
+
+
+def test_pixel_size_is_measured_on_the_ground_in_any_coordinates(tmp_path):
+    """Degrees are not metres, and web maps are stretched towards the poles."""
+    bands = picture().transpose(2, 0, 1)
+    degrees = write_tiff(tmp_path / "deg.tif", bands, "EPSG:4326",
+                         from_origin(77.2, 60.0, 1e-5, 1e-5))
+    height, width = read_photo(degrees).pixel
+    assert height == pytest.approx(1.114, rel=2e-3)  # a hundred-thousandth degree at 60 north
+    assert width == pytest.approx(0.558, rel=2e-3)
+    web = write_tiff(tmp_path / "web.tif", bands, "EPSG:3857", from_origin(0, 8399738, 1, 1))
+    assert read_photo(web).pixel == pytest.approx((0.5, 0.5), rel=1e-2)
+    feet = write_tiff(tmp_path / "ft.tif", bands, "EPSG:2263", from_origin(1e6, 2e5, 1, 1))
+    assert read_photo(feet).pixel == pytest.approx((0.3048, 0.3048), rel=2e-3)
+
+
+def test_extra_bands_and_empty_borders_of_a_geotiff(tmp_path):
+    bands = np.concatenate([picture().transpose(2, 0, 1), np.full((1, 60, 80), 200, np.uint8)])
+    bands[:, :, :10] = 0
+    photo = read_photo(write_tiff(tmp_path / "a.tif", bands, nodata=0, photometric="RGB",
+                                  alpha="NO"))
+    assert photo.rgb.shape == (60, 80, 3)
+    assert not photo.valid[:, :10].any() and photo.valid[5:, 12:].all()
+
+
+def test_a_huge_photo_is_read_smaller_with_a_matching_scale(tmp_path):
+    path = write_tiff(tmp_path / "a.tif", picture(600, 800).transpose(2, 0, 1))
+    photo = read_photo(path, most_pixels=120_000)
+    assert photo.rgb.shape == (300, 400, 3)
+    assert photo.pixel == pytest.approx((1.2, 1.2), rel=5e-3)
+    assert photo.transform.a == pytest.approx(1.2)
+    assert any("smaller" in note for note in photo.notes)
+    Image.fromarray(picture(600, 800)).save(tmp_path / "b.png")
+    assert read_photo(tmp_path / "b.png", 0.5, most_pixels=120_000).pixel == (1.0, 1.0)
+
+
+@pytest.mark.parametrize("content, words", [
+    (b"", "empty"), (b"hello, I am a text file", "not a picture"),
+    (b"\x89PNG\r\n\x1a\n" + b"0" * 40, "damaged"), (None, "No such file"),
+])
+def test_bad_files_are_explained(tmp_path, content, words):
+    path = tmp_path / "photo.png"
+    if content is not None:
+        path.write_bytes(content)
+    with pytest.raises(PhotoError, match=words):
+        read_photo(path)
+
+
+def test_cut_off_small_and_folder_inputs_are_explained(tmp_path):
+    Image.fromarray(np.random.default_rng(0).integers(0, 255, (200, 200, 3), np.uint8)).save(
+        tmp_path / "whole.jpg")
+    data = (tmp_path / "whole.jpg").read_bytes()
+    (tmp_path / "cut.jpg").write_bytes(data[: len(data) // 2])
+    with pytest.raises(PhotoError, match="cut off or damaged"):
+        read_photo(tmp_path / "cut.jpg")
+    with pytest.raises(PhotoError, match="folder"):
+        read_photo(tmp_path)
+    Image.fromarray(picture(10, 300)).save(tmp_path / "thin.png")
+    with pytest.raises(PhotoError, match="too small"):
+        read_photo(tmp_path / "thin.png")
+
+
+def test_a_picture_that_claims_to_be_gigantic_is_refused_before_it_is_opened(tmp_path):
+    path = tmp_path / "bomb.png"
+    Image.new("1", (40_000, 40_000)).save(path)  # 200 kB on disk, 4.8 GB as colours
+    with pytest.raises(PhotoError, match="too large"):
+        read_photo(path)
+
+
+def test_a_file_cannot_make_the_reader_fetch_something_else(tmp_path):
+    """GDAL can open small text files that point to other files or web addresses."""
+    secret = write_tiff(tmp_path / "secret.tif", picture().transpose(2, 0, 1))
+    trick = tmp_path / "trick.tif"
+    trick.write_text(f"""<VRTDataset rasterXSize="80" rasterYSize="60"><VRTRasterBand
+        dataType="Byte" band="1"><SimpleSource><SourceFilename>{secret}</SourceFilename>
+        <SourceBand>1</SourceBand></SimpleSource></VRTRasterBand></VRTDataset>""")
+    with pytest.raises(PhotoError, match="not a picture"):
+        read_photo(trick)

@@ -1,0 +1,197 @@
+"""
+Read any overhead photo: PNG, JPG, TIFF, GeoTIFF, 8 or 16 bit, grey, transparent or turned.
+
+A photo file from a stranger is not trusted. Sizes are checked before pixels are unpacked, and
+TIFF files are opened as TIFF only, because the library also knows formats that are really
+instructions to open other files or web addresses.
+"""
+
+import math
+import warnings
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+import rasterio
+from PIL import Image, ImageOps, UnidentifiedImageError
+from rasterio.crs import CRS
+from rasterio.enums import ColorInterp, Resampling
+from rasterio.errors import NotGeoreferencedWarning, RasterioError, RasterioIOError
+from rasterio.warp import transform as change_coordinates
+
+MOST_PIXELS = 25_000_000  # larger photos are read smaller: this bounds memory and waiting time
+PILLOW_LIMIT = 150_000_000  # Pillow has to unpack the whole picture first
+SMALLEST_SIDE = 32
+SCALE_RANGE = (0.02, 100)  # metres per pixel that make sense for a photo from above
+
+
+class PhotoError(ValueError):
+    """The photo cannot be used. The message is written for the person who chose it."""
+
+
+@dataclass
+class Photo:
+    rgb: np.ndarray  # [H, W, 3] uint8
+    valid: np.ndarray  # [H, W] bool, False where the file has no picture
+    pixel: tuple[float, float] | None = None  # metres on the ground, down and across
+    crs: CRS | None = None
+    transform: rasterio.Affine | None = None  # pixel to map coordinates, with crs
+    notes: list[str] = field(default_factory=list)  # what was changed on the way in
+
+
+def ground_pixel(crs: CRS, transform: rasterio.Affine, shape) -> tuple[float, float]:
+    """
+    Size of the middle pixel on the ground in metres, down and across.
+
+    The numbers in the file cannot be used directly: they may be degrees or feet, and web map
+    coordinates are stretched, in Delhi by 14 percent and in London by 60.
+    """
+    row, column = shape[0] / 2, shape[1] / 2
+    step = 50  # pixels: far enough for exact arithmetic, near enough to be local
+    points = [transform @ p for p in
+              ((column, row - step), (column, row + step), (column - step, row),
+               (column + step, row))]
+    east, north = change_coordinates(crs, "EPSG:4326", *zip(*points, strict=True))
+    latitude = math.radians(sum(north) / 4)
+    bend = 1 - 0.00669438 * math.sin(latitude) ** 2  # the Earth is not quite a ball (WGS 84)
+    per_east = math.radians(1) * 6378137 / math.sqrt(bend) * math.cos(latitude)
+    per_north = math.radians(1) * 6378137 * (1 - 0.00669438) / bend ** 1.5
+    return tuple(
+        math.hypot((east[b] - east[a]) * per_east, (north[b] - north[a]) * per_north) / (2 * step)
+        for a, b in ((0, 1), (2, 3)))
+
+
+def _to_eight_bits(bands: np.ndarray, valid: np.ndarray, notes: list[str]) -> np.ndarray:
+    """Stretch deeper pictures to 0..255, with one stretch for all bands to keep the colours."""
+    if bands.dtype == np.uint8:
+        return bands
+    kind = f"{bands.dtype.itemsize * 8}-bit"
+    bands = bands.astype(np.float32)
+    seen = bands[np.broadcast_to(valid, bands.shape) & np.isfinite(bands)]
+    if not seen.size:
+        raise PhotoError("the photo has no usable pixels")
+    low, high = np.percentile(seen[:: max(1, seen.size // 1_000_000)], (0.5, 99.5))
+    notes.append(f"{kind} colours were stretched from {low:.6g}..{high:.6g} to 0..255")
+    stretched = (np.nan_to_num(bands, nan=low) - low) / max(high - low, 1e-9) * 255
+    return stretched.clip(0, 255).round().astype(np.uint8)
+
+
+def _smaller(shape, most_pixels: int) -> tuple[tuple[int, int], int]:
+    """The size to read, and how many pixels become one along each side."""
+    factor = max(1, math.ceil(math.sqrt(shape[0] * shape[1] / most_pixels)))
+    return tuple(max(1, round(side / factor)) for side in shape), factor
+
+
+def _note_smaller(factor: int, shape, notes: list[str]) -> None:
+    if factor > 1:
+        notes.append(f"the photo was read {factor} times smaller, as {shape[1]} x {shape[0]} "
+                     "pixels, to fit in memory. Cut out a part to keep its full detail")
+
+
+def _read_tiff(path: Path, most_pixels: int) -> Photo:
+    notes = []
+    with rasterio.open(path, driver="GTiff") as file:
+        shape, factor = _smaller(file.shape, most_pixels)
+        colours = [ColorInterp.red, ColorInterp.green, ColorInterp.blue]
+        kinds = list(file.colorinterp)
+        if all(colour in kinds for colour in colours):
+            bands = [kinds.index(colour) + 1 for colour in colours]
+        else:
+            plain = [i + 1 for i, kind in enumerate(kinds) if kind != ColorInterp.alpha]
+            bands = plain[:3] if len(plain) >= 3 else plain[:1] * 3
+            if len(plain) > 3:
+                notes.append("the file does not say which bands are red, green and blue, so the "
+                             "first three were used")
+        if np.dtype(file.dtypes[0]).kind not in "uif":
+            raise PhotoError("the TIFF holds complex numbers (radar data?), not a photo")
+        data = file.read(bands, out_shape=(3, *shape), resampling=Resampling.average)
+        valid = file.dataset_mask(out_shape=shape) > 0
+        palette = file.colormap(1) if kinds[0] == ColorInterp.palette else None
+        if palette:
+            data = file.read([1], out_shape=(1, *shape), resampling=Resampling.nearest)
+            table = np.array([palette.get(i, (0, 0, 0, 0))[:3] for i in range(256)], np.uint8)
+            data = table[data[0]].transpose(2, 0, 1)
+        crs, transform = file.crs, file.transform
+        full = file.shape
+    valid &= np.isfinite(data).all(0) if data.dtype.kind == "f" else True
+    rgb = _to_eight_bits(data, valid, notes).transpose(1, 2, 0)
+    _note_smaller(factor, shape, notes)
+    transform = transform @ transform.scale(full[1] / shape[1], full[0] / shape[0])
+    if crs is None or transform.is_identity:
+        return Photo(rgb, valid, notes=notes)
+    try:
+        pixel = ground_pixel(crs, transform, shape)
+    except (RasterioError, ZeroDivisionError, OverflowError) as error:
+        raise PhotoError(f"the coordinates in the file cannot be used ({error})") from error
+    if not all(math.isfinite(side) and side > 0 for side in pixel):
+        raise PhotoError("the coordinates in the file cannot be used")
+    return Photo(rgb, valid, pixel, crs, transform, notes)
+
+
+def _read_picture(path: Path, most_pixels: int) -> tuple[Photo, int]:
+    notes = []
+    with Image.open(path) as file:
+        if file.width * file.height > PILLOW_LIMIT:
+            raise PhotoError(f"the picture is too large ({file.width} x {file.height} pixels). "
+                             "Cut out a part, or save it as TIFF, which can be read in pieces")
+        file = ImageOps.exif_transpose(file)
+        shape, factor = _smaller((file.height, file.width), most_pixels)
+        if file.mode.startswith(("I", "F")):
+            deep = np.asarray(file)[None]
+            whole = np.ones(deep.shape[1:], bool)
+            grey = _to_eight_bits(deep, whole, notes)[0]
+            file = Image.fromarray(grey)
+        see_through = file.mode in ("RGBA", "LA", "PA") or "transparency" in file.info
+        alpha = file.convert("RGBA").getchannel("A") if see_through else None
+        file = file.convert("RGB")
+        if factor > 1:
+            file = file.resize(shape[::-1], Image.Resampling.BOX)
+            alpha = alpha and alpha.resize(shape[::-1], Image.Resampling.BOX)
+        valid = np.asarray(alpha) > 127 if alpha else np.ones(shape, bool)
+        _note_smaller(factor, shape, notes)
+        return Photo(np.asarray(file).copy(), valid, notes=notes), factor
+
+
+def read_photo(path: str | Path, metres_per_pixel: float | None = None,
+               most_pixels: int = MOST_PIXELS) -> Photo:
+    """`metres_per_pixel` is for photos without coordinates. It may stay unknown."""
+    path = Path(path)
+    if path.is_dir():
+        raise PhotoError(f"{path} is a folder. Give one photo")
+    if not path.exists():
+        raise PhotoError(f"No such file: {path}")
+    if metres_per_pixel is not None and not SCALE_RANGE[0] <= metres_per_pixel <= SCALE_RANGE[1]:
+        raise PhotoError(f"the metres per pixel must be between {SCALE_RANGE[0]} and "
+                         f"{SCALE_RANGE[1]}, not {metres_per_pixel}")
+    with open(path, "rb") as file:
+        start = file.read(4)
+    if not start:
+        raise PhotoError(f"{path.name} is empty")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", NotGeoreferencedWarning)
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)  # checked above
+            if start[:2] in (b"II", b"MM"):
+                photo, factor = _read_tiff(path, most_pixels), 1
+            else:
+                photo, factor = _read_picture(path, most_pixels)
+    except PhotoError:
+        raise
+    except Image.DecompressionBombError as error:
+        raise PhotoError("the picture is too large. Cut out a part first") from error
+    except (UnidentifiedImageError, RasterioIOError) as error:
+        if "read" in str(error).lower() and start[:2] in (b"II", b"MM"):
+            raise PhotoError(f"{path.name} is cut off or damaged") from error
+        raise PhotoError(f"{path.name} is not a picture that can be read. "
+                         "Use PNG, JPG or TIFF") from error
+    except (OSError, SyntaxError, ValueError, RasterioError) as error:
+        raise PhotoError(f"{path.name} is cut off or damaged") from error
+    if min(photo.rgb.shape[:2]) < SMALLEST_SIDE:
+        raise PhotoError(f"the photo is too small: each side needs {SMALLEST_SIDE} pixels")
+    if not photo.valid.any():
+        raise PhotoError("the photo has no usable pixels")
+    if photo.pixel is None and metres_per_pixel is not None:
+        photo.pixel = (metres_per_pixel * factor,) * 2
+    elif metres_per_pixel is not None:
+        photo.notes.append("the scale in the file was used, not the one you gave")
+    return photo
