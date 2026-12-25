@@ -1,0 +1,105 @@
+"""
+Choose which GAMUS tiles are used for training, validation and the final test.
+
+    python -m scripts.make_splits        # writes splits/v2.json, the list this project uses
+
+GAMUS's own splits are not enough: it has no New York validation tiles, and in Washington DC
+almost every test tile touches a training tile. The rules here:
+
+- test: official test tiles, never scored before, away from every tile an earlier model used;
+- val: official validation tiles for DC and Philadelphia, and for New York the northern part of
+  the official training area, which no training tile touches;
+- train: official training tiles that touch no validation or test tile.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from scripts.download_gamus_samples import list_photos
+from src.gamus_dataset import tile_id
+
+OUT = Path("splits/v2.json")
+TILES = {"test": 50, "val": 20, "train": 320}  # per city
+NYC_COLUMNS = 185  # New York ids count along rows: drawn this way they give the city's outline
+NYC_VAL_ROWS = range(123, 137)  # the northern part of the official training area
+PHL_GAP = 100  # Philadelphia ids have no known grid, so keep far away in numbers instead
+
+# The 18 test tiles and the 52 train and validation tiles behind the first published model.
+SCORED_BEFORE = Path("splits/v1_test.txt")
+USED_BEFORE = Path("splits/v1_train_val.txt")
+
+
+def grid(tile: str) -> tuple[str, int, int]:
+    """City, row and column. Philadelphia gives its number as the column."""
+    city, *numbers = tile.split("_")
+    if city == "NYC":
+        return city, *divmod(int(numbers[0]), NYC_COLUMNS)
+    if city == "PHL":
+        return city, 0, int(numbers[0])
+    return city, int(numbers[0]), int(numbers[1])
+
+
+def is_near(a: str, b: str) -> bool:
+    """Do two tiles touch, even at a corner? A tile is near itself."""
+    (city, row, column), (other, other_row, other_column) = grid(a), grid(b)
+    reach = PHL_GAP if city == "PHL" else 1
+    return (city == other and abs(row - other_row) <= 1
+            and abs(column - other_column) <= reach)
+
+
+def away_from(photos: list[str], tiles: list[str]) -> list[str]:
+    return [p for p in photos if not any(is_near(tile_id(p), tile) for tile in tiles)]
+
+
+def spread(items: list, count: int) -> list:
+    """Evenly spaced picks, because neighbouring tiles look alike."""
+    count = min(count, len(items))
+    return [items[i * len(items) // count] for i in range(count)]
+
+
+def choose(official: dict[str, list[str]], scored: list[str], used: list[str]) -> dict:
+    chosen = {split: [] for split in TILES}
+    for city in ("DC", "NYC", "PHL"):
+        of_city = {s: sorted((p for p in names if p.startswith(city)),
+                             key=lambda p: grid(tile_id(p))) for s, names in official.items()}
+        if city == "PHL":  # the earlier tiles are spread everywhere, so avoid only touching ids
+            earlier = {int(t.split("_")[1]) + step
+                       for t in scored + used if t.startswith(city) for step in (-1, 0, 1)}
+            free = [p for p in of_city["test"] if grid(tile_id(p))[2] not in earlier]
+        else:
+            free = away_from(of_city["test"], scored + used)
+        test = spread(free, TILES["test"])
+
+        if city == "NYC":
+            val_pool = [("train", p) for p in of_city["train"]
+                        if grid(tile_id(p))[1] in NYC_VAL_ROWS]
+        else:
+            val_pool = [("val", p) for p in of_city["val"]]
+        test_ids = [tile_id(p) for p in test]
+        keep = set(away_from([p for _, p in val_pool], test_ids))
+        val = spread([(s, p) for s, p in val_pool if p in keep], TILES["val"])
+
+        # All of the New York validation area stays out of training, not only the chosen tiles.
+        held_out = test_ids + [tile_id(p) for _, p in (val_pool if city == "NYC" else val)]
+        train = spread(away_from(of_city["train"], held_out), TILES["train"])
+        chosen["test"] += [f"test/{p}" for p in test]
+        chosen["val"] += [f"{s}/{p}" for s, p in val]
+        chosen["train"] += [f"train/{p}" for p in train]
+    return chosen
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Choose tiles for each split.")
+    parser.add_argument("--out", type=Path, default=OUT)
+    args = parser.parse_args(argv)
+    scored, used = SCORED_BEFORE.read_text().split(), USED_BEFORE.read_text().split()
+    chosen = choose({s: list_photos(s) for s in ("train", "val", "test")}, scored, used)
+    args.out.write_text(json.dumps({"scored_before": scored, **chosen}, indent=0) + "\n")
+    for split, names in chosen.items():
+        cities = [name.split("/")[1].split("_")[0] for name in names]
+        print(split, len(names), {city: cities.count(city) for city in sorted(set(cities))})
+
+
+if __name__ == "__main__":
+    main()
