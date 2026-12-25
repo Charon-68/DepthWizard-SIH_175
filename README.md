@@ -47,7 +47,16 @@ python -m scripts.flythrough --photo your_photo.jpg
   <img src="docs/assets/comparison-light.jpg" alt="Two test tiles side by side: the photo, the height measured by laser, and the height predicted by the model. The model finds roofs and tree cover, but misses the tallest blocks and draws a railway as if it were tall.">
 </picture>
 
-RESULTS_TABLE
+Error in metres on 18 test tiles the model never saw, 6 from each city. Lower is better.
+
+| | Mean error | RMSE | RMSE, buildings | RMSE, trees |
+|---|---:|---:|---:|---:|
+| Same height everywhere | 6.62 | 8.81 | 4.15 | 13.25 |
+| Average height of the true class | 3.80 | 6.13 | **3.75** | 9.54 |
+| **DepthWizard, from the photo alone** | **3.75** | **5.82** | 4.06 | **8.34** |
+
+RMSE by city: Philadelphia 2.86, Washington DC 6.18, New York 7.79.
+
 
 - **It clearly beats guessing one height for everything**, and most of that gain comes from trees.
 - **Buildings are its weak spot.** There it is hardly better than the constant guess. In the New York tile above it misses the tallest apartment blocks and thinks the railway is tall.

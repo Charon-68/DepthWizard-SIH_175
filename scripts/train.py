@@ -1,7 +1,7 @@
 """
 Train the small U-Net on GAMUS tiles and keep the weights with the best validation RMSE.
 
-    python -m scripts.train                       # about 12 minutes on an M1 MacBook Air
+    python -m scripts.train                       # about 15 minutes on an M1 MacBook Air
     python -m scripts.train --steps 200           # quick check
 """
 
