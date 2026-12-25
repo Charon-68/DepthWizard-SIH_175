@@ -53,15 +53,23 @@ Error in metres on 18 test tiles the model never saw, 6 from each city. Lower is
 
 | | Mean error | RMSE | RMSE, buildings | RMSE, trees |
 |---|---:|---:|---:|---:|
-| Same height everywhere | 6.62 | 8.81 | 4.15 | 13.25 |
-| Average height of the true class | 3.80 | 6.13 | **3.75** | 9.54 |
-| **DepthWizard, from the photo alone** | **3.75** | **5.82** | 4.06 | **8.34** |
+| Same height everywhere | 6.53 | 8.64 | 4.21 | 13.28 |
+| Average height of the true class | **3.59** | 5.98 | **3.75** | 9.60 |
+| **DepthWizard, from the photo alone** | 3.84 | **5.97** | 4.09 | **8.54** |
 
-RMSE by city: Philadelphia 2.86, Washington DC 6.18, New York 7.79.
+The second row is a tough opponent: it is told whether each pixel is ground, building, road or tree. DepthWizard only sees the photo.
 
+RMSE in each city:
 
-- **It clearly beats guessing one height for everything**, and most of that gain comes from trees.
-- **Buildings are its weak spot.** There it is hardly better than the constant guess. In the New York tile above it misses the tallest apartment blocks and thinks the railway is tall.
+| | Washington DC | New York | Philadelphia |
+|---|---:|---:|---:|
+| Same height everywhere | 11.19 | 8.83 | 4.57 |
+| Average height of the true class | 7.56 | **6.01** | 3.73 |
+| **DepthWizard** | **6.20** | 7.74 | **2.95** |
+
+- **Overall it draws level with the class average**, and beats it in Washington DC and Philadelphia.
+- **In New York it loses clearly.** It misses the tallest blocks and thinks a railway is tall, as the picture above shows. No New York tile helps to pick the best model either, because GAMUS has none for validation.
+- **Buildings are its weak spot.** There it is hardly better than one height for everything, and in Philadelphia it is slightly worse.
 - **This is a small model on a small sample**: 1.2 million parameters and 40 of the 5,004 training tiles. The numbers cannot be compared with published GAMUS results, which use the whole dataset.
 
 ## How it works
@@ -84,23 +92,23 @@ flowchart TB
 
 **Flythrough.** The renderer is plain NumPy, in under 150 lines. It follows each ray outwards over the height map and draws the first thing the ray meets, so it needs no 3D engine and no graphics card. A photo from above contains no walls, so walls get a soft, darker version of the roof colour.
 
-**Honest scoring.** `evaluate.py` always prints two simple guesses next to the model: the same height everywhere, and the average height of each pixel's *true* class. A height model that cannot beat them has not learned much.
+**Honest scoring.** `evaluate.py` always prints two simple guesses next to the model, for every city: the same height everywhere, and the average height of each pixel's *true* class. A height model that cannot beat them has not learned much.
 
 ## Good to know about the data
 
 [GAMUS](https://huggingface.co/datasets/earthflow/GAMUS) has 1024 × 1024 tiles of Washington DC, New York and Philadelphia, with a laser-measured height and a class for every pixel.
 
-- Heights below zero are missing values and are masked. Zero is real ground and is kept.
+- A height of -5 means "not measured", and those pixels are masked. In these tiles, only Washington DC has them. New York has ground and water measured slightly below zero, down to about -3. That is real, so it counts as ground.
 - New York photos end in `_IMG.h5` and all others in `_RGB.h5`. A loader that only knows `_RGB` silently skips 23% of the training tiles and 35% of the test tiles.
 - The validation split has no New York tiles.
 
-These scripts show it, using the five default tiles:
+To look at the tiles yourself (all five default tiles are from Washington DC):
 
 | Command | Shows |
 |---|---|
 | `python -m scripts.visualize_sample` | photo, height and class side by side |
 | `python -m scripts.inspect_agl_by_class` | height statistics for each class |
-| `python -m scripts.inspect_agl_edge_cases` | which classes have negative or zero heights |
+| `python -m scripts.inspect_agl_edge_cases` | which classes have missing or zero heights |
 | `python -m scripts.visualize_negative_agl` | where the missing heights are |
 | `python -m scripts.test_dataloader` | one training batch, checked for shape and masking |
 
@@ -116,7 +124,7 @@ These scripts show it, using the five default tiles:
 src/        dataset, model, metrics and renderer
 scripts/    commands: download, train, evaluate, flythrough, inspect
 tests/      runs on tiny made-up tiles, with no download
-docs/       images for this page, drawn by scripts/make_figures.py
+docs/       images for this page, drawn by scripts/make_figures.py and scripts/flythrough.py
 ```
 
 Run the checks with `pytest` and `ruff check .`
