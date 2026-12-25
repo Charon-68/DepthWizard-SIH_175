@@ -1,5 +1,7 @@
 // Light that follows from the heights: the direction each tile faces, and cast shadows.
 
+import { blurred } from "./surface.js";
+
 export const SUN_HEIGHT = 42; // degrees above the horizon
 
 // Horizontal part of the direction to the sun, in tiles, and metres that light falls per step.
@@ -60,6 +62,26 @@ export function facing(surface) {
       const se = levels[corners[4 * i + 3]];
       result[2 * i] = (ne + se - nw - sw) / (2 * across);
       result[2 * i + 1] = (sw + se - nw - ne) / (2 * down);
+    }
+  }
+  return result;
+}
+
+// Downhill over a few metres: the way a wall looks. Tiles make every wall a staircase of sides that
+// look north, east, south or west, and light on those would show as stripes.
+export function outward(tiles, down, across) {
+  const { heights, rows, columns } = tiles;
+  const wide = Math.max(1, Math.min(6, Math.round(1.2 / Math.min(down, across))));
+  const calm = blurred(blurred(heights, rows, columns, wide), rows, columns, wide);
+  const result = new Float32Array(rows * columns * 2);
+  for (let r = 0, i = 0; r < rows; r++) {
+    for (let c = 0; c < columns; c++, i++) {
+      const east = (calm[c ? i - 1 : i] - calm[c < columns - 1 ? i + 1 : i]) / across;
+      const south = (calm[r ? i - columns : i] - calm[r < rows - 1 ? i + columns : i]) / down;
+      const length = Math.sqrt(east * east + south * south);
+      if (!(length > 1e-6)) continue; // flat, or beside a gap
+      result[2 * i] = east / length;
+      result[2 * i + 1] = south / length;
     }
   }
   return result;

@@ -46,6 +46,9 @@ export async function decodeLayer(text, about, shape) {
 export class Layer {
   constructor(name, codes, rows, columns, offset, step) {
     Object.assign(this, { name, codes, rows, columns, offset, step });
+    let least = NO_DATA;
+    for (let i = 0; i < codes.length; i++) if (codes[i] < least) least = codes[i];
+    this.lowest = offset + step * least;
   }
 
   // The height of one pixel, or NaN where there is no data or no pixel.
@@ -59,15 +62,22 @@ export class Layer {
   steepness(row, column, down, across) {
     const middle = this.at(row, column);
     if (Number.isNaN(middle)) return NaN;
-    const h = (r, c) => {
-      const value = this.at(row + r, column + c);
-      return Number.isNaN(value) ? middle : value;
-    };
-    const [a, b, c, d, f, g, i, j] = [h(-1, -1), h(-1, 0), h(-1, 1), h(0, -1), h(0, 1),
-      h(1, -1), h(1, 0), h(1, 1)];
-    const east = (c + 2 * f + j - a - 2 * d - g) / (8 * across);
-    const south = (g + 2 * i + j - a - 2 * b - c) / (8 * down);
-    return Math.hypot(east, south);
+    const a = this.near(row - 1, column - 1, middle);
+    const b = this.near(row - 1, column, middle);
+    const c = this.near(row - 1, column + 1, middle);
+    const d = this.near(row, column - 1, middle);
+    const f = this.near(row, column + 1, middle);
+    const g = this.near(row + 1, column - 1, middle);
+    const h = this.near(row + 1, column, middle);
+    const i = this.near(row + 1, column + 1, middle);
+    const east = (c + 2 * f + i - a - 2 * d - g) / (8 * across);
+    const south = (g + 2 * h + i - a - 2 * b - c) / (8 * down);
+    return Math.sqrt(east * east + south * south);
+  }
+
+  near(row, column, otherwise) {
+    const value = this.at(row, column);
+    return value === value ? value : otherwise;
   }
 
   // The level of the ground at a point, seen from the low places around it.

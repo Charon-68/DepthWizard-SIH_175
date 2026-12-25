@@ -83,8 +83,8 @@ function spread(source, rows, columns, times, sign) {
   return from;
 }
 
-function blurred(source, rows, columns, radius) {
-  // Average of a square around each tile. Missing tiles take no part.
+// Average of a square around each tile. Missing tiles take no part.
+export function blurred(source, rows, columns, radius) {
   const sums = new Float64Array((rows + 1) * (columns + 1));
   const counts = new Uint32Array(sums.length);
   const wide = columns + 1;
@@ -113,13 +113,13 @@ function blurred(source, rows, columns, radius) {
   return result;
 }
 
-// Predicted maps draw a roof edge as a slope several pixels wide. For the picture only, every tile
-// on such a slope moves to the upper or the lower side, whichever is nearer. The slope becomes one
+// Predicted maps draw a roof edge as a slope several pixels wide, and measured maps have ragged
+// edges, where single pixels lie half way. For the picture only, every tile on such a slope moves to the upper or the lower side, whichever is nearer. The slope becomes one
 // step at its middle, which is where the edge most likely is.
 export function sharpened(tiles, down, across, { steep = 0.8, reach = 2.7 } = {}) {
   const { heights, rows, columns } = tiles;
   const side = Math.min(down, across);
-  const wide = Math.min(8, Math.round(reach / side));
+  const wide = Math.min(12, Math.round(reach / side));
   if (wide < 2) return tiles; // the pixels are too large to show the slope of an edge
   const calm = blurred(heights, rows, columns, 1);
   const isSteep = new Float32Array(heights.length);

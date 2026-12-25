@@ -157,13 +157,13 @@ test("sharpening turns a soft edge into one step in its middle and leaves hills 
   const tiles = tilesOf(soft, 1);
   assert.ok(surfaceOf(soft, { floor: 0 }).wallKinds.filter((v, i) => i % 4 === 1 && !v).length
     <= 40 * 4 * 3);
-  const { heights } = sharpened(tiles, 0.33, 0.33);
+  const { heights } = sharpened(tiles, 0.25, 0.25);
   const row = Array.from(heights.slice(20 * 60, 21 * 60));
   const steps = row.slice(1).map((h, i) => h - row[i]);
   assert.equal(steps.indexOf(Math.max(...steps)), 29);
   assert.ok(Math.max(...steps) > 9 && steps.filter((s) => s > 0.6).length === 1, `${steps}`);
   const hill = layerOf(40, 60, (r, c) => 30 + 0.15 * c + 0.1 * r);
-  assert.deepEqual(sharpened(tilesOf(hill, 1), 0.33, 0.33).heights, tilesOf(hill, 1).heights);
+  assert.deepEqual(sharpened(tilesOf(hill, 1), 0.25, 0.25).heights, tilesOf(hill, 1).heights);
 });
 
 test("height above the ground nearby holds on a slope and beside a house", () => {
