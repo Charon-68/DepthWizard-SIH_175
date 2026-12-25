@@ -33,6 +33,7 @@ def scenes(tmp_path):
         write_layer(folder / "dsm.tif", house, 0.5)
         write_layer(folder / "dtm.tif", ground, 0.5)
         write_layer(folder / "dem.tif", np.full((12, 12), 102.0), 30, 499_880, 2_000_120)
+        write_layer(folder / "srtm.tif", np.full((12, 12), 105.0), 30, 499_880, 2_000_120)
         (folder / "scene.json").write_text(json.dumps({
             "request": {"name": name, "landscape": landscape, "split": split},
             "height_system": {"egm2008_minus_national_predicted_m": 2.0}}))
@@ -71,3 +72,24 @@ def test_scene_scores_are_not_made_twice(scenes, tmp_path):
 def test_missing_scenes_are_explained(tmp_path):
     with pytest.raises(SystemExit, match="fetch_scenes"):
         run(tmp_path / "nothing", tmp_path)
+
+
+def test_srtm_is_an_independent_coarse_reference_in_its_own_zero_level(scenes, tmp_path):
+    """SRTM counts from EGM96 and our heights from EGM2008, so its 105 m are converted first."""
+    from src.datum import shift
+    saved = run(scenes, tmp_path)
+    alone = TileScores.from_json(saved["against SRTM"]["elevation model alone"]).summary()["all"]
+    level = 105 + float(shift("egm96", "egm2008", 75.0, 18.09))
+    assert alone["bias"] == pytest.approx(102 - level, abs=0.02)
+    ours = TileScores.from_json(saved["against SRTM"]["flat"])
+    assert ours.tiles.keys() == {"hilly_b", "urban_a"}
+
+
+def test_photos_are_also_scored_when_reduced_to_larger_pixels(scenes, tmp_path, capsys):
+    saved = run(scenes, tmp_path, "--also-at", "2", "10")
+    for metres, pixels in ((2, 60 * 60), (10, 12 * 12)):
+        for name in ("elevation model alone", "flat"):
+            found = TileScores.from_json(saved[f"against laser, photo at {metres} m"][name])
+            assert found.summary("urban")["all"]["pixels"] == pixels
+            assert found.summary()["all"]["bias"] == pytest.approx(-12 * 40 * 40 / 240**2, abs=0.05)
+    assert "resampled" in capsys.readouterr().out

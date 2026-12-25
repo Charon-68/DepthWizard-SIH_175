@@ -113,3 +113,13 @@ def test_scores_survive_a_round_trip_through_a_file(tmp_path):
     again = TileScores.from_json(json.loads(path.read_text()))
     assert again.summary() == scores.summary()
     assert again.interval("MAE") == scores.interval("MAE")
+
+
+def test_correlation_within_tiles_does_not_reward_knowing_which_tile_is_high():
+    scores = TileScores()
+    rng = np.random.default_rng(0)
+    for name, level in (("a_1", 0), ("a_2", 1000)):
+        truth = level + rng.normal(size=(50, 50))
+        scores.add(name, level + rng.normal(size=(50, 50)), truth, np.ones((50, 50), bool))
+    assert scores.summary()["all"]["correlation"] > 0.99
+    assert abs(scores.within("correlation")) < 0.1
