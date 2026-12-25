@@ -170,3 +170,10 @@ def test_a_program_disguised_as_a_photo_is_not_run(tmp_path):
     path.write_bytes(b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 100 100\nshowpage\n")
     with pytest.raises(PhotoError, match="not a picture"):
         read_photo(path)
+
+
+def test_a_photo_of_nothing_gets_a_warning(tmp_path):
+    Image.new("RGB", (60, 60), (3, 3, 3)).save(tmp_path / "black.png")
+    assert any("one colour" in note for note in read_photo(tmp_path / "black.png").notes)
+    Image.fromarray(picture()).save(tmp_path / "real.png")
+    assert not any("one colour" in note for note in read_photo(tmp_path / "real.png").notes)

@@ -191,6 +191,8 @@ def read_photo(path: str | Path, metres_per_pixel: float | None = None,
         raise PhotoError(f"the photo is too small: each side needs {SMALLEST_SIDE} pixels")
     if not photo.valid.any():
         raise PhotoError("the photo has no usable pixels")
+    if photo.rgb[::4, ::4][photo.valid[::4, ::4]].std() < 4:
+        photo.notes.append("the photo is almost one colour, so its heights mean nothing")
     if photo.pixel is None and metres_per_pixel is not None:
         photo.pixel = (metres_per_pixel * factor,) * 2
     elif metres_per_pixel is not None:
