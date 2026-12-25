@@ -36,6 +36,9 @@ def main(argv=None) -> dict[str, Path]:
     parser.add_argument("--metres-per-pixel", type=float, help="for photos without coordinates")
     parser.add_argument("--dem", default="copernicus", metavar="FILE",
                         help="elevation model as GeoTIFF, or 'none' for heights above ground")
+    parser.add_argument("--no-detail", action="store_true",
+                        help="keep only the shapes of the elevation model. Closer to other coarse "
+                             "models such as SRTM, farther from real heights")
     parser.add_argument("--points", type=Path, metavar="CSV",
                         help="measured heights: x,y,height or lon,lat,height")
     parser.add_argument("--reference", type=Path, metavar="FILE",
@@ -53,7 +56,8 @@ def main(argv=None) -> dict[str, Path]:
         points = read_points(args.points, photo) if args.points and photo.crs else args.points
         reference = read_elevation(args.reference) if args.reference else None
         model = HeightModel.load(find_model(args.model, show_download), args.device)
-        result = estimate(photo, model, elevation, points, reference)
+        result = estimate(photo, model, elevation, points, reference,
+                          detail=not args.no_detail)
     except ValueError as error:  # every message for people in this project is one
         raise SystemExit(f"{error}") from error
 

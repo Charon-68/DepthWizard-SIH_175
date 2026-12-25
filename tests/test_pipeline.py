@@ -191,3 +191,18 @@ def test_every_pixel_gets_the_height_of_its_own_place(tmp_path, model, crs, turn
     assert np.allclose(result.surface[rows, columns].ravel(), expected, atol=0.1)
     with rasterio.open(save(result, tmp_path / "out")["surface"]) as made:
         assert made.transform.almost_equals(grid, precision=1e-9) and made.crs == photo.crs
+
+
+def test_the_detail_of_the_photo_can_be_left_out(model, geotiff, flat):
+    """For a comparison with a coarse model such as SRTM, where buildings count as errors."""
+    photo = read_photo(geotiff)
+    full, plain = (estimate(photo, model, elevation=flat, detail=d) for d in (True, False))
+    assert np.ptp(full.surface) > 5 and np.ptp(plain.surface) < 0.01
+    assert np.array_equal(full.above_ground, plain.above_ground)
+    assert any("left out" in note for note in plain.notes)
+
+
+def test_a_coarse_reference_that_prefers_the_plain_model_says_so(model, geotiff, flat):
+    result = estimate(read_photo(geotiff), model, elevation=flat, reference=flat)
+    assert result.scores["RMSE"] > result.baseline["RMSE"]
+    assert any("coarse" in note and "detail" in note for note in result.notes)

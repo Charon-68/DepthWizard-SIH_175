@@ -66,7 +66,7 @@ class Jobs:
             raise Refused(400, "the metres per pixel must be a number")
         self.all[name] = {"state": "new", "step": "", "scale": scale, "files": {},
                           "elevation": "none" if settings.get("elevation") == "none"
-                          else "copernicus"}
+                          else "copernicus", "detail": settings.get("detail") != "none"}
         (self.folder / name).mkdir(parents=True)
         return name
 
@@ -100,7 +100,7 @@ class Jobs:
                 reference = read_elevation(files["reference"]) if "reference" in files else None
                 job["step"] = "Estimating heights"
                 result = estimate(photo, self.model, elevation, points, reference,
-                                  tell=lambda share: job.update(share=share))
+                                  detail=job["detail"], tell=lambda share: job.update(share=share))
                 job.pop("share", None)
                 job["step"] = "Building the 3D view"
                 save(result, folder)

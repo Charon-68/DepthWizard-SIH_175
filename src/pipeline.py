@@ -73,11 +73,13 @@ def _compare(heights, reference) -> dict:
 
 
 def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = None, points=None,
-             reference: Elevation | None = None, **how) -> Result:
+             reference: Elevation | None = None, detail: bool = True, **how) -> Result:
     """
     elevation   a coarse elevation model around the photo. It makes the heights absolute.
     points      measured (x, y, height) in the photo's coordinates
     reference   better heights of the same place, to score the result against
+    detail      add what the photo shows to the elevation model. That is closer to real heights,
+                but farther from other coarse models, which do not show single buildings either
     """
     notes = list(photo.notes)
     pixel = photo.pixel or (UNKNOWN_SCALE,) * 2
@@ -106,8 +108,12 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
                                "coordinates (a GeoTIFF)")
         return result
     if elevation is not None:
-        result.surface = absolute_heights(photo, above, elevation)
+        flat = np.zeros_like(above)
+        result.surface = absolute_heights(photo, above if detail else flat, elevation)
         result.coarse = np.where(photo.valid, on_photo_grid(elevation, photo), np.nan)
+        if not detail:
+            result.notes.append("the detail of the photo was left out as you asked, so this is "
+                                "the elevation model on the pixels of the photo")
         result.kind, result.datum = "absolute", elevation.datum
         if elevation.source == COPERNICUS:
             result.credits.append(f"Elevation model: {COPERNICUS}, {COPERNICUS_CREDIT}")
@@ -130,6 +136,12 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
         result.scores = _compare(ours, truth)
         if plain is not None:
             result.baseline = _compare(plain, truth)
+            worse = None not in (result.scores["RMSE"], result.baseline["RMSE"]) and \
+                result.scores["RMSE"] > result.baseline["RMSE"]
+            if detail and worse and is_coarse(reference, photo):
+                result.notes.append(
+                    "this reference is coarse and shows no single buildings, so the detail of the "
+                    "photo counts as an error here. Leave the detail out to match such models")
         if result.surface is not None and abs(result.scores["bias"] or 0) > OTHER_ZERO:
             result.notes.append(
                 f"our heights are {result.scores['bias']:+.0f} m away from the reference, "

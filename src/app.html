@@ -117,6 +117,14 @@ li + li { margin-top: 6px; }
         <label class="row" for="dem">Or your own elevation file
           <input type="file" class="plain" id="dem" accept=".tif,.tiff">
         </label>
+        <label class="row" for="detail">Detail from the photo
+          <span class="hint">Buildings and trees bring the result closer to real heights, but away
+            from coarse models such as SRTM or Copernicus, which do not show them.</span>
+          <select id="detail">
+            <option value="full">Show buildings and trees</option>
+            <option value="none">Large shapes only, to match a coarse model</option>
+          </select>
+        </label>
         <label class="row" for="points">Measured points
           <span class="hint">A CSV table with x,y,height or lon,lat,height.</span>
           <input type="file" class="plain" id="points" accept=".csv,.txt">
@@ -240,7 +248,8 @@ $("start").onsubmit = event => {
   const scale = $("scale").value;
   run(async () => {
     const { id } = await ask("POST", "/jobs", JSON.stringify({
-      metres_per_pixel: scale ? Number(scale) : null, elevation: $("elevation").value }));
+      metres_per_pixel: scale ? Number(scale) : null, elevation: $("elevation").value,
+      detail: $("detail").value }));
     const files = { photo };
     for (const kind of ["dem", "points", "reference"]) files[kind] = $(kind).files[0];
     for (const [kind, file] of Object.entries(files)) {

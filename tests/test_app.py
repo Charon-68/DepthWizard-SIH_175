@@ -187,3 +187,8 @@ def test_the_bundled_samples_are_listed_and_run_without_internet(server):
                                   "/samples/town/photo.tif", "/samples/town/../../README.md"])
 def test_only_the_previews_of_samples_are_served(server, path):
     assert ask(server, "GET", path)[0] == 404
+
+
+def test_the_choice_to_leave_the_detail_out_reaches_the_result(server, photo, hill):
+    _, state = new_job(server, {"photo": photo, "dem": hill}, detail="none")
+    assert any("left out" in note for note in state["notes"])
