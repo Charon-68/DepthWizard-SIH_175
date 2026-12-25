@@ -20,6 +20,7 @@ def test_a_scene_becomes_a_tile_with_its_own_scale(scenes, tmp_path):  # noqa: F
     assert tile["height"].max() == pytest.approx(12, abs=1e-3)  # above ground, not above the sea
     assert tile["height"][0, 100:140, 100:140].min() == pytest.approx(12, abs=1e-3)
     assert tile["height"][0, :90].max() == 0 and tile["mask"].all()
+    assert (tile["class"] == 255).all()  # nobody labelled it, so class averages leave it out
 
 
 def test_crops_mix_scenes_and_gamus_tiles_at_one_scale(scenes, tmp_path, make_tile):  # noqa: F811

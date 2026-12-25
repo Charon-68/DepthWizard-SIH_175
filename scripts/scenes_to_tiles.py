@@ -50,7 +50,7 @@ def main(argv=None) -> None:
         above = np.nan_to_num(np.maximum(heights[0] - heights[1], 0), nan=UNMEASURED)
         for folder, suffix, data in (("images", "RGB", rgb),
                                      ("heights", "AGL", above.astype(np.float32)),
-                                     ("classes", "CLS", np.zeros(above.shape, np.float32))):
+                                     ("classes", "CLS", np.full(above.shape, 255, np.uint8))):
             write_layer(args.out / folder / scene["split"] / f"{name}_{suffix}.h5", data, pixel)
         made += 1
     print(f"{made} scenes became tiles in {args.out}")
