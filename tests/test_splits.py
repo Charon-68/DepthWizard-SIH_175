@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.make_splits import grid, is_near, spread
+from scripts.make_splits import choose, grid, is_near, spread
 
 LIST = Path(__file__).resolve().parents[1] / "splits" / "v2.json"
 
@@ -51,3 +51,25 @@ def test_every_city_is_in_every_split(tiles):
     ids, _ = tiles
     for split in ids.values():
         assert {i.split("_")[0] for i in split} == {"DC", "NYC", "PHL"}
+
+
+def test_more_training_tiles_leave_validation_and_test_alone():
+    def dc(rows):
+        return [f"DC_{row:02d}_{column:02d}_RGB.h5" for row in rows for column in range(12)]
+
+    def nyc(columns):
+        return [f"NYC_{column * 185 + row}_IMG.h5" for column in columns for row in range(9)]
+
+    def phl(ids):
+        return [f"PHL_{n}_RGB.h5" for n in ids]
+
+    official = {"train": dc(range(8)) + nyc(range(124, 160)) + phl(range(0, 3000, 50)),
+                "val": dc(range(7, 10)) + phl(range(2900, 3300, 50)),
+                "test": dc(range(12, 20)) + nyc(range(100, 124)) + phl(range(4000, 7000, 50))}
+    few, many = (choose(official, [], [], train_tiles=n) for n in (5, 9999))
+    assert few["test"] == many["test"] and few["val"] == many["val"]
+    assert len(few["train"]) == 15 < len(many["train"])
+    held_out = [Path(n).name.rsplit("_", 1)[0] for n in many["val"] + many["test"]]
+    for name in many["train"]:
+        tile = Path(name).name.rsplit("_", 1)[0]
+        assert not any(is_near(tile, other) for other in held_out)

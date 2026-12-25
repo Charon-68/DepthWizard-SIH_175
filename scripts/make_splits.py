@@ -2,6 +2,7 @@
 Choose which GAMUS tiles are used for training, validation and the final test.
 
     python -m scripts.make_splits        # writes splits/v2.json, the list this project uses
+    python -m scripts.make_splits --train 9999 --out splits/gpu.json     # all that is allowed
 
 GAMUS's own splits are not enough: it has no New York validation tiles, and in Washington DC
 almost every test tile touches a training tile. The rules here:
@@ -60,7 +61,8 @@ def spread(items: list, count: int) -> list:
     return [items[i * len(items) // count] for i in range(count)]
 
 
-def choose(official: dict[str, list[str]], scored: list[str], used: list[str]) -> dict:
+def choose(official: dict[str, list[str]], scored: list[str], used: list[str],
+           train_tiles: int = TILES["train"]) -> dict:
     chosen = {split: [] for split in TILES}
     for city in ("DC", "NYC", "PHL"):
         of_city = {s: sorted((p for p in names if p.startswith(city)),
@@ -84,7 +86,7 @@ def choose(official: dict[str, list[str]], scored: list[str], used: list[str]) -
 
         # All of the New York validation area stays out of training, not only the chosen tiles.
         held_out = test_ids + [tile_id(p) for _, p in (val_pool if city == "NYC" else val)]
-        train = spread(away_from(of_city["train"], held_out), TILES["train"])
+        train = spread(away_from(of_city["train"], held_out), train_tiles)
         chosen["test"] += [f"test/{p}" for p in test]
         chosen["val"] += [f"{s}/{p}" for s, p in val]
         chosen["train"] += [f"train/{p}" for p in train]
@@ -94,9 +96,11 @@ def choose(official: dict[str, list[str]], scored: list[str], used: list[str]) -
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Choose tiles for each split.")
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--train", type=int, default=TILES["train"], metavar="N",
+                        help="training tiles per city. Validation and test stay the same")
     args = parser.parse_args(argv)
     scored, used = SCORED_BEFORE.read_text().split(), USED_BEFORE.read_text().split()
-    chosen = choose({s: list_photos(s) for s in ("train", "val", "test")}, scored, used)
+    chosen = choose({s: list_photos(s) for s in ("train", "val", "test")}, scored, used, args.train)
     args.out.write_text(json.dumps({"scored_before": scored, **chosen}, indent=0) + "\n")
     for split, names in chosen.items():
         cities = [name.split("/")[1].split("_")[0] for name in names]
