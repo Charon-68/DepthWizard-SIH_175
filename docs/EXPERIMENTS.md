@@ -21,8 +21,11 @@ smaller than that needs three seeds before it counts.
 | S0 | small U-Net from scratch, new data and scale | shows what a new recipe alone gives | reference |
 | S1 | ResNet-34 U-Net, pretrained on ordinary photos | knowing edges and textures helps | RMSE at least 10% below S0 |
 | S2 | Depth Anything V2 Small, pretrained on depth | knowing depth helps more | RMSE below S1 |
-| S3 | the best of these, with a wide Huber loss (10 m, not 1 m) | RMSE rewards the average, and a narrow loss gives the middle, which is low for tall things | lower RMSE with three seeds each |
-| S4 | the best so far, plus Swiss scenes | helps hills, forest and countryside | lower RMSE on Swiss validation, GAMUS worse by less than 0.1 m |
+| S4 | the best of these, plus Swiss scenes | helps hills, forest and countryside | lower RMSE on Swiss validation, GAMUS worse by less than 0.1 m |
+| S5 | the best so far, with a wide Huber loss (10 m, not 1 m) | RMSE rewards the average, and a narrow loss gives the middle, which is low for tall things | lower RMSE on both validation sets |
+
+S5 was planned before S4, as "S3". It was moved back and joined with the Swiss scenes when S2 turned out to miss
+tall trees by 17 m: scenes with such trees promised more than another loss.
 
 An inconclusive change is not kept. Two more ideas, a slope term in the loss and drawing tall places
 more often, were cut after review: their expected effect is smaller than this validation can show.
@@ -51,6 +54,36 @@ These tiles chose the network, so they are not a final result.
 - **Weak spots of S2.** It is still 5.1 m too low on things of 20 m and taller. Against the class
   average, New York (0.45 m lower) and Philadelphia (0.01 m lower) are not clearly better: both
   ranges include zero. That average knows the true class of every pixel, which a photo does not say.
+
+### S4, Swiss scenes in training
+
+48 Swiss scenes joined the 319 American tiles. The 12 Swiss validation scenes lie in other cantons. RMSE
+in metres of the absolute heights, against laser:
+
+| | All | Urban | Sparse | Hilly | Forest |
+|---|---|---|---|---|---|
+| Elevation model alone | 7.97 | 9.70 | 2.87 | 8.88 | 8.54 |
+| Version 1 | 8.10 | 9.62 | 3.01 | 9.05 | 8.88 |
+| S2 | 6.86 | 8.11 | 2.22 | 7.52 | 7.81 |
+| S4 | **6.46** | **7.89** | **2.15** | **6.73** | **7.39** |
+
+- **S4 is kept.** 0.41 m lower than S2 (0.21 to 0.60), and on GAMUS 4.29 against 4.35 m, so not worse. Only
+  Philadelphia is 0.14 m worse (0.06 to 0.25).
+- Things of 20 m and taller are now 7.0 m too low in Switzerland, no longer 17.1 m.
+- **Against SRTM it is farther away** than S2 (5.03 against 4.38 m, the elevation model alone 3.83): the more
+  detail is right, the more it differs from a model without detail.
+- One seed. Version 1 never saw forest or mountains and does not beat the plain elevation model.
+
+### How to join photo and elevation model
+
+Chosen on the 12 Swiss validation scenes with S2, RMSE against laser. The elevation model alone has 7.97.
+
+| Width of the blur | 10 m | 20 m | 30 m | 45 m | 60 m | 100 m |
+|---|---|---|---|---|---|---|
+| RMSE | 7.20 | 6.95 | 6.86 | 6.82 | 6.82 | 6.86 |
+
+30 m was the first guess and stays: the best width is less than 0.05 m better. Making the detail 25% stronger
+changes 0.02 m. Forcing the average of each cell to match the elevation model gives 7.06 and was dropped.
 
 **Tried and dropped: half precision on the Mac.** 8% faster and 15% less memory (1,123 against
 1,227 ms per step, 2.09 against 2.47 GB, busy machine). Not worth the extra code.
