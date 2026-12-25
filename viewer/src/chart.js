@@ -95,3 +95,16 @@ export function drawProfile(box, { series, length, unit, text, hovered }) {
   chart.addEventListener("pointerleave", () => read(null));
   box.append(names, chart);
 }
+
+// The lines of a profile as a table for other programs. Without a scale it says so, because a
+// column of bare numbers would be taken for metres.
+export function profileTable(series, length, known) {
+  const count = series[0].values.length;
+  const lines = [[`distance (${known ? "metres" : "pixels"})`, ...series.map((s) => `${s.name} (${
+    known ? "metres" : "relative height without a unit"})`)]];
+  for (let i = 0; i < count; i++) {
+    lines.push([((length * i) / (count - 1)).toFixed(3), ...series.map(({ values }) =>
+      (Number.isNaN(values[i]) ? "" : known ? values[i].toFixed(3) : values[i].toPrecision(6)))]);
+  }
+  return lines.map((line) => line.join(",")).join("\n");
+}

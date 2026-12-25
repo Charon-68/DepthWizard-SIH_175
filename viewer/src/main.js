@@ -1,7 +1,7 @@
 // The page: reads the data that Python put in, builds the scene and wires up the controls.
 // Everything that can change is kept in `state`, so a test or another page can look at it.
 
-import { drawProfile, ticks } from "./chart.js";
+import { drawProfile, profileTable, ticks } from "./chart.js";
 import { gradient } from "./colours.js";
 import { decodeLayer } from "./data.js";
 import { Navigator } from "./navigate.js";
@@ -215,15 +215,7 @@ function save(address, name) {
 }
 
 function saveLine() {
-  const { distance } = lineNumbers();
-  const list = profiles();
-  const count = list[0].values.length;
-  const lines = [[`distance (${known ? "metres" : "pixels"})`, ...list.map((s) => s.name)]];
-  for (let i = 0; i < count; i++) {
-    lines.push([((distance * i) / (count - 1)).toFixed(3),
-      ...list.map((s) => (Number.isNaN(s.values[i]) ? "" : s.values[i].toFixed(3)))]);
-  }
-  const text = lines.map((line) => line.join(",")).join("\n");
+  const text = profileTable(profiles(), lineNumbers().distance, known);
   save(URL.createObjectURL(new Blob([text], { type: "text/csv" })), "profile.csv");
 }
 
@@ -410,7 +402,8 @@ function showTour() {
     : ended ? "Play the tour again" : "Play the tour");
   const stop = camera.stopNow;
   const text = stop ? `Stop ${stop.index + 1} of ${tour.stops.length}: ${heightText(stop.above)}`
-    + " above the ground nearby" : ended ? "End of the tour" : "On the way";
+    + " above the ground nearby" : ended ? "End of the tour"
+    : tour.playing || tour.time ? "On the way" : "Press play to start";
   if ($("tour-text").textContent !== text) $("tour-text").textContent = text;
 }
 
@@ -438,6 +431,21 @@ function relight() {
   relightNeeded = false;
 }
 
+// A card on a phone covers the upper part of the window, so the scene glides out of its way.
+function makeRoom(passed) {
+  let goal = 0;
+  if (SMALL.matches) {
+    for (const id of ["reading", "section"]) {
+      const { bottom } = $(id).getBoundingClientRect(); // 0 when hidden
+      goal = Math.max(goal, (0.42 * bottom) / $("stage").clientHeight);
+    }
+  }
+  if (Math.abs(goal - view.lower) < 0.001) return;
+  const next = view.lower + (goal - view.lower) * (1 - Math.exp(-passed / 90));
+  view.lowerBy(CALM.matches || Math.abs(goal - next) < 0.002 ? goal : next);
+  changed = true;
+}
+
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -446,6 +454,7 @@ function frame(now) {
   last = now;
   const moving = camera.update(Math.min(0.1, passed / 1000));
   relight();
+  makeRoom(passed);
   if (moving) {
     quality.still = 0;
     watchSpeed(passed);

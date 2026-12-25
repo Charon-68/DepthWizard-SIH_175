@@ -48,15 +48,16 @@ export class Navigator {
   // How far to step back in a direction until all corners of the scene fit above the buttons.
   backUntilSeen(target, way) {
     const { camera, size, diagonal, map } = this.view;
-    const tall = Math.min(0.3 * diagonal, this.view.levelToScene(map.ranges.height[1]));
+    const tall = this.view.levelToScene(map.ranges.height[1]);
     const probe = camera.clone();
+    probe.clearViewOffset();
     way.normalize();
-    let [near, far] = [0.2 * diagonal, 6 * diagonal];
+    let [near, far] = [0.2 * diagonal, 6 * (diagonal + tall)];
     for (let i = 0; i < 24; i++) {
       const middle = (near + far) / 2;
       probe.position.copy(target).addScaledVector(way, middle);
       probe.near = diagonal / 1000;
-      probe.far = 20 * diagonal;
+      probe.far = 20 * (diagonal + tall);
       probe.updateProjectionMatrix();
       probe.lookAt(target);
       probe.updateMatrixWorld();
@@ -398,7 +399,7 @@ export class Navigator {
     this.planTour();
     const { position, target } = { position: this.tour.path[0].at, target: this.tour.path[0].to };
     this.glideTo({ position, target }, 1.2);
-    this.tour.playing = true;
+    this.tour.playing = !this.calm(); // then it waits for the play button
   }
 
   // The stop that is in view now, or null on the way.

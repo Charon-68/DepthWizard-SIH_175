@@ -35,6 +35,7 @@ export class View {
     this.diagonal = Math.hypot(this.size.x, this.size.z);
     this.exaggeration = 1;
     this.growth = 1;
+    this.lower = 0;
     this.degrees = 315;
     this.kept = new Map();
 
@@ -303,6 +304,15 @@ export class View {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
+    this.lowerBy(this.lower);
+  }
+
+  // Moves the picture down by a share of its height, to make room for a card on a phone.
+  lowerBy(share) {
+    this.lower = share;
+    const { aspect } = this.camera;
+    if (share) this.camera.setViewOffset(aspect, 1, 0, -share, aspect, 1);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
 
@@ -325,10 +335,13 @@ export class View {
   capture(width, height) {
     const before = [this.canvas.clientWidth, this.canvas.clientHeight,
       this.renderer.getPixelRatio()];
+    const { lower } = this;
+    this.lower = 0;
     const most = Math.min(4096, this.renderer.capabilities.maxTextureSize);
     this.setSize(Math.min(most, Math.round(width)), Math.min(most, Math.round(height)), 1);
     this.render();
     const picture = this.canvas.toDataURL("image/png");
+    this.lower = lower;
     if (before[0] && before[1]) {
       this.setSize(...before);
       this.render();

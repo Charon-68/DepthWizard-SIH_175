@@ -3,6 +3,7 @@ import test from "node:test";
 import { Layer, NO_DATA } from "../src/data.js";
 import { shadowCeiling } from "../src/light.js";
 import { Surface, sharpened, tilesOf } from "../src/surface.js";
+import { profileTable } from "../src/chart.js";
 
 // Repeatable random numbers (mulberry32, public domain).
 function random(seed) {
@@ -188,4 +189,12 @@ test("a post throws a shadow of the right length away from the sun", () => {
     while (ceiling[(30 + dr * (length + 1)) * 60 + 30 + dc * (length + 1)] > 0) length++;
     assert.equal(length, Math.floor(9 / Math.tan((42 * Math.PI) / 180)), `${degrees}`);
   }
+});
+
+test("a saved profile says whether its heights have a unit", () => {
+  const series = [{ name: "Estimate", values: [0.0123456, NaN, 2] }];
+  assert.equal(profileTable(series, 10, true),
+    "distance (metres),Estimate (metres)\n0.000,0.012\n5.000,\n10.000,2.000");
+  assert.equal(profileTable(series, 10, false).split("\n").slice(0, 2).join("|"),
+    "distance (pixels),Estimate (relative height without a unit)|0.000,0.0123456");
 });
