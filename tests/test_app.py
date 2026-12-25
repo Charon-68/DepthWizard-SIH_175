@@ -169,7 +169,7 @@ def test_the_page_can_follow_a_large_photo(server, photo, hill, monkeypatch):
 
 def test_the_bundled_samples_are_listed_and_run_without_internet(server):
     samples = json.loads(ask(server, "GET", "/samples")[1])["samples"]
-    assert {s["name"] for s in samples} == {"town", "valley", "picture"}
+    assert [s["name"] for s in samples] == ["town", "valley", "picture"]  # the best one first
     assert all(s["title"] and s["text"] for s in samples)
     status, data, headers = ask(server, "GET", "/samples/town/small.jpg")
     assert status == 200 and headers["Content-Type"] == "image/jpeg" and data[:2] == b"\xff\xd8"
@@ -177,7 +177,10 @@ def test_the_bundled_samples_are_listed_and_run_without_internet(server):
     for name in ("valley", "picture"):
         status, data, _ = ask(server, "POST", f"/samples/{name}/start")
         assert status == 200
-        kinds[name] = finished(server, json.loads(data)["id"])
+        job = json.loads(data)["id"]
+        kinds[name] = finished(server, job)
+        title = next(s["title"] for s in samples if s["name"] == name)
+        assert title.encode() in ask(server, "GET", f"/jobs/{job}/view.html")[1]
     assert kinds["valley"]["kind"] == "absolute" and kinds["valley"]["scores"]["RMSE"] > 0
     assert kinds["picture"]["kind"] == "relative" and kinds["picture"]["scores"] is None
     assert "relative_height.tif" in kinds["picture"]["results"]

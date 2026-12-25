@@ -82,9 +82,10 @@ def _compare(heights, reference) -> dict:
 
 def _about_the_zero_level(reference: Elevation, result: "Result") -> str:
     """What to say when a reference does not name its zero level."""
-    said = f"{reference.source} does not say which zero level it counts from, so it was taken as "
+    name = f"the reference ({reference.source})"
+    said = f"{name} does not say which zero level it counts from, so it was taken as "
     if reference.datum != UNNAMED:
-        said = f"{reference.source} counts from {reference.datum}, which was taken as "
+        said = f"{name} counts from {reference.datum}, which was taken as "
     bias = result.scores["bias"]
     if result.zero and bias is not None and abs(bias) > SAME_ZERO:
         grid = reference.crs, reference.transform, reference.heights.shape
@@ -156,7 +157,8 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
         result.zero = None
     if reference is not None:
         if reference.zero and result.zero and reference.zero != result.zero:
-            result.notes.append(f"{reference.source} counts from {reference.datum}, so it was "
+            result.notes.append(f"the reference ({reference.source}) counts from "
+                                f"{reference.datum}, so it was "
                                 "converted before the comparison")
             reference = reference.counted_from(result.zero)
         result.reference = on_photo_grid(reference, photo)

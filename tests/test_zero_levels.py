@@ -78,7 +78,8 @@ def test_a_reference_that_does_not_say_gets_a_hint_that_fits(tmp_path, photo, mo
                       "x.tif")
     result = estimate(photo, model, sea, reference=truth)
     assert result.scores["bias"] == pytest.approx(-DOWN, abs=0.1)  # nothing is changed silently
-    assert any("ellipsoid" in note and "does not say" in note for note in result.notes)
+    assert any("ellipsoid" in note and "the reference (x.tif) does not say" in note
+               for note in result.notes)
 
 
 def test_a_small_difference_gets_no_such_hint(tmp_path, photo, model):

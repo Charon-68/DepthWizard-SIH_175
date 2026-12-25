@@ -42,8 +42,10 @@ BLOCK = 1 << 20
 
 
 def samples() -> dict[str, Path]:
-    """The photos that come with DepthWizard, by name."""
-    return {path.parent.name: path.parent for path in sorted(SAMPLES.glob("*/about.json"))}
+    """The photos that come with DepthWizard, by name, in the order of the page."""
+    found = {path.parent: json.loads(path.read_text()) for path in SAMPLES.glob("*/about.json")}
+    return {folder.name: folder for folder in
+            sorted(found, key=lambda folder: found[folder]["place in the list"])}
 
 
 class Refused(Exception):
@@ -77,7 +79,9 @@ class Jobs:
         return name
 
     def sample(self, folder: Path) -> str:
-        name = self.new(json.loads((folder / "about.json").read_text()).get("settings", {}))
+        about = json.loads((folder / "about.json").read_text())
+        name = self.new(about.get("settings", {}))
+        self.all[name]["title"] = about["title"]
         for kind in KINDS:
             for path in folder.glob(f"{kind}.*"):
                 self.all[name]["files"][kind] = path
@@ -113,7 +117,7 @@ class Jobs:
                 job.pop("share", None)
                 job["step"] = "Building the 3D view"
                 save(result, folder)
-                view(result, folder / "view.html", files["photo"].name)
+                view(result, folder / "view.html", job.get("title", files["photo"].name))
                 job.update(state="done", step="", kind=result.kind, datum=result.datum,
                            scores=result.scores, baseline=result.baseline, notes=result.notes,
                            results=[f for f in RESULTS if (folder / f).exists()])
