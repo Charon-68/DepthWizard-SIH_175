@@ -1,0 +1,8 @@
+[
+{"name": "in_urban_joshimath", "source": "in", "landscape": "urban", "split": "test", "region": "Chamoli", "x": 362100, "y": 3381350, "size_m": 1000, "pixel_m": 0.5},
+{"name": "in_sparse_karchi", "source": "in", "landscape": "sparse", "split": "test", "region": "Chamoli", "x": 366400, "y": 3373200, "size_m": 1000, "pixel_m": 0.5},
+{"name": "in_sparse_rini", "source": "in", "landscape": "sparse", "split": "test", "region": "Chamoli", "x": 370190, "y": 3373220, "size_m": 1000, "pixel_m": 0.5},
+{"name": "in_sparse_dumgri", "source": "in", "landscape": "sparse", "split": "test", "region": "Chamoli", "x": 357600, "y": 3376600, "size_m": 1000, "pixel_m": 0.5},
+{"name": "in_forest_south_of_rini", "source": "in", "landscape": "forest", "split": "test", "region": "Chamoli", "x": 370040, "y": 3372200, "size_m": 1000, "pixel_m": 0.5},
+{"name": "in_hilly_north_of_tapoban", "source": "in", "landscape": "hilly", "split": "test", "region": "Chamoli", "x": 369700, "y": 3376900, "size_m": 1000, "pixel_m": 0.5}
+]
