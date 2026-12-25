@@ -3,6 +3,8 @@
   <img src="docs/assets/hero-light.jpg" alt="DepthWizard. An aerial photo of a New York neighbourhood lies flat on the left and rises into 3D buildings and trees towards the right.">
 </picture>
 
+<sub>Banner: a photo of New York, raised from flat to its laser-measured heights by this project's renderer.</sub>
+
 **DepthWizard looks at one photo taken from straight above, works out how tall everything in it is, and flies you through the result in 3D.**
 
 It is built for Smart India Hackathon 2026, problem statement 26175: *Single-View Height Estimation and 3D Flythrough*.
@@ -65,18 +67,17 @@ RMSE by city: Philadelphia 2.86, Washington DC 6.18, New York 7.79.
 ## How it works
 
 ```mermaid
-flowchart LR
-    photo["Photo<br/>from above"] --> unet["U-Net<br/>src/model.py"]
-    unet --> height["Height map<br/>metres per pixel"]
-    photo --> render
-    height --> render["Renderer<br/>src/flythrough.py"]
-    render --> gif["3D flythrough<br/>GIF"]
-
+flowchart TB
     gamus["GAMUS tiles<br/>photo, height, class"] --> data["Dataset<br/>src/gamus_dataset.py"]
-    data --> train["scripts/train.py"]
-    train -- "best validation RMSE" --> unet
-    data --> evaluate["scripts/evaluate.py<br/>src/metrics.py"]
-    unet --> evaluate
+    data --> train["Training<br/>scripts/train.py"]
+    train -- "best validation RMSE" --> unet["U-Net<br/>src/model.py"]
+    photo["Your photo<br/>from straight above"] --> unet
+    unet --> height["Height map<br/>metres per pixel"]
+    height --> render["Renderer<br/>src/flythrough.py"]
+    photo -- "colours" --> render
+    render --> gif["3D flythrough<br/>GIF"]
+    unet --> evaluate["Scores<br/>scripts/evaluate.py, src/metrics.py"]
+    data -- "test tiles" --> evaluate
 ```
 
 **Heights.** A U-Net maps the colour photo to metres above ground, one value per pixel. It learns from random 256 × 256 crops, and pixels without a valid measurement never count towards the loss or the score.
