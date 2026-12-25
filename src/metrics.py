@@ -13,8 +13,8 @@ class HeightMetrics:
     """
     MAE and RMSE, plus RMSE on buildings and on trees alone.
 
-    Most of a tile is flat ground, so the overall error can look good while every
-    building is wrong. That is why buildings and trees are also scored separately.
+    About half of the pixels are flat ground, so the overall error can look good while
+    every building is wrong. That is why buildings and trees are also scored separately.
     """
 
     GROUPS = {"all": None, "buildings": BUILDING, "trees": TREE}

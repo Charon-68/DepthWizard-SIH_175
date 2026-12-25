@@ -1,5 +1,5 @@
 """
-Download GAMUS tiles from Hugging Face. Each tile is about 11.5 MB (photo, heights, classes).
+Download GAMUS tiles from Hugging Face. A tile (photo, heights, classes) is 8 to 12 MB.
 
     python -m scripts.download_gamus_samples                             # 5 tiles, 58 MB
     python -m scripts.download_gamus_samples --split test --per-city 6   # 6 each: DC, NYC, PHL

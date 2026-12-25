@@ -39,26 +39,28 @@ def main(argv=None):
     class_means = torch.tensor(saved["class_means"])
 
     scores = defaultdict(HeightMetrics)
-    by_city = defaultdict(HeightMetrics)
     for i in range(len(dataset)):
         sample = dataset[i]
         height, mask, classes = sample["height"], sample["mask"], sample["class"]
-        prediction = predict_height(model, sample["image"])[None]
-        scores[UNET].update(prediction, height, mask, classes)
-        scores[CONSTANT].update(torch.full_like(height, saved["mean"]), height, mask, classes)
-        scores[BY_CLASS].update(class_means[classes].float(), height, mask, classes)
-        by_city[sample["sample_id"].split("_")[0]].update(prediction, height, mask, classes)
+        city = sample["sample_id"].split("_")[0]
+        guesses = {
+            CONSTANT: torch.full_like(height, saved["mean"]),
+            BY_CLASS: class_means[classes].float(),
+            UNET: predict_height(model, sample["image"])[None],
+        }
+        for name, guess in guesses.items():
+            for group in (name, f"{name} {city}"):
+                scores[group].update(guess, height, mask, classes)
 
     results = {name: score.compute() for name, score in scores.items()}
-    print(f"{args.split}: {len(dataset)} tiles. Errors in metres, lower is better.\n")
-    columns = list(results[UNET])
-    print(f"{'':34}" + "".join(f"{column:>16}" for column in columns))
-    for name in (CONSTANT, BY_CLASS, UNET):
-        print(f"{name:34}" + "".join(f"{results[name][column]:16.2f}" for column in columns))
-    for city, score in sorted(by_city.items()):
-        results[f"{UNET} {city}"] = score.compute()
-        print(f"  {UNET + ', ' + city + ' only':32}"
-              + "".join(f"{results[f'{UNET} {city}'][column]:16.2f}" for column in columns))
+    print(f"{args.split}: {len(dataset)} tiles. Errors in metres, lower is better.")
+    cities = sorted({name.split("_")[0] for name in dataset.sample_ids})
+    for place in ("", *(f" {city}" for city in cities)):
+        columns = list(results[UNET])
+        print(f"\n{place.strip() or 'All tiles':34}" + "".join(f"{c:>16}" for c in columns))
+        for name in (CONSTANT, BY_CLASS, UNET):
+            print(f"  {name:32}"
+                  + "".join(f"{results[name + place][column]:16.2f}" for column in columns))
 
     out = args.checkpoint.parent / f"{args.split}_metrics.json"
     out.write_text(json.dumps({"tiles": len(dataset), **results}, indent=1))

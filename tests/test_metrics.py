@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import torch
 
-from src.metrics import BUILDING, TREE, HeightMetrics
+from src.metrics import HeightMetrics
 
 
 def test_masked_pixels_do_not_count():
@@ -18,7 +18,7 @@ def test_buildings_and_trees_are_also_scored_alone():
     height = torch.zeros(1, 4)
     metrics = HeightMetrics()
     metrics.update(torch.tensor([[3.0, 3.0, 5.0, 0.0]]), height, height >= 0,
-                   torch.tensor([[BUILDING, BUILDING, TREE, 1]]))
+                   torch.tensor([[3, 3, 6, 1]]))
     result = metrics.compute()
     assert result["RMSE buildings"] == pytest.approx(3)
     assert result["RMSE trees"] == pytest.approx(5)
