@@ -59,7 +59,8 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   touch-action: none; }
 #view:active { cursor: grabbing; }
 #view.measuring { cursor: crosshair; }
-#view:focus-visible { outline-offset: -3px; }
+#view:focus-visible { outline: none; }
+#view.tabbed { outline: 3px solid var(--ink); outline-offset: -3px; }
 #still { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
   gap: 16px; padding: 24px; text-align: center; }
 #still img { max-width: min(80%, 70vh); max-height: 62vh; }

@@ -14,11 +14,12 @@ const SMALL = matchMedia("(max-width: 860px)");
 const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 const DARK = matchMedia("(prefers-color-scheme: dark)");
 const FINGER = matchMedia("(pointer: coarse)");
+const CLICK = FINGER.matches ? "Tap" : "Click";
 
 const about = JSON.parse($("data").textContent);
 const known = about.pixel !== null;
 const state = { layer: "Estimate", colours: "photo", mode: "orbit", exaggeration: 1, sun: 315,
-  sharp: true, theme: null, reading: null, measuring: false, line: [], along: null };
+  sharp: true, theme: null, reading: null, measuring: false, line: [], along: null, tabbed: false };
 let map = null;
 let view = null;
 let camera = null; // the navigator, which owns every movement
@@ -63,7 +64,7 @@ async function readMap() {
   if (!(high - low > 1e-6)) [low, high] = [low - 0.5, low + 0.5];
   // Without a scale nobody knows how tall things are next to their width, so the picture uses a
   // height that is easy to look at.
-  const lift = known ? 1 : (0.12 * side) / (high - low);
+  const lift = known ? 1 : (0.08 * side) / (high - low);
   const lowest = Math.min(...layers.map((layer) => layer.lowest));
   const reference = layers.find((layer) => layer.name === "Reference");
   return { shape: about.shape, pixel, known, layers, lift, reference,
@@ -236,7 +237,7 @@ function showLegend() {
   if (kind === "slope") {
     [low, high] = [0, STEEPEST];
     title = known ? "Slope" : "Slope, relative";
-    marks = known ? [[0, "0°"], [20, "20°"], [40, "40°"], [60, "60° or more"]]
+    marks = known ? [[0, "0°"], [20, "20°"], [40, "40°"], [60, "60°+"]]
       : [[0, "flat"], [60, "steep"]];
   }
   if (kind === "difference") {
@@ -333,7 +334,7 @@ function setMeasuring(on) {
   state.along = null;
   showLine();
   if (on) clearReading();
-  hint(on ? "Click where the line should start." : "");
+  hint(on ? `${CLICK} where the line should start.` : "");
 }
 
 function setTheme(theme) {
@@ -364,8 +365,8 @@ function touchPixel(found) {
   if (!found) return;
   const pixel = { row: found.row, column: found.column };
   state.line = state.line.length === 1 ? [state.line[0], pixel] : [pixel];
-  if (state.line.length === 1) hint("Now click where it should end.");
-  else hint("Click again for a new line.", 5);
+  if (state.line.length === 1) hint(`${CLICK} where it should end.`);
+  else hint(`${CLICK} again for a new line.`, 5);
   showLine();
 }
 
@@ -533,7 +534,7 @@ function wire() {
   canvas.addEventListener("pointerup", (event) => {
     const from = press;
     press = null;
-    if (!from || from.pointerId !== event.pointerId || event.timeStamp - from.timeStamp > 700
+    if (!from || from.pointerId !== event.pointerId
       || Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) > 6) return;
     touchPixel(pickAt(event.clientX, event.clientY));
   });
@@ -543,8 +544,11 @@ function wire() {
     if (press && state.mode === "orbit" && !state.measuring && $("hint").textContent
       && Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) > 30) hint("");
   });
-  const showCross = () => { $("cross").hidden = !canvas.matches(":focus-visible"); };
-  for (const name of ["focus", "blur", "keyup"]) canvas.addEventListener(name, showCross);
+  // Whoever comes with the Tab key sees where Enter reads the height. A mouse needs no cross.
+  const showCross = (on) => { canvas.classList.toggle("tabbed", on); $("cross").hidden = !on; };
+  canvas.addEventListener("focus", () => showCross(state.tabbed));
+  canvas.addEventListener("blur", () => showCross(false));
+  addEventListener("pointerdown", () => { state.tabbed = false; showCross(false); });
 
   for (const button of document.querySelectorAll(".pad button")) {
     const { key } = button.dataset;
@@ -570,6 +574,7 @@ const keyName = (event) => (event.code.startsWith("Shift") ? "Shift"
   : { NumpadAdd: "Equal", NumpadSubtract: "Minus" }[event.code] ?? event.code);
 
 function keyPressed(event) {
+  if (event.key === "Tab") state.tabbed = true;
   if (state.stopped || $("help").open || event.ctrlKey || event.metaKey || event.altKey) return;
   const focus = document.activeElement;
   const key = keyName(event);
@@ -712,7 +717,7 @@ async function start() {
     powerPreference: "high-performance" });
   if (!context) {
     showStill("This browser cannot show 3D graphics: WebGL 2 is missing or switched off. This is "
-      + "the photo the scene is made from. Click on it to read heights.");
+      + `the photo the scene is made from. ${CLICK} it to read heights.`);
     return;
   }
   await $("photo").decode();
@@ -723,7 +728,7 @@ async function start() {
   canvas.setAttribute("aria-label", `3D view of ${about.title}`);
   canvas.addEventListener("webglcontextlost", () => showStill("The graphics card stopped the 3D "
     + "view. It comes back by itself if the card recovers. If it does not, reload the page. "
-    + "Click on the photo to read heights."));
+    + `${CLICK} the photo to read heights.`));
   canvas.addEventListener("webglcontextrestored", hideStill);
   hideStill();
   wire();

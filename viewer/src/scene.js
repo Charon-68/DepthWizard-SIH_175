@@ -154,7 +154,9 @@ export class View {
   build(layer, sharp) {
     const { map, edges } = this;
     const given = tilesOf(layer, this.factor);
-    const tiles = sharp ? sharpened(given, edges.down[1], edges.across[1]) : given;
+    // Without a scale, an edge is as wide as in a photo of about 250 m.
+    const options = map.known ? {} : { steep: 0.8 / map.lift, reach: Math.max(...map.shape) / 95 };
+    const tiles = sharp ? sharpened(given, edges.down[1], edges.across[1], options) : given;
     const surface = new Surface(tiles, edges, map.jump(this.edges), map.floor);
     const { rows, columns } = tiles;
 

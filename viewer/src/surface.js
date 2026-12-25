@@ -114,8 +114,9 @@ export function blurred(source, rows, columns, radius) {
 }
 
 // Predicted maps draw a roof edge as a slope several pixels wide, and measured maps have ragged
-// edges, where single pixels lie half way. For the picture only, every tile on such a slope moves to the upper or the lower side, whichever is nearer. The slope becomes one
-// step at its middle, which is where the edge most likely is.
+// edges, where single pixels lie half way. For the picture only, every tile on such a slope moves to
+// the upper or the lower side, whichever is nearer. The slope becomes one step at its middle, which
+// is where the edge most likely is. `reach` is the longest slope that counts as an edge.
 export function sharpened(tiles, down, across, { steep = 0.8, reach = 2.7 } = {}) {
   const { heights, rows, columns } = tiles;
   const side = Math.min(down, across);

@@ -91,6 +91,7 @@
       <label for="sun">Light from</label><output id="sun-text" for="sun"></output>
       <input type="range" id="sun" min="0" max="355" step="5" value="315">
     </div>
+    <p class="note" id="walls-note">A photo from above does not show walls. They get a plain colour from the area around them.</p>
     <label class="switch"><input type="checkbox" id="sharp" checked aria-describedby="sharp-note"><span>Upright walls</span></label>
     <p class="note" id="sharp-note">Display only. Soft or ragged roof edges are drawn as one straight step. The numbers come from the unchanged heights.</p>
   </form>
@@ -101,7 +102,7 @@
   <section id="notes" hidden><h2>About this photo</h2><ul></ul></section>
   <section>
     <h2>What is real here</h2>
-    <p>Roofs, ground and trees carry the photo, each pixel at its own height. A photo from above does not show walls, so walls are filled with a plain colour from the area around them. A striped floor marks places without data.</p>
+    <p>Roofs, ground and trees carry the photo, each pixel at its own height. Walls and the cut sides are filled in, because the photo does not show them. A striped floor marks places without data.</p>
   </section>
   <details>
     <summary>Credits and licences</summary>
