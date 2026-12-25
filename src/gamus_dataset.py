@@ -18,6 +18,9 @@ class GamusHeightDataset(Dataset):
         AGL  : H x W float32
         CLS  : H x W float32
 
+    Only the cropped window is read from disk. Crops and flips use torch's random
+    generator, so torch.manual_seed makes them repeatable.
+
     Returned tensors:
         image  : [3, H, W], float32, values in [0, 1]
         height : [1, H, W], float32, AGL in metres
@@ -33,12 +36,14 @@ class GamusHeightDataset(Dataset):
         random_crop: bool = False,
         horizontal_flip: bool = False,
         vertical_flip: bool = False,
+        split: str = "train",
     ):
         self.data_root = Path(data_root)
+        self.split = split
 
-        self.image_dir = self.data_root / "images" / "train"
-        self.height_dir = self.data_root / "heights" / "train"
-        self.class_dir = self.data_root / "classes" / "train"
+        self.image_dir = self.data_root / "images" / split
+        self.height_dir = self.data_root / "heights" / split
+        self.class_dir = self.data_root / "classes" / split
 
         self.crop_size = crop_size
         self.random_crop = random_crop
@@ -120,100 +125,38 @@ class GamusHeightDataset(Dataset):
                 )
 
     @staticmethod
-    def _load_h5(path: Path) -> np.ndarray:
-        """Read the 'image' dataset from an H5 file."""
+    def _open_layer(file: h5py.File) -> h5py.Dataset:
+        """Every GAMUS file keeps its array under the name 'image'."""
 
-        with h5py.File(path, "r") as f:
+        if "image" not in file:
+            raise KeyError(
+                f"'image' dataset not found in {file.filename}"
+            )
 
-            if "image" not in f:
-                raise KeyError(
-                    f"'image' dataset not found in {path}"
-                )
+        return file["image"]
 
-            data = f["image"][:]
+    def _crop_window(self, sample_id: str, h: int, w: int) -> tuple[slice, slice]:
+        """Choose one window, used for all three layers."""
 
-        return data
+        size = self.crop_size
 
-    @staticmethod
-    def _random_crop(
-        image: np.ndarray,
-        height: np.ndarray,
-        cls: np.ndarray,
-        crop_size: int,
-    ):
-        """Apply the exact same random crop to all modalities."""
+        if size is None:
+            return slice(0, h), slice(0, w)
 
-        h, w = height.shape
-
-        if h < crop_size or w < crop_size:
+        if h < size or w < size:
             raise ValueError(
-                f"Crop size {crop_size} is larger than "
+                f"{sample_id}: crop size {size} is larger than "
                 f"sample dimensions {h}x{w}"
             )
 
-        if h == crop_size:
-            top = 0
+        if self.random_crop:
+            top = int(torch.randint(h - size + 1, ()))
+            left = int(torch.randint(w - size + 1, ()))
         else:
-            top = np.random.randint(0, h - crop_size + 1)
+            top = (h - size) // 2
+            left = (w - size) // 2
 
-        if w == crop_size:
-            left = 0
-        else:
-            left = np.random.randint(0, w - crop_size + 1)
-
-        image = image[
-            top:top + crop_size,
-            left:left + crop_size,
-        ]
-
-        height = height[
-            top:top + crop_size,
-            left:left + crop_size,
-        ]
-
-        cls = cls[
-            top:top + crop_size,
-            left:left + crop_size,
-        ]
-
-        return image, height, cls
-
-    @staticmethod
-    def _center_crop(
-        image: np.ndarray,
-        height: np.ndarray,
-        cls: np.ndarray,
-        crop_size: int,
-    ):
-        """Apply the same center crop to all modalities."""
-
-        h, w = height.shape
-
-        if h < crop_size or w < crop_size:
-            raise ValueError(
-                f"Crop size {crop_size} is larger than "
-                f"sample dimensions {h}x{w}"
-            )
-
-        top = (h - crop_size) // 2
-        left = (w - crop_size) // 2
-
-        image = image[
-            top:top + crop_size,
-            left:left + crop_size,
-        ]
-
-        height = height[
-            top:top + crop_size,
-            left:left + crop_size,
-        ]
-
-        cls = cls[
-            top:top + crop_size,
-            left:left + crop_size,
-        ]
-
-        return image, height, cls
+        return slice(top, top + size), slice(left, left + size)
 
     def _augment(
         self,
@@ -227,13 +170,13 @@ class GamusHeightDataset(Dataset):
         """
 
         if self.horizontal_flip:
-            if np.random.rand() < 0.5:
+            if torch.rand(()) < 0.5:
                 image = np.flip(image, axis=1)
                 height = np.flip(height, axis=1)
                 cls = np.flip(cls, axis=1)
 
         if self.vertical_flip:
-            if np.random.rand() < 0.5:
+            if torch.rand(()) < 0.5:
                 image = np.flip(image, axis=0)
                 height = np.flip(height, axis=0)
                 cls = np.flip(cls, axis=0)
@@ -267,65 +210,39 @@ class GamusHeightDataset(Dataset):
         )
 
         # ----------------------------------------------------
-        # Load arrays
+        # Check shapes, then read the same window of each layer
         # ----------------------------------------------------
 
-        image = self._load_h5(rgb_path)
-        height = self._load_h5(agl_path)
-        cls = self._load_h5(cls_path)
+        with (
+            h5py.File(rgb_path, "r") as rgb_file,
+            h5py.File(agl_path, "r") as agl_file,
+            h5py.File(cls_path, "r") as cls_file,
+        ):
+            rgb_layer = self._open_layer(rgb_file)
+            agl_layer = self._open_layer(agl_file)
+            cls_layer = self._open_layer(cls_file)
 
-        # ----------------------------------------------------
-        # Validate shapes
-        # ----------------------------------------------------
-
-        if image.ndim != 3 or image.shape[-1] != 3:
-            raise ValueError(
-                f"{sample_id}: RGB shape is {image.shape}, "
-                f"expected H x W x 3"
-            )
-
-        if height.ndim != 2:
-            raise ValueError(
-                f"{sample_id}: AGL shape is {height.shape}, "
-                f"expected H x W"
-            )
-
-        if cls.ndim != 2:
-            raise ValueError(
-                f"{sample_id}: CLS shape is {cls.shape}, "
-                f"expected H x W"
-            )
-
-        if image.shape[:2] != height.shape:
-            raise ValueError(
-                f"{sample_id}: RGB and AGL shapes do not match"
-            )
-
-        if image.shape[:2] != cls.shape:
-            raise ValueError(
-                f"{sample_id}: RGB and CLS shapes do not match"
-            )
-
-        # ----------------------------------------------------
-        # Crop
-        # ----------------------------------------------------
-
-        if self.crop_size is not None:
-
-            if self.random_crop:
-                image, height, cls = self._random_crop(
-                    image,
-                    height,
-                    cls,
-                    self.crop_size,
+            if rgb_layer.ndim != 3 or rgb_layer.shape[-1] != 3:
+                raise ValueError(
+                    f"{sample_id}: RGB shape is {rgb_layer.shape}, "
+                    f"expected H x W x 3"
                 )
-            else:
-                image, height, cls = self._center_crop(
-                    image,
-                    height,
-                    cls,
-                    self.crop_size,
-                )
+
+            for name, layer in (("AGL", agl_layer), ("CLS", cls_layer)):
+                if layer.ndim != 2:
+                    raise ValueError(
+                        f"{sample_id}: {name} shape is {layer.shape}, "
+                        f"expected H x W"
+                    )
+                if layer.shape != rgb_layer.shape[:2]:
+                    raise ValueError(
+                        f"{sample_id}: RGB and {name} shapes do not match"
+                    )
+
+            window = self._crop_window(sample_id, *agl_layer.shape)
+            image = rgb_layer[window]
+            height = agl_layer[window]
+            cls = cls_layer[window]
 
         # ----------------------------------------------------
         # Spatial augmentation
