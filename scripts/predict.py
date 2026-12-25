@@ -38,7 +38,7 @@ def main(argv=None) -> dict[str, Path]:
     parser.add_argument("--dem", default="copernicus", metavar="FILE",
                         help="elevation model as GeoTIFF, or 'none' for heights above ground")
     parser.add_argument("--dem-datum", choices=DATUMS,
-                        help="what the heights of your --dem count from, when the file does not say")
+                        help="what the heights of your --dem count from, if the file does not say")
     parser.add_argument("--datum", choices=DATUMS,
                         help="what the result shall count from: egm2008 (Copernicus), egm96 "
                              "(SRTM) or wgs84 (GPS). By default as the elevation model does")
