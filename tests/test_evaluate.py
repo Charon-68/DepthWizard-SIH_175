@@ -1,0 +1,73 @@
+import json
+
+import numpy as np
+import pytest
+import torch
+
+from scripts import evaluate
+from src.height_model import HeightModel
+from src.networks import build
+
+
+@pytest.fixture
+def tiles(make_tile):
+    """Training says buildings are 10 m, the city to score has 14 m ones. Two cities."""
+    for split, metres in (("train", 10), ("test", 14)):
+        for city in ("DC_00_0", "PHL_"):
+            for n in range(3):
+                height = np.zeros((64, 64), np.float32)
+                height[16:40, 16:40] = metres
+                classes = np.where(height > 0, 3, 1).astype(np.float32)
+                height[56:] = -5  # not measured
+                root = make_tile(f"{city}{n}", split=split, height=height, cls=classes)
+    return root
+
+
+def model_file(path, bias):
+    network = build("unet", width=8)
+    torch.nn.init.zeros_(network.head.weight)
+    torch.nn.init.constant_(network.head.bias, bias)
+    HeightModel(network, 0.33, "unet", {"width": 8}).save(path)
+    return str(path)
+
+
+def run(tiles, tmp_path, *models, more=()):
+    out = tmp_path / "scores.json"
+    evaluate.main(["--data", str(tiles), "--split", "test", "--out", str(out), "--device", "cpu",
+                   *more, *models])
+    return json.loads(out.read_text())
+
+
+def test_models_are_scored_next_to_two_simple_guesses(tiles, tmp_path, capsys):
+    low = model_file(tmp_path / "low.safetensors", -9)
+    high = model_file(tmp_path / "high.safetensors", 1)
+    saved = run(tiles, tmp_path, low, high)
+    assert list(saved["scores"]) == ["same height everywhere", "average of the true class",
+                                     "low", "high"]
+    by_class = evaluate.TileScores.from_json(saved["scores"]["average of the true class"])
+    assert by_class.summary()["buildings"]["RMSE"] == pytest.approx(4)
+    assert by_class.summary()["ground and road"]["RMSE"] == pytest.approx(0)
+    said = capsys.readouterr().out
+    assert "6 tiles" in said and "PHL" in said and "20 m and taller" in said
+    assert "high against low" in said  # the last model is compared with the one before it
+
+
+def test_scores_that_were_already_made_are_not_made_again(tiles, tmp_path):
+    """The final test is looked at once. A second look has to be asked for by deleting a file."""
+    low = model_file(tmp_path / "low.safetensors", -9)
+    run(tiles, tmp_path, low)
+    with pytest.raises(SystemExit, match="already"):
+        run(tiles, tmp_path, low)
+
+
+def test_saved_scores_can_be_shown_again_without_the_tiles(tiles, tmp_path, capsys):
+    saved = tmp_path / "scores.json"
+    run(tiles, tmp_path, model_file(tmp_path / "low.safetensors", -9))
+    first = capsys.readouterr().out
+    evaluate.main(["--show", str(saved)])
+    assert capsys.readouterr().out in first
+
+
+def test_missing_tiles_are_explained(tmp_path):
+    with pytest.raises((SystemExit, FileNotFoundError), match="download"):
+        run(tmp_path / "nothing", tmp_path, model_file(tmp_path / "low.safetensors", -9))
