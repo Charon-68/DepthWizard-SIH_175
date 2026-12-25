@@ -49,6 +49,8 @@ class HeightUNet(nn.Module):
 
 def masked_loss(prediction, height, mask) -> torch.Tensor:
     """Huber loss in metres over valid pixels: robust to the few very tall towers."""
+    if not mask.any():
+        return prediction.sum() * 0  # the mean over nothing would be NaN
     return F.smooth_l1_loss(prediction[mask], height[mask])
 
 

@@ -26,6 +26,13 @@ def test_loss_ignores_masked_pixels_and_their_gradient():
     assert prediction.grad[0, 0, 0].tolist()[1:] == [0, 0]
 
 
+def test_loss_of_a_batch_with_nothing_measured_is_zero():
+    prediction = torch.ones(1, 1, 2, 2, requires_grad=True)
+    loss = masked_loss(prediction, torch.ones(1, 1, 2, 2), torch.zeros(1, 1, 2, 2, dtype=bool))
+    loss.backward()
+    assert loss.item() == 0 and prediction.grad.abs().sum() == 0
+
+
 def test_it_can_learn_a_simple_scene():
     torch.manual_seed(0)
     image = torch.rand(4, 3, 32, 32) * 0.2
