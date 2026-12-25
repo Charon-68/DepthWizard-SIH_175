@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import torch
 
-from src.crops import RandomCrops
+from src.crops import RandomCrops, recolour
 
 
 @pytest.fixture
@@ -88,3 +88,15 @@ def test_ground_measured_just_below_zero_counts_as_zero(make_tile):
     root = make_tile("NYC_00300", size=240, height=np.full((240, 240), -0.4, np.float32))
     sample = crops(root)[0]
     assert sample["mask"].all() and (sample["height"] == 0).all()
+
+
+def test_colours_go_from_none_to_strong():
+    """Some satellites see in grey only, so the network must not depend on colour."""
+    red_on_green = torch.zeros(3, 8, 8)
+    red_on_green[0, :, :4], red_on_green[1, :, 4:] = 0.6, 0.5
+    strengths = []
+    for seed in range(60):
+        changed = recolour(red_on_green, np.random.default_rng(seed))
+        strengths.append(float((changed.amax(0) - changed.amin(0)).mean()))
+    grey = np.mean(np.array(strengths) < 1e-6)
+    assert 0.03 < grey < 0.3 and max(strengths) > 0.5

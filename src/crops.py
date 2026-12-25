@@ -26,11 +26,16 @@ def resample(image: torch.Tensor, size: tuple[int, int]) -> torch.Tensor:
 
 
 def recolour(image: torch.Tensor, rng: np.random.Generator) -> torch.Tensor:
-    """Other cameras, seasons and hazes: brightness, contrast, gamma, tint and saturation."""
+    """
+    Other cameras, seasons and hazes: brightness, contrast, gamma, tint and strength of colour.
+    About one photo in eight becomes grey, as from a panchromatic satellite.
+    """
+    strength = max(0, rng.uniform(-0.2, 1.3))
     grey = image.mean(0, keepdim=True)
-    image = grey + (image - grey) * rng.uniform(0.3, 1.3)
+    image = grey + (image - grey) * strength
     image = (image - image.mean()) * rng.uniform(0.7, 1.35) + image.mean()
-    image = image * torch.from_numpy(rng.uniform(0.9, 1.1, (3, 1, 1)).astype(np.float32))
+    tint = rng.uniform(0.9, 1.1, (3, 1, 1)).astype(np.float32)
+    image = image * torch.from_numpy(tint if strength else tint[:1])
     image = image + rng.uniform(-0.12, 0.12)
     return image.clamp(0, 1) ** rng.uniform(0.75, 1.35)
 
