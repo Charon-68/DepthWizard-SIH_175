@@ -54,12 +54,21 @@ def test_torch_seed_makes_augmentation_repeatable(make_tile):
     assert torch.equal(*runs)
 
 
-def test_negative_and_missing_heights_are_masked_but_zero_is_kept(make_tile):
+def test_missing_heights_are_masked_but_zero_is_kept(make_tile):
     height = np.ones((64, 64), np.float32)
     height[0, 0], height[0, 1], height[0, 2], height[0, 3] = -5, np.nan, np.inf, 0
     sample = GamusHeightDataset(make_tile(height=height), crop_size=None)[0]
     assert sample["mask"][0, 0, :5].tolist() == [False, False, False, True, True]
     assert sample["mask"].sum() == 64 * 64 - 3
+
+
+def test_ground_measured_slightly_below_zero_counts_as_ground(make_tile):
+    # New York has no fill value. 11% of its pixels are ground or water between -2.9 and 0.
+    height = np.ones((64, 64), np.float32)
+    height[0, :3] = -0.4, -2.8, -5
+    sample = GamusHeightDataset(make_tile(height=height), crop_size=None)[0]
+    assert sample["mask"][0, 0, :3].tolist() == [True, True, False]
+    assert sample["height"][0, 0, :2].tolist() == [0, 0]
 
 
 def test_each_split_reads_its_own_folder(make_tile):

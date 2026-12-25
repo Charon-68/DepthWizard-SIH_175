@@ -12,6 +12,9 @@ from torch.utils.data import Dataset
 # Photos of DC and Philadelphia end in _RGB.h5. Photos of New York end in _IMG.h5.
 PHOTO_SUFFIXES = ("_RGB.h5", "_IMG.h5")
 
+# Washington DC marks missing heights with -5. The lowest real height in 70 tiles is -2.9.
+MISSING_BELOW = -4.0
+
 
 def tile_id(photo_name: str) -> str:
     """'NYC_22835_IMG.h5' -> 'NYC_22835'"""
@@ -262,13 +265,16 @@ class GamusHeightDataset(Dataset):
         # Build valid-height mask
         #
         # AGL == 0 is valid.
-        # AGL < 0 is excluded from height loss.
+        # AGL == -5 means "not measured" and is excluded.
+        # AGL just below 0 is real ground (New York), so it counts as 0.
         # ----------------------------------------------------
 
         valid_mask = (
             np.isfinite(height)
-            & (height >= 0.0)
+            & (height > MISSING_BELOW)
         )
+
+        height = np.where(valid_mask, np.maximum(height, 0), height)
 
         # ----------------------------------------------------
         # Convert RGB
