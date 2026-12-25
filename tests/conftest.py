@@ -7,10 +7,11 @@ import pytest
 def make_tile(tmp_path):
     """Write one small GAMUS-style tile. The three layers encode the same pixel positions."""
 
-    def write(sample_id="DC_00_00", split="train", size=64, height=None, cls=None, rgb=None):
+    def write(sample_id="DC_00_00", split="train", size=64, height=None, cls=None, rgb=None,
+              photo_suffix="RGB"):
         rows, cols = np.mgrid[0:size, 0:size]
         layers = {
-            "images": ("RGB", np.stack([rows, cols, rows * 0], -1).astype(np.uint8)
+            "images": (photo_suffix, np.stack([rows, cols, rows * 0], -1).astype(np.uint8)
                        if rgb is None else rgb),
             "heights": ("AGL", (rows * size + cols).astype(np.float32)
                         if height is None else height),

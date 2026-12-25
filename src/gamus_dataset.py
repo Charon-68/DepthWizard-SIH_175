@@ -9,6 +9,15 @@ import torch
 from torch.utils.data import Dataset
 
 
+# Photos of DC and Philadelphia end in _RGB.h5. Photos of New York end in _IMG.h5.
+PHOTO_SUFFIXES = ("_RGB.h5", "_IMG.h5")
+
+
+def tile_id(photo_name: str) -> str:
+    """'NYC_22835_IMG.h5' -> 'NYC_22835'"""
+    return photo_name.rsplit("_", 1)[0]
+
+
 class GamusHeightDataset(Dataset):
     """
     PyTorch Dataset for the GAMUS RGB + AGL + CLS data.
@@ -59,10 +68,12 @@ class GamusHeightDataset(Dataset):
         # Discover sample IDs automatically
         # ----------------------------------------------------
 
-        discovered_ids = sorted(
-            path.name.replace("_RGB.h5", "")
-            for path in self.image_dir.glob("*_RGB.h5")
-        )
+        self.photos = {
+            tile_id(path.name): path
+            for suffix in PHOTO_SUFFIXES
+            for path in self.image_dir.glob(f"*{suffix}")
+        }
+        discovered_ids = sorted(self.photos)
 
         if not discovered_ids:
             raise RuntimeError(
@@ -90,14 +101,9 @@ class GamusHeightDataset(Dataset):
         self._verify_files()
 
     def _verify_files(self) -> None:
-        """Verify RGB, AGL and CLS exist for every sample."""
+        """Verify that every photo has its AGL and CLS files."""
 
         for sample_id in self.sample_ids:
-
-            rgb_path = (
-                self.image_dir /
-                f"{sample_id}_RGB.h5"
-            )
 
             agl_path = (
                 self.height_dir /
@@ -108,11 +114,6 @@ class GamusHeightDataset(Dataset):
                 self.class_dir /
                 f"{sample_id}_CLS.h5"
             )
-
-            if not rgb_path.exists():
-                raise FileNotFoundError(
-                    f"RGB file missing: {rgb_path}"
-                )
 
             if not agl_path.exists():
                 raise FileNotFoundError(
@@ -194,10 +195,7 @@ class GamusHeightDataset(Dataset):
         # File paths
         # ----------------------------------------------------
 
-        rgb_path = (
-            self.image_dir /
-            f"{sample_id}_RGB.h5"
-        )
+        rgb_path = self.photos[sample_id]
 
         agl_path = (
             self.height_dir /

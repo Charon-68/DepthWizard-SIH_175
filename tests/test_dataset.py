@@ -71,6 +71,15 @@ def test_each_split_reads_its_own_folder(make_tile):
         GamusHeightDataset(root, split="val")
 
 
+def test_new_york_photos_have_another_file_name(make_tile):
+    # In GAMUS, NYC photos end in _IMG.h5. DC and PHL photos end in _RGB.h5.
+    make_tile("DC_00_00")
+    root = make_tile("NYC_22835", photo_suffix="IMG")
+    dataset = GamusHeightDataset(root, crop_size=32)
+    assert dataset.sample_ids == ["DC_00_00", "NYC_22835"]
+    assert_aligned(dataset[1])
+
+
 def test_problems_are_reported_with_the_tile_name(make_tile):
     root = make_tile()
     with pytest.raises(FileNotFoundError, match="DC_99_99"):

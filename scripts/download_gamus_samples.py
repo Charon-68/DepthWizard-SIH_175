@@ -12,6 +12,8 @@ from pathlib import Path
 
 from huggingface_hub import HfApi, hf_hub_download
 
+from src.gamus_dataset import tile_id
+
 REPO_ID = "earthflow/GAMUS"
 OUTPUT_DIR = Path("data/gamus_small")
 SPLITS = ("train", "val", "test")
@@ -26,30 +28,31 @@ SAMPLE_IDS = [
 ]
 
 
-def files_for(sample_id: str, split: str) -> list[str]:
+def files_for(photo: str, split: str) -> list[str]:
+    """The three layers of one tile, named after its photo file."""
     return [
-        f"images/{split}/{sample_id}_RGB.h5",
-        f"heights/{split}/{sample_id}_AGL.h5",
-        f"classes/{split}/{sample_id}_CLS.h5",
+        f"images/{split}/{photo}",
+        f"heights/{split}/{tile_id(photo)}_AGL.h5",
+        f"classes/{split}/{tile_id(photo)}_CLS.h5",
     ]
 
 
-def choose_ids(sample_ids, per_city: int) -> list[str]:
+def choose_tiles(photos, per_city: int) -> list[str]:
     """Pick tiles evenly spaced through each city, because neighbouring tiles look alike."""
     cities = defaultdict(list)
-    for sample_id in sorted(sample_ids):
-        cities[sample_id.split("_")[0]].append(sample_id)
+    for photo in sorted(photos):
+        cities[photo.split("_")[0]].append(photo)
 
     chosen = []
-    for ids in cities.values():
-        count = min(per_city, len(ids))
-        chosen += [ids[i * len(ids) // count] for i in range(count)]
+    for tiles in cities.values():
+        count = min(per_city, len(tiles))
+        chosen += [tiles[i * len(tiles) // count] for i in range(count)]
     return chosen
 
 
-def list_ids(split: str) -> list[str]:
+def list_photos(split: str) -> list[str]:
     tree = HfApi().list_repo_tree(REPO_ID, f"images/{split}", repo_type="dataset")
-    return [Path(item.path).name.removesuffix("_RGB.h5") for item in tree]
+    return [Path(item.path).name for item in tree]
 
 
 def main():
@@ -60,14 +63,14 @@ def main():
     args = parser.parse_args()
 
     if args.per_city:
-        sample_ids = choose_ids(list_ids(args.split), args.per_city)
+        photos = choose_tiles(list_photos(args.split), args.per_city)
     elif args.split == "train":
-        sample_ids = SAMPLE_IDS
+        photos = [f"{sample_id}_RGB.h5" for sample_id in SAMPLE_IDS]
     else:
         parser.error(f"--split {args.split} needs --per-city")
 
-    files = [name for sample_id in sample_ids for name in files_for(sample_id, args.split)]
-    print(f"{REPO_ID} {args.split}: {len(sample_ids)} tiles, {len(files)} files -> {args.out}")
+    files = [name for photo in photos for name in files_for(photo, args.split)]
+    print(f"{REPO_ID} {args.split}: {len(photos)} tiles, {len(files)} files -> {args.out}")
 
     # Files that are already there and complete are not downloaded again.
     with ThreadPoolExecutor(4) as pool:
