@@ -29,6 +29,7 @@ datasets/
 *.tiff
 *.geotiff
 !examples/*.tif
+!src/geoid.tif
 *.zip
 *.tar
 *.gz
