@@ -78,6 +78,61 @@ February 2000, reprocessed by NASA. It is not used as an input.
 - Copernicus filled some of its own gaps with SRTM: 1.3% of the cells in the Swiss scenes, 17% in the
   worst one (Les Haudères). There the two models are not independent.
 
+## India: a stereo test around Joshimath
+
+Six scenes of 1 km in Chamoli, Uttarakhand (`splits/scenes_in.json`), only for a final test that is
+scored once. They were chosen by looking at the photo and at the quality of the surface. No height
+of ours was computed for the choice.
+
+- **Photo**: WorldView-3, 10 February 2021, 0.39 m, from
+  [OpenAerialMap](https://api.openaerialmap.org/meta?bbox=79.47,30.41,79.68,30.64). We average it to
+  0.5 m.
+- **Surface**: 2 m cells computed from satellite photos of 10 and 11 February 2021 by
+  [Shean et al.](https://doi.org/10.5281/zenodo.4558692), above the WGS 84 ellipsoid. We keep its
+  cells and heights as they are.
+
+```
+python -m scripts.fetch_india                             # 53 MB into data/scenes_in, about 5 minutes
+python -m scripts.evaluate_india runs/v2/model.safetensors    # once
+```
+
+| Scene | Centre (N, E) | Shows | Surface lies from photo | Surface minus Copernicus | Copernicus wrong |
+|---|---|---|---:|---:|---:|
+| `in_urban_joshimath` | 30.5567, 79.5622 | the town | 5.6 m east, 3.1 m south | +2.9 m | 0% |
+| `in_sparse_karchi` | 30.4836, 79.6081 | village, terraces, grass | 6.7 m east, 2.3 m south | +5.1 m | 0% |
+| `in_sparse_rini` | 30.4842, 79.6475 | village, terraces, trees | 5.6 m east, 3.9 m south | +3.7 m | 15% |
+| `in_sparse_dumgri` | 30.5133, 79.5159 | scattered houses, terraces | 3.4 m east, 1.7 m south | +2.8 m | 0% |
+| `in_forest_south_of_rini` | 30.4750, 79.6461 | forest on a slope of 40° | 6.8 m east, 5.9 m south | +3.2 m | 15% |
+| `in_hilly_north_of_tapoban` | 30.5174, 79.6420 | open slope of 38° | 8.1 m east, 1.0 m south | +6.1 m | 11% |
+
+**What to know before you trust a score**
+
+- **It is stereo, not laser.** The surface has errors of its own. Its authors warn of forest, steep
+  slopes and rivers. Where several image pairs overlap they differ by 0.5 to 0.9 m (median), in the
+  forest scene by 1.8 m, and by more than 6.8 m in a tenth of its cells. Joshimath and Dumgri come
+  from a single pair, so nothing is known about the spread there.
+- **It is not independent of Copernicus at large scale.** It was fitted to an older surface that goes
+  back to Copernicus, which is our input. It can judge houses, trees and terraces, but not whether a
+  whole hill has the right height.
+- **It lies about 4 m too high.** Laser points of one ICESat-2 pass put it 3.8 m too high.
+  Above Copernicus it is 2.8 to 6.1 m (median of each scene), above SRTM 0.7 to 7.1 m. The scores
+  therefore also give the error without the steady difference.
+- **Photo and surface do not lie on each other.** Things in the photo are 4 to 9 m further
+  west-northwest, most in forest and on steep slopes. Probably it was taken at an angle and laid out
+  with another elevation model. Measured by comparing the photo's brightness with the sunlit surface, and checked by
+  eye on trees, a hall and a boulder: sure to about 2 m to the east and 4 m to the north. In
+  Joshimath all 16 parts of the scene agree, on the open slope only 3 are clear. Against Copernicus
+  the surface itself is off sideways by 1 to 4 m in the four scenes with villages and houses, so a
+  part of the shift may be its own. Nothing is corrected in the files. The scoring script gives the
+  result as published, and separately after moving the photo by the measured shift.
+- **Copernicus has large errors here.** In three scenes, 11 to 15% of its cells are more than 10 m
+  away from both the stereo surface and SRTM, on the same side ("Copernicus wrong" above), some by
+  40 to 60 m. Our
+  heights start from Copernicus, so they carry these errors, and there they hide what the photo adds.
+- Six scenes of one valley on one winter day do not stand for India: no plains, no city, no monsoon.
+
+The path of the disaster of 7 February 2021 (the river beds) is not in any scene.
+
 ## Licences
 
 | What | Licence | Credit |
@@ -86,6 +141,8 @@ February 2000, reprocessed by NASA. It is not used as an input.
 | Swiss data | [free use, source must be named](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | Source: Federal Office of Topography swisstopo |
 | French data | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) | IGN |
 | Copernicus DEM GLO-30 | free use, credit required | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
+| Photo of Joshimath | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **not commercial, not shipped with this project** | © 2021 Maxar Technologies, Open Data Program, from OpenAerialMap |
+| Stereo surface of Joshimath | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **not commercial, not shipped with this project** | Shean et al. (2021), [Chamoli Post-event 2-m DEM Composite](https://doi.org/10.5281/zenodo.4558692), and [their paper](https://doi.org/10.1126/science.abh4455); Pléiades © CNES 2021 and Airbus DS |
 | NASADEM (SRTM) | [no restrictions](https://earthdata.nasa.gov/earth-observation-data/data-use-policy) | NASA JPL (2020), [NASADEM Merged DEM Global 1 arc second V001](https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001), NASA LP DAAC |
 | Depth Anything V2 **Small** | Apache 2.0, code and weights | Yang et al., [paper](https://arxiv.org/abs/2406.09414) |
 | ResNet-34 weights (`resnet34.a1_in1k`) | Apache 2.0 | [timm](https://github.com/huggingface/pytorch-image-models) |
