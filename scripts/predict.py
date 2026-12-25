@@ -40,8 +40,8 @@ def main(argv=None) -> dict[str, Path]:
     parser.add_argument("--dem-datum", choices=DATUMS,
                         help="what the heights of your --dem count from, when the file does not say")
     parser.add_argument("--datum", choices=DATUMS,
-                        help="what the result shall count from: egm2008 (Copernicus), egm96 "
-                             "(SRTM) or wgs84 (GPS). Default: the same as the elevation model")
+                        help="what the result shall count from: egm2008 (Copernicus), egm96 (SRTM) "
+                             "or wgs84 (GPS). The default is that of the elevation model")
     parser.add_argument("--no-detail", action="store_true",
                         help="keep only the shapes of the elevation model. Closer to other coarse "
                              "models such as SRTM, farther from real heights")
