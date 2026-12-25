@@ -1,16 +1,9 @@
 [project]
 name = "depthwizard"
-version = "0.1.0"
+version = "2.0.0"
 description = "Height maps and 3D flythroughs from a single aerial photo."
 readme = "README.md"
 requires-python = ">=3.11"
-
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools]
-packages = ["src", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -23,4 +16,6 @@ line-length = 100
 select = ["E", "F", "B"]
 
 [tool.ruff.lint.per-file-ignores]
-"scripts/make_figures.py" = ["E402"]  # the matplotlib backend must be set before pyplot
+# The matplotlib backend must be set before pyplot.
+"scripts/make_figures.py" = ["E402"]
+"scripts/inspect_tile.py" = ["E402"]

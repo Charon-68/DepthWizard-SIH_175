@@ -21,8 +21,7 @@ from torch.utils.data import DataLoader, Subset
 
 from src.crops import RandomCrops
 from src.gamus_dataset import GamusHeightDataset
-from src.height_model import HeightModel
-from src.metrics import pick_device
+from src.height_model import HeightModel, pick_device
 from src.networks import NETWORKS, build, parameter_groups
 from src.scores import TileScores
 

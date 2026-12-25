@@ -4,8 +4,6 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-DOWNSAMPLING = 16  # four halvings, so inputs are padded to a multiple of this
-
 
 def _block(inputs: int, outputs: int) -> nn.Sequential:
     return nn.Sequential(
@@ -45,21 +43,3 @@ class HeightUNet(nn.Module):
         # Height above ground is never negative. Softplus works in units of 10 m, which
         # keeps the last layer's numbers small.
         return 10 * F.softplus(self.head(x))
-
-
-def masked_loss(prediction, height, mask) -> torch.Tensor:
-    """Huber loss in metres over valid pixels: robust to the few very tall towers."""
-    if not mask.any():
-        return prediction.sum() * 0  # the mean over nothing would be NaN
-    return F.smooth_l1_loss(prediction[mask], height[mask])
-
-
-@torch.no_grad()
-def predict_height(model: HeightUNet, image: torch.Tensor) -> torch.Tensor:
-    """Predict one [3, H, W] photo of any size. Returns an [H, W] height map on the CPU."""
-    model.eval()
-    device = next(model.parameters()).device
-    h, w = image.shape[-2:]
-    pad = (0, -w % DOWNSAMPLING, 0, -h % DOWNSAMPLING)
-    padded = F.pad(image[None].to(device), pad, mode="replicate")
-    return model(padded)[0, 0, :h, :w].cpu()

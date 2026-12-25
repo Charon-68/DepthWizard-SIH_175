@@ -74,7 +74,7 @@ def test_left_and_right_are_not_mirrored():
 
 
 def test_orbit_circles_the_centre_and_always_faces_it():
-    cameras = orbit((200, 200), frames=8, metres_per_pixel=1)
+    cameras = orbit(np.zeros((200, 200)), frames=8, metres_per_pixel=1)
     assert len(cameras) == 8
     for camera in cameras:
         to_centre = np.array([100 - camera.x, 100 - camera.y])

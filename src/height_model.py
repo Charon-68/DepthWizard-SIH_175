@@ -15,6 +15,12 @@ from src.networks import build, predict
 FORMAT = "depthwizard-1"
 
 
+def pick_device() -> torch.device:
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+
+
 def _starts(length: int, span: int, shared: int) -> list[int]:
     """Where windows begin so that neighbours share pixels and the last one ends at the end."""
     last = max(length - span, 0)
@@ -96,7 +102,12 @@ class HeightModel:
             raise ValueError(f"{path} is not a DepthWizard model of format {FORMAT}")
         options = json.loads(about["options"])
         network = build(about["network"], **options)
-        network.load_state_dict({name: value.float() if value.is_floating_point() else value
-                                 for name, value in weights.items()})
+        if not all(value.isfinite().all() for value in weights.values()):
+            raise ValueError(f"{path} is damaged: some of its weights are not numbers")
+        try:
+            network.load_state_dict({name: value.float() if value.is_floating_point() else value
+                                     for name, value in weights.items()})
+        except RuntimeError as error:
+            raise ValueError(f"{path} is damaged: its weights do not fit the network") from error
         return cls(network.to(device).eval(), float(about["metres_per_pixel"]), about["network"],
                    options, json.loads(about["notes"]))

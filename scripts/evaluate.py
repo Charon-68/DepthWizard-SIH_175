@@ -20,8 +20,7 @@ import torch
 
 from src.crops import resample
 from src.gamus_dataset import GamusHeightDataset
-from src.height_model import HeightModel
-from src.metrics import pick_device
+from src.height_model import HeightModel, pick_device
 from src.scores import GROUPS, TileScores, compare
 
 FLAT, CONSTANT = "0 m everywhere", "same height everywhere"

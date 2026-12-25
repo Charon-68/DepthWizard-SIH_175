@@ -45,8 +45,8 @@ def render_frame(
     rgb: np.ndarray,
     height: np.ndarray,
     camera: Camera,
-    size: tuple[int, int] = (480, 270),
-    metres_per_pixel: float = 0.33,
+    size: tuple[int, int],
+    metres_per_pixel: float,
     field_of_view: float = 0.9,
     sky: tuple[int, int, int] = (13, 17, 23),
     shade: bool = True,
@@ -105,18 +105,12 @@ def render_frame(
     return frame.clip(0, 255).astype(np.uint8)
 
 
-def orbit(
-    shape: tuple[int, int],
-    frames: int = 48,
-    metres_per_pixel: float = 0.33,
-    altitude: float | None = None,
-    distance: float = 0.75,
-) -> list[Camera]:
-    """Cameras on a circle around the middle of the photo, all looking at it."""
-    rows, columns = shape
-    span = max(shape) * metres_per_pixel
-    radius = distance * span
-    altitude = altitude if altitude is not None else 0.42 * span
+def orbit(height: np.ndarray, frames: int, metres_per_pixel: float) -> list[Camera]:
+    """Cameras on a circle around the middle of the photo, above everything in it."""
+    rows, columns = height.shape
+    span = max(height.shape) * metres_per_pixel
+    altitude = max(0.42 * span, 1.4 * float(np.nanmax(height)))
+    radius = max(0.75 * span, altitude)
     cameras = []
     for angle in np.linspace(0, 2 * np.pi, frames, endpoint=False):
         cameras.append(

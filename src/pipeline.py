@@ -26,6 +26,7 @@ from src.terrain import (
 )
 
 COARSEST = 3.0  # metres per pixel: beyond this, houses are a few pixels and the network guesses
+OTHER_ZERO = 20.0  # metres: a steady difference this large is another zero level, not bad heights
 UNKNOWN_SCALE = 0.5  # metres per pixel assumed for a photo that does not say
 
 
@@ -65,7 +66,10 @@ def _compare(heights, reference) -> dict:
     scores = TileScores()
     both = np.isfinite(heights) & np.isfinite(reference)
     scores.add("photo", np.where(both, heights, 0), np.where(both, reference, 0), both)
-    return scores.summary()["all"]
+    result = scores.summary()["all"]
+    if result["RMSE"] is not None:
+        result["RMSE without bias"] = max(0, result["RMSE"] ** 2 - result["bias"] ** 2) ** 0.5
+    return result
 
 
 def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = None, points=None,
@@ -126,6 +130,11 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
         result.scores = _compare(ours, truth)
         if plain is not None:
             result.baseline = _compare(plain, truth)
+        if result.surface is not None and abs(result.scores["bias"] or 0) > OTHER_ZERO:
+            result.notes.append(
+                f"our heights are {result.scores['bias']:+.0f} m away from the reference, "
+                "which looks like another zero level (above sea level or above the ellipsoid). "
+                "'RMSE without bias' leaves that difference out")
     return result
 
 

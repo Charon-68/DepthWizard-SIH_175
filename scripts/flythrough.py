@@ -1,9 +1,9 @@
 """
-Fly around a photo in 3D and save the flight as a GIF.
+Save a flight around a photo as a GIF, for slides and pages that cannot run the 3D view.
 
-    python -m scripts.flythrough --tile DC_01_25                  # measured heights
+    python -m scripts.flythrough --photo roof.jpg --metres-per-pixel 0.5
+    python -m scripts.flythrough --tile DC_01_25                  # measured heights of a GAMUS tile
     python -m scripts.flythrough --tile DC_01_25 --predicted      # heights from the model
-    python -m scripts.flythrough --photo roof.jpg                 # any photo taken from above
 """
 
 import argparse
@@ -13,13 +13,12 @@ import numpy as np
 import torch
 from PIL import Image
 
-from scripts.evaluate import load_model
 from src.flythrough import orbit, render_frame
 from src.gamus_dataset import GamusHeightDataset
-from src.metrics import pick_device
-from src.model import predict_height
-
-DATA = Path("data/gamus_small")
+from src.height_model import HeightModel, pick_device
+from src.photo import read_photo
+from src.pipeline import estimate
+from src.weights import find_model
 
 
 def save_gif(frames: list[np.ndarray], path: Path, milliseconds: int = 80) -> None:
@@ -35,44 +34,56 @@ def save_gif(frames: list[np.ndarray], path: Path, milliseconds: int = 80) -> No
                    optimize=True)
 
 
+def load(args) -> tuple[np.ndarray, np.ndarray, float]:
+    """Colours, heights and metres per pixel of the photo or tile that was asked for."""
+    def model():
+        return HeightModel.load(find_model(args.model), args.device)
+
+    if args.photo:
+        result = estimate(read_photo(args.photo, args.metres_per_pixel), model())
+        for note in result.notes:
+            print(f"note: {note}")
+        pixel = result.photo.pixel or (0.5, 0.5)
+        return result.photo.rgb, np.nan_to_num(result.above_ground), sum(pixel) / 2
+    tile = GamusHeightDataset(args.data, [args.tile], crop_size=None, split=args.split)[0]
+    rgb = (tile["image"].permute(1, 2, 0).numpy() * 255).round().astype(np.uint8)
+    pixel = tile["metres_per_pixel"]
+    if args.predicted:
+        return rgb, model().heights(tile["image"], pixel).numpy(), pixel
+    return rgb, np.where(tile["mask"][0], tile["height"][0], 0), pixel
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Fly around a photo in 3D.")
+    parser = argparse.ArgumentParser(description="Save a flight around a photo as a GIF.")
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--tile", help="GAMUS tile id, such as DC_01_25")
     source.add_argument("--photo", type=Path, help="any photo taken from straight above")
+    source.add_argument("--tile", help="GAMUS tile id, such as DC_01_25")
+    parser.add_argument("--metres-per-pixel", type=float, help="ground size of a pixel of --photo")
     parser.add_argument("--predicted", action="store_true", help="use the model on --tile")
-    parser.add_argument("--checkpoint", type=Path, default=Path("runs/unet/best.pt"))
-    parser.add_argument("--data", type=Path, default=DATA)
+    parser.add_argument("--model", type=Path, help="your own model file")
+    parser.add_argument("--data", type=Path, default=Path("data/gamus_small"))
     parser.add_argument("--split", choices=("train", "val", "test"), default="train")
-    parser.add_argument("--metres-per-pixel", type=float, default=0.33, help="GAMUS is 0.33")
     parser.add_argument("--frames", type=int, default=48)
     parser.add_argument("--size", type=int, nargs=2, default=(640, 360), metavar=("W", "H"))
     parser.add_argument("--out", type=Path)
     parser.add_argument("--device", type=torch.device, default=pick_device())
     args = parser.parse_args(argv)
 
-    if args.photo:
-        rgb = np.array(Image.open(args.photo).convert("RGB"))
-        image = torch.from_numpy(rgb).permute(2, 0, 1).float() / 255
-    else:
-        sample = GamusHeightDataset(args.data, [args.tile], crop_size=None, split=args.split)[0]
-        image = sample["image"]
-        rgb = (image.permute(1, 2, 0).numpy() * 255).round().astype(np.uint8)
-
-    if args.photo or args.predicted:
-        model, _ = load_model(args.checkpoint, args.device)
-        height = predict_height(model, image).numpy()
-    else:
-        height = np.where(sample["mask"][0], sample["height"][0], 0)
+    out = args.out or Path("outputs") / f"{args.tile or args.photo.stem}.gif"
+    try:
+        if out.suffix.lower() != ".gif":
+            raise ValueError(f"the result is an animation, so its name must end in .gif: {out}")
+        if args.frames < 1 or min(args.size) < 16:
+            raise ValueError("give at least 1 for --frames and 16 for both sides of --size")
+        rgb, height, pixel = load(args)
+    except ValueError as error:  # every message for people in this project is one
+        raise SystemExit(f"{error}") from error
 
     frames = []
-    for camera in orbit(height.shape, args.frames, args.metres_per_pixel):
+    for camera in orbit(height, args.frames, pixel):
         # Draw at twice the size and shrink, to smooth the edges.
-        big = render_frame(rgb, height, camera, (args.size[0] * 2, args.size[1] * 2),
-                           args.metres_per_pixel)
+        big = render_frame(rgb, height, camera, (args.size[0] * 2, args.size[1] * 2), pixel)
         frames.append(np.array(Image.fromarray(big).resize(args.size, Image.Resampling.BOX)))
-
-    out = args.out or Path("outputs") / f"{args.tile or args.photo.stem}.gif"
     save_gif(frames, out)
     print(f"{len(frames)} frames, {out.stat().st_size / 1e6:.1f} MB: {out}")
 

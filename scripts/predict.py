@@ -16,8 +16,7 @@ from pathlib import Path
 
 import torch
 
-from src.height_model import HeightModel
-from src.metrics import pick_device
+from src.height_model import HeightModel, pick_device
 from src.photo import read_photo
 from src.pipeline import estimate, find_elevation, save, view
 from src.terrain import read_elevation, read_points
@@ -71,7 +70,8 @@ def main(argv=None) -> dict[str, Path]:
                          ("elevation model alone", result.baseline)):
         if scores and scores["RMSE"] is not None:
             print(f"  against the reference, {name}: RMSE {scores['RMSE']:.2f} m, "
-                  f"MAE {scores['MAE']:.2f} m, correlation {scores['correlation'] or 0:.3f}")
+                  f"MAE {scores['MAE']:.2f} m, correlation {scores['correlation'] or 0:.3f}, "
+                  f"RMSE without bias {scores['RMSE without bias']:.2f} m")
     for name, path in files.items():
         print(f"  {name.replace('_', ' ')}: {path}")
     return files

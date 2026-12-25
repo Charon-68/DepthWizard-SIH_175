@@ -1,0 +1,5 @@
+# For training, figures and tests, on top of requirements.txt.
+-r requirements.txt
+matplotlib==3.11.2
+pytest==9.2.0
+ruff==0.17.8

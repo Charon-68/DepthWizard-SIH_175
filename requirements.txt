@@ -1,12 +1,11 @@
-huggingface_hub
-datasets
-h5py
-numpy
-pandas
-pillow
-matplotlib
-tqdm
-torch
-torchvision
-pytest
-ruff
+# What the commands need. These exact versions are the ones the project was tested with.
+torch==2.16.0
+torchvision==0.29.2     # needed by timm
+timm==1.0.32
+transformers==5.27.1
+safetensors==0.8.0
+numpy==2.4.6
+pillow==13.0.0
+rasterio==1.4.4
+h5py==3.16.0
+huggingface-hub==2.8.0  # downloads the GAMUS tiles

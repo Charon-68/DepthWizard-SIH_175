@@ -134,3 +134,15 @@ def test_empty_parts_do_not_disturb_the_rest(tmp_path, model):
     estimate(read_photo(tmp_path / "a.png", 0.5), model)
     real = rgba[:, 50:, :3].reshape(-1, 3).mean(0) / 255
     assert np.allclose(seen[0][0, :, 50, 10], real, atol=0.02)
+
+
+def test_another_zero_level_is_noticed_and_also_scored_without_it(geotiff, model, flat):
+    """India's CartoDEM counts from another zero level than Copernicus, up to 100 m away."""
+    shifted = Elevation(flat.heights + 60, flat.crs, flat.transform, "cartodem.tif", "ellipsoid")
+    result = estimate(read_photo(geotiff), model, flat, reference=shifted)
+    assert result.scores["bias"] == pytest.approx(-60, abs=11)
+    assert any("zero level" in note for note in result.notes)
+    assert result.scores["RMSE without bias"] < 12 < 40 < result.scores["RMSE"]
+    close = Elevation(flat.heights + 3, flat.crs, flat.transform, "lidar.tif", "sea")
+    assert not any("zero level" in note
+                   for note in estimate(read_photo(geotiff), model, flat, reference=close).notes)

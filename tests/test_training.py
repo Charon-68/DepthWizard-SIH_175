@@ -174,3 +174,23 @@ def test_slope_loss_prefers_a_sharp_wall_and_ignores_missing_pixels():
     broken[..., 3:5] = 1e4
     mask[..., 3:5] = False
     assert train.slope_loss(truth, torch.where(mask, truth, broken), mask) == 0
+
+
+@pytest.mark.parametrize("damage", ["nan", "missing part"])
+def test_a_model_file_with_bad_weights_is_refused(tmp_path, damage):
+    """Weights that are not numbers would give a height map of nothing, without any message."""
+    from safetensors import safe_open
+    from safetensors.torch import save_file
+
+    path = tmp_path / "model.safetensors"
+    HeightModel(build("unet", width=8), 0.5, "unet", {"width": 8}).save(path)
+    with safe_open(path, "pt") as file:
+        weights, about = {n: file.get_tensor(n) for n in file.keys()}, file.metadata()  # noqa: SIM118
+    name = next(iter(weights))
+    if damage == "nan":
+        weights[name][0] = float("nan")
+    else:
+        del weights[name]
+    save_file(weights, path, metadata=about)
+    with pytest.raises(ValueError, match="damaged"):
+        HeightModel.load(path, "cpu")
