@@ -1,26 +1,22 @@
+"""
+Download GAMUS tiles from Hugging Face. Each tile is about 11.5 MB (photo, heights, classes).
+
+    python -m scripts.download_gamus_samples                             # 5 tiles, 58 MB
+    python -m scripts.download_gamus_samples --split test --per-city 6   # 6 each: DC, NYC, PHL
+"""
+
+import argparse
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from huggingface_hub import hf_hub_download
 
-
-# ============================================================
-# Configuration
-# ============================================================
+from huggingface_hub import HfApi, hf_hub_download
 
 REPO_ID = "earthflow/GAMUS"
-REPO_TYPE = "dataset"
-SPLIT = "train"
-
-# Number of complete samples to download
-NUM_SAMPLES = 5
-
-# Local directory
 OUTPUT_DIR = Path("data/gamus_small")
+SPLITS = ("train", "val", "test")
 
-
-# ============================================================
-# The sample IDs we discovered from the repository inspection
-# ============================================================
-
+# The first tiles this project was built on. The inspection scripts use them too.
 SAMPLE_IDS = [
     "DC_01_25",
     "DC_02_24",
@@ -30,86 +26,57 @@ SAMPLE_IDS = [
 ]
 
 
-# ============================================================
-# Helper function
-# ============================================================
-
-def download_file(remote_path: str, output_dir: Path):
-    """
-    Download one file from Hugging Face.
-
-    local_dir preserves the repository-relative path, so files
-    will be organized under:
-    
-        data/gamus_small/images/train/
-        data/gamus_small/heights/train/
-        data/gamus_small/classes/train/
-    """
-
-    print(f"\nDownloading:")
-    print(f"  {remote_path}")
-
-    local_path = hf_hub_download(
-        repo_id=REPO_ID,
-        filename=remote_path,
-        repo_type=REPO_TYPE,
-        local_dir=output_dir,
-    )
-
-    print(f"  Saved to: {local_path}")
-
-    return Path(local_path)
+def files_for(sample_id: str, split: str) -> list[str]:
+    return [
+        f"images/{split}/{sample_id}_RGB.h5",
+        f"heights/{split}/{sample_id}_AGL.h5",
+        f"classes/{split}/{sample_id}_CLS.h5",
+    ]
 
 
-# ============================================================
-# Main
-# ============================================================
+def choose_ids(sample_ids, per_city: int) -> list[str]:
+    """Pick tiles evenly spaced through each city, because neighbouring tiles look alike."""
+    cities = defaultdict(list)
+    for sample_id in sorted(sample_ids):
+        cities[sample_id.split("_")[0]].append(sample_id)
+
+    chosen = []
+    for ids in cities.values():
+        count = min(per_city, len(ids))
+        chosen += [ids[i * len(ids) // count] for i in range(count)]
+    return chosen
+
+
+def list_ids(split: str) -> list[str]:
+    tree = HfApi().list_repo_tree(REPO_ID, f"images/{split}", repo_type="dataset")
+    return [Path(item.path).name.removesuffix("_RGB.h5") for item in tree]
+
 
 def main():
+    parser = argparse.ArgumentParser(description="Download GAMUS tiles from Hugging Face.")
+    parser.add_argument("--split", choices=SPLITS, default="train")
+    parser.add_argument("--per-city", type=int, help="tiles per city, instead of the 5 defaults")
+    parser.add_argument("--out", type=Path, default=OUTPUT_DIR)
+    args = parser.parse_args()
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    if args.per_city:
+        sample_ids = choose_ids(list_ids(args.split), args.per_city)
+    elif args.split == "train":
+        sample_ids = SAMPLE_IDS
+    else:
+        parser.error(f"--split {args.split} needs --per-city")
 
-    print("=" * 70)
-    print("GAMUS SMALL SUBSET DOWNLOADER")
-    print("=" * 70)
+    files = [name for sample_id in sample_ids for name in files_for(sample_id, args.split)]
+    print(f"{REPO_ID} {args.split}: {len(sample_ids)} tiles, {len(files)} files -> {args.out}")
 
-    selected_ids = SAMPLE_IDS[:NUM_SAMPLES]
-
-    print(f"\nRepository : {REPO_ID}")
-    print(f"Split      : {SPLIT}")
-    print(f"Samples    : {len(selected_ids)}")
-    print(f"Output     : {OUTPUT_DIR.resolve()}")
-
-    total_files = 0
-
-    for sample_id in selected_ids:
-
-        print("\n" + "-" * 70)
-        print(f"Processing sample: {sample_id}")
-        print("-" * 70)
-
-        files = [
-            f"images/{SPLIT}/{sample_id}_RGB.h5",
-            f"heights/{SPLIT}/{sample_id}_AGL.h5",
-            f"classes/{SPLIT}/{sample_id}_CLS.h5",
-        ]
-
-        for remote_path in files:
-
-            download_file(
-                remote_path=remote_path,
-                output_dir=OUTPUT_DIR,
-            )
-
-            total_files += 1
-
-    print("\n" + "=" * 70)
-    print("DOWNLOAD COMPLETE")
-    print("=" * 70)
-
-    print(f"Samples downloaded : {len(selected_ids)}")
-    print(f"Files downloaded   : {total_files}")
-    print(f"Local directory    : {OUTPUT_DIR.resolve()}")
+    # Files that are already there and complete are not downloaded again.
+    with ThreadPoolExecutor(4) as pool:
+        jobs = pool.map(
+            lambda name: hf_hub_download(REPO_ID, name, repo_type="dataset", local_dir=args.out),
+            files,
+        )
+        for done, path in enumerate(jobs, 1):
+            print(f"  [{done}/{len(files)}] {Path(path).name}")
 
 
 if __name__ == "__main__":
