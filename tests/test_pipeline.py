@@ -3,7 +3,9 @@ import json
 import numpy as np
 import pytest
 import rasterio
+import rasterio.warp
 import torch
+from affine import Affine
 from PIL import Image
 
 from src import pipeline
@@ -159,3 +161,33 @@ def test_relative_heights_never_claim_metres(tmp_path, model):
     known = save(estimate(read_photo(tmp_path / "a.png", 0.5), model), tmp_path / "known")
     with rasterio.open(known["above_ground"]) as file:
         assert file.units == ("metre",)
+
+
+def utm(photo, rows, columns):
+    """Where pixel centres lie in metres, whatever the photo's own coordinates are."""
+    xs, ys = photo.transform @ (np.asarray(columns) + 0.5, np.asarray(rows) + 0.5)
+    return rasterio.warp.transform(photo.crs, "EPSG:32643", np.ravel(xs), np.ravel(ys))
+
+
+@pytest.mark.parametrize(("crs", "turn", "flip"), [
+    ("EPSG:32643", 30, 1), ("EPSG:32643", -100, 1), ("EPSG:32643", 0, -1),  # turned, south up
+    ("EPSG:3857", 0, 1), ("EPSG:7755", 12, 1), ("EPSG:4326", 0, 1)])  # web map, India LCC, degrees
+def test_every_pixel_gets_the_height_of_its_own_place(tmp_path, model, crs, turn, flip):
+    """An elevation model that rises 1 m per 10 m to the east, under photos in odd grids."""
+    x, y = np.ravel(rasterio.warp.transform("EPSG:32643", crs, [500_000], [2_000_000]))
+    side = 0.6 / 111_000 if crs == "EPSG:4326" else 0.6
+    grid = (Affine.translation(x, y) @ Affine.rotation(turn) @ Affine.scale(side, -side * flip))
+    path = write_tiff(tmp_path / "a.tif", np.full((3, 160, 200), 0, np.uint8), crs=crs,
+                      transform=grid)
+    columns = np.arange(200)
+    slope = Elevation(np.tile((30 * columns + 15) * 0.1, (200, 1)).astype(np.float32),
+                      rasterio.CRS.from_epsg(32643),
+                      rasterio.transform.from_origin(497_000, 2_003_000, 30, 30), "slope", "sea")
+    photo = read_photo(path)
+    result = estimate(photo, model, elevation=slope)
+    rows, columns = np.mgrid[5:155:30, 5:195:30]
+    east, _ = utm(photo, rows, columns)
+    expected = (np.array(east) - 497_000) * 0.1
+    assert np.allclose(result.surface[rows, columns].ravel(), expected, atol=0.1)
+    with rasterio.open(save(result, tmp_path / "out")["surface"]) as made:
+        assert made.transform.almost_equals(grid, precision=1e-9) and made.crs == photo.crs
