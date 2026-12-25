@@ -24,7 +24,7 @@ from rasterio.merge import merge
 from rasterio.warp import reproject, transform_bounds
 from rasterio.warp import transform as change_coordinates
 
-from src.photo import Photo
+from src.photo import Photo, ground_pixel
 
 BLUR = 30.0  # metres: shapes wider than about this come from the elevation model
 MISSING = -9999.0
@@ -128,8 +128,14 @@ def fetch_copernicus(photo: Photo, cache: Path) -> Elevation:
     return found
 
 
+def is_coarse(elevation: Elevation, photo: Photo) -> bool:
+    """Are its cells much larger than the pixels of the photo?"""
+    cell = ground_pixel(elevation.crs, elevation.transform, elevation.heights.shape)
+    return min(cell) > 2 * max(photo.pixel)
+
+
 def on_photo_grid(elevation: Elevation, photo: Photo) -> np.ndarray:
-    """The elevation model on the pixels of the photo, as smooth slopes without steps."""
+    """Heights on the pixels of the photo: coarse ones as smooth slopes, fine ones as they are."""
     heights = elevation.heights
     if not np.isfinite(heights).all():
         heights = fillnodata(np.nan_to_num(heights, nan=0), np.isfinite(heights),
@@ -138,8 +144,26 @@ def on_photo_grid(elevation: Elevation, photo: Photo) -> np.ndarray:
     result = np.full(photo.valid.shape, np.nan, np.float32)
     reproject(heights, result, src_transform=elevation.transform, src_crs=elevation.crs,
               dst_transform=photo.transform, dst_crs=photo.crs, src_nodata=np.nan,
-              dst_nodata=np.nan, resampling=Resampling.cubic_spline)
+              dst_nodata=np.nan, resampling=Resampling.cubic_spline
+              if is_coarse(elevation, photo) else Resampling.bilinear)
     return result
+
+
+def on_coarse_grid(heights: np.ndarray, photo: Photo, elevation: Elevation) -> np.ndarray:
+    """The average of our heights in each cell of the elevation model. NaN unless it is full."""
+    keep = np.isfinite(heights)
+    layers = np.stack([np.where(keep, heights, 0), keep]).astype(np.float32)
+    cells = np.zeros((2, *elevation.heights.shape), np.float32)
+    reproject(layers, cells, src_transform=photo.transform, src_crs=photo.crs,
+              dst_transform=elevation.transform, dst_crs=elevation.crs,
+              resampling=Resampling.average)
+    inside = np.zeros(elevation.heights.shape, np.float32)  # share of the cell the photo covers
+    wide = np.pad(np.ones(heights.shape, np.float32), 200)
+    reproject(wide, inside, src_transform=photo.transform @ rasterio.Affine.translation(-200, -200),
+              src_crs=photo.crs, dst_transform=elevation.transform, dst_crs=elevation.crs,
+              resampling=Resampling.average)
+    full = (cells[1] > 0.95) & (inside > 0.95)
+    return np.where(full, cells[0] / np.maximum(cells[1], 1e-6), np.nan)
 
 
 def smooth(heights: np.ndarray, pixel: tuple[float, float], metres: float) -> np.ndarray:

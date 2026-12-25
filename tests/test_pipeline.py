@@ -1,0 +1,124 @@
+import json
+
+import numpy as np
+import pytest
+import rasterio
+import torch
+from PIL import Image
+
+from src import pipeline
+from src.height_model import HeightModel
+from src.photo import read_photo
+from src.pipeline import estimate, save
+from src.terrain import Elevation, TerrainError
+from tests.test_photo import picture, write_tiff
+
+
+class Bright(torch.nn.Module):
+    """A stand-in network: bright red means 20 m tall."""
+
+    multiple = 14
+
+    def __init__(self):
+        super().__init__()
+        self.anything = torch.nn.Parameter(torch.zeros(1))
+
+    def forward(self, image):
+        return image[:, :1] * 20
+
+
+@pytest.fixture
+def model():
+    return HeightModel(Bright(), pixel=0.5, name="bright")
+
+
+@pytest.fixture
+def geotiff(tmp_path):
+    return write_tiff(tmp_path / "photo.tif", picture(200, 240).transpose(2, 0, 1))
+
+
+@pytest.fixture
+def flat():
+    """An elevation model that says 300 m everywhere around the test photo."""
+    return Elevation(np.full((40, 40), 300, np.float32), rasterio.CRS.from_epsg(32643),
+                     rasterio.transform.from_origin(499_500, 2_000_500, 30, 30), "flat", "sea")
+
+
+def test_a_plain_picture_gives_relative_heights(tmp_path, model):
+    Image.fromarray(picture(200, 240)).save(tmp_path / "a.png")
+    result = estimate(read_photo(tmp_path / "a.png"), model)
+    assert result.kind == "relative" and result.surface is None
+    assert result.above_ground.shape == (200, 240)
+    assert any("scale" in note for note in result.notes)
+
+
+def test_a_known_scale_gives_metres_above_ground(tmp_path, model):
+    Image.fromarray(picture(200, 240)).save(tmp_path / "a.png")
+    result = estimate(read_photo(tmp_path / "a.png", 0.6), model)
+    assert result.kind == "above ground"
+    assert result.above_ground[100, 230] > 15 > 4 > result.above_ground[100, 10]
+
+
+def test_a_geotiff_gives_absolute_heights_with_the_same_coordinates(tmp_path, model, geotiff, flat):
+    result = estimate(read_photo(geotiff), model, elevation=flat)
+    assert result.kind == "absolute"
+    assert abs(np.nanmean(result.surface) - 300) < 1
+    files = save(result, tmp_path / "out")
+    with rasterio.open(files["surface"]) as made, rasterio.open(geotiff) as given:
+        assert made.crs == given.crs and made.transform == given.transform
+        assert made.shape == given.shape
+        assert np.allclose(made.read(1), result.surface)
+    about = json.loads(files["about"].read_text())
+    assert about["kind"] == "absolute" and about["metres_per_pixel"][0] == pytest.approx(0.6, 0.01)
+
+
+def test_reference_heights_are_compared_on_the_grid_of_the_photo(tmp_path, model, geotiff, flat):
+    photo = read_photo(geotiff)
+    truth = estimate(photo, model, elevation=flat).surface + 2
+    reference = Elevation(truth, photo.crs, photo.transform, "lidar.tif")
+    result = estimate(photo, model, elevation=flat, reference=reference)
+    assert result.scores["bias"] == pytest.approx(-2, abs=0.05)
+    assert result.scores["RMSE"] == pytest.approx(2, abs=0.05)
+    assert result.scores["correlation"] > 0.99
+    alone = result.baseline
+    assert alone["RMSE"] > result.scores["RMSE"]  # what the elevation model scores by itself
+
+
+def test_a_reference_that_covers_nothing_is_refused(model, geotiff, flat):
+    away = Elevation(np.ones((9, 9), np.float32), rasterio.CRS.from_epsg(32643),
+                     rasterio.transform.from_origin(0, 0, 30, 30), "far.tif")
+    with pytest.raises(TerrainError, match="does not cover"):
+        estimate(read_photo(geotiff), model, elevation=flat, reference=away)
+
+
+def test_empty_parts_of_the_photo_stay_empty(tmp_path, model, flat):
+    bands = picture(200, 240).transpose(2, 0, 1).copy()
+    bands[:, :, :60] = 0
+    path = write_tiff(tmp_path / "a.tif", bands, nodata=0)
+    result = estimate(read_photo(path), model, elevation=flat)
+    assert np.isnan(result.surface[:, :58]).all() and np.isfinite(result.surface[8:, 62:]).all()
+
+
+def test_very_coarse_pixels_use_the_elevation_model_alone(tmp_path, model, flat):
+    path = write_tiff(tmp_path / "a.tif", picture(60, 80).transpose(2, 0, 1),
+                      transform=rasterio.transform.from_origin(499_600, 2_000_400, 10, 10))
+    result = estimate(read_photo(path), model, elevation=flat)
+    assert result.kind == "absolute" and np.allclose(result.surface, 300, atol=0.01)
+    assert any(str(pipeline.COARSEST) in note for note in result.notes)
+
+
+def test_a_coarse_reference_is_compared_on_its_own_large_cells(model, geotiff, flat):
+    """One 30 m cell holds the average of roofs and streets, so ours is averaged as well."""
+    result = estimate(read_photo(geotiff), model, elevation=flat, reference=flat)
+    assert result.scores["RMSE"] < 2  # the fine detail averages out inside a cell
+    assert result.scores["pixels"] < 40
+    assert any("30 m" in note for note in result.notes)
+
+
+def test_a_fine_reference_is_not_blurred(model, geotiff, flat):
+    photo = read_photo(geotiff)
+    steps = np.where(np.arange(240) % 20 < 10, 300, 310).astype(np.float32)
+    truth = np.broadcast_to(steps, (200, 240)).copy()
+    reference = Elevation(truth, photo.crs, photo.transform, "lidar.tif")
+    result = estimate(photo, model, elevation=flat, reference=reference)
+    assert np.allclose(result.reference, truth, atol=1e-3)
