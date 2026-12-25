@@ -26,7 +26,7 @@ from src.networks import NETWORKS, build, parameter_groups
 from src.scores import TileScores
 
 # Settings that may differ when a run is resumed: they do not change what is learned.
-FREE = {"out", "device", "workers", "stop_after", "save_every", "minutes"}
+FREE = {"out", "device", "workers", "stop_after", "save_every", "minutes", "pieces"}
 
 
 def height_loss(guess, height, mask, delta: float) -> torch.Tensor:
@@ -82,6 +82,8 @@ def options(argv=None) -> argparse.Namespace:
     parser.add_argument("--width", type=int, default=16, help="only for --network unet")
     parser.add_argument("--steps", type=int, default=5000)
     parser.add_argument("--batch", type=int, default=8)
+    parser.add_argument("--pieces", type=int, default=1,
+                        help="work through each batch in this many parts, to save memory")
     parser.add_argument("--crop", type=int, default=252, help="pixels, 16 or 32 or 14 times n")
     parser.add_argument("--pixel", type=float, default=0.5, help="metres per pixel")
     parser.add_argument("--lr", type=float, default=5e-4)
@@ -122,6 +124,9 @@ def main(argv=None):
     network = build(args.network, args.pretrained, **choices)
     if args.crop % network.multiple:
         raise SystemExit(f"--crop must be a multiple of {network.multiple} for {args.network}")
+    if args.pieces > 1 and any(isinstance(m, torch.nn.BatchNorm2d) for m in network.modules()):
+        raise SystemExit(f"--pieces would change what {args.network} learns, because it averages "
+                         "over the photos of a batch. Use a smaller --batch")
     network.to(args.device)
     average = copy.deepcopy(network).eval()
     groups = parameter_groups(network, args.lr, args.pretrained_lr)
@@ -157,13 +162,18 @@ def main(argv=None):
     for step, batch in enumerate(loader, start + 1):
         for group, rate in zip(optimizer.param_groups, rates, strict=True):
             group["lr"] = rate * learning_rate(step - 1, args.steps)
-        image, height, mask = (batch[k].to(args.device) for k in ("image", "height", "mask"))
-        guess = network(image)
-        loss = height_loss(guess, height, mask, args.delta)
-        if args.slope:
-            loss = loss + args.slope * slope_loss(guess, height, mask)
         optimizer.zero_grad()
-        loss.backward()
+        loss = 0
+        for piece in torch.arange(len(batch["mask"])).chunk(args.pieces):
+            image, height, mask = (batch[k][piece].to(args.device)
+                                   for k in ("image", "height", "mask"))
+            guess = network(image)
+            part = height_loss(guess, height, mask, args.delta)
+            if args.slope:
+                part = part + args.slope * slope_loss(guess, height, mask)
+            part = part * (batch["mask"][piece].sum() / batch["mask"].sum().clamp(min=1)).item()
+            part.backward()
+            loss = loss + part.detach()
         # Usual sizes are about 25 x delta. A lower limit would cut every step, and with it the
         # batches with tall buildings.
         torch.nn.utils.clip_grad_norm_(network.parameters(), 100 * args.delta)
@@ -176,7 +186,7 @@ def main(argv=None):
                     slow.lerp_(fast, 1 - keep)
                 else:
                     slow.copy_(fast)
-        losses.append(loss.detach())
+        losses.append(loss)
 
         minutes = (spent + time.time() - began) / 60
         late = time.time() - began > args.minutes * 60  # counted anew each time it goes on

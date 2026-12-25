@@ -194,3 +194,21 @@ def test_a_model_file_with_bad_weights_is_refused(tmp_path, damage):
     save_file(weights, path, metadata=about)
     with pytest.raises(ValueError, match="damaged"):
         HeightModel.load(path, "cpu")
+
+
+def test_a_batch_in_two_pieces_teaches_the_same(tiles, tmp_path):
+    """Half the memory. The pieces have different numbers of measured pixels, which must count."""
+    height = tiles / "heights/train/DC_00_01_AGL.h5"
+    with h5py.File(height, "r+") as file:
+        file["image"][:, :100] = -5
+    run(tiles, tmp_path / "whole", "--steps", "4", "--batch", "4")
+    run(tiles, tmp_path / "pieces", "--steps", "4", "--batch", "4", "--pieces", "2")
+    whole, pieces = (HeightModel.load(tmp_path / n / "model.safetensors", "cpu")
+                     for n in ("whole", "pieces"))
+    for a, b in zip(whole.network.parameters(), pieces.network.parameters(), strict=True):
+        assert torch.allclose(a, b, atol=1e-4)
+
+
+def test_pieces_are_refused_when_the_network_mixes_photos_of_a_batch(tiles, tmp_path):
+    with pytest.raises(SystemExit, match="pieces"):
+        run(tiles, tmp_path / "run", "--steps", "2", "--pieces", "2", "--network", "resnet34")
