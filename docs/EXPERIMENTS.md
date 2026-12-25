@@ -74,6 +74,29 @@ in metres of the absolute heights, against laser:
   detail is right, the more it differs from a model without detail.
 - One seed. Version 1 never saw forest or mountains and does not beat the plain elevation model.
 
+### S5, a wide Huber loss: dropped
+
+Same data and steps as S4, one seed each, heights above ground on all 72 validation tiles, in metres:
+
+| | RMSE | Mean error | American tiles: DC, New York, Philadelphia (RMSE) | Swiss tiles (RMSE) | 20 m and taller (RMSE) |
+|---|---|---|---|---|---|
+| S4, 1 m | **5.24** | **2.72** | 4.85, 5.03, 2.54 | 6.27 | 10.84 |
+| S5, 10 m | 5.27 | 2.92 | 4.94, 4.99, 2.70 | 6.28 | 11.12 |
+
+It should have been lower on both sets and is lower on neither. It did not even help the tall things it was
+meant for. Things between 3 and 20 m got a little better (0.3 to 0.4 m), low ground got worse.
+
+### Colours
+
+S4 on every third validation tile, RMSE in metres. Version 1 lost 2.5 m when a photo was darker.
+
+| As it is | Darker (x 0.7) | Hazy | Grey | Blue and red swapped |
+|---|---|---|---|---|
+| 5.05 | 5.05 | 5.06 | 5.68 | 5.53 |
+
+Brightness no longer matters. Colour still does, so the final training also shows grey photos (about one in
+eight). That change was not tested alone.
+
 ### How to join photo and elevation model
 
 Chosen on the 12 Swiss validation scenes with S2, RMSE against laser. The elevation model alone has 7.97.
