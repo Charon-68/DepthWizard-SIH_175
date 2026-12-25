@@ -4,6 +4,7 @@
 import { drawProfile, profileTable, ticks } from "./chart.js";
 import { gradient } from "./colours.js";
 import { decodeLayer } from "./data.js";
+import { Flood, lowestEdge } from "./flood.js";
 import { Navigator } from "./navigate.js";
 import { View } from "./scene.js";
 
@@ -19,8 +20,10 @@ const CLICK = FINGER.matches ? "Tap" : "Click";
 const about = JSON.parse($("data").textContent);
 const known = about.pixel !== null;
 const state = { layer: "Estimate", colours: "photo", mode: "orbit", exaggeration: 1, sun: 315,
-  sharp: true, theme: null, reading: null, measuring: false, line: [], along: null, tabbed: false };
+  sharp: true, theme: null, reading: null, measuring: false, line: [], along: null, tabbed: false,
+  flooding: false, water: null };
 let map = null;
+let flood = null; // where the water gets to, on the layer that is shown
 let view = null;
 let camera = null; // the navigator, which owns every movement
 let changed = true; // the picture has to be drawn again
@@ -44,6 +47,12 @@ function slopeText(rise) {
   return known ? `${((Math.atan(rise) * 180) / Math.PI).toFixed(0)}°`
     : `${rise.toPrecision(2)} per pixel`;
 }
+function areaText(v) {
+  if (!known) return `${v.toFixed(0)} pixels`;
+  return v < 10000 ? `${v.toFixed(0)} m²` : `${(v / 10000).toFixed(2)} ha`;
+}
+const shareText = (v) => (v > 0 && v < 0.0005 ? "under 0.1%" : v < 1 && v > 0.9995 ? "over 99.9%"
+  : `${(100 * v).toFixed(1)}%`);
 const heightName = () => (!known ? "Relative height, without a unit"
   : about.absolute ? `Height above ${about.datum || "the zero level"}` : "Height above ground");
 
@@ -155,9 +164,13 @@ function showReading() {
     box.append(element("p", heightText(now.height), "big"), element("p", heightName(), "note"));
   }
   const list = document.createElement("dl");
-  list.append(...pairs([
+  const depth = now.height === null || !flood ? [] : [["Water depth",
+    depthText(flood.depthAt(now.row, now.column, state.water.level))]];
+  // On a phone the card of the water leaves room for little more.
+  list.append(...pairs(flood && SMALL.matches ? depth : [
     ...(now.height === null || now.layer === "Elevation model" ? []
       : [["Above the ground nearby", heightText(now.aboveGround)]]),
+    ...depth,
     ...(now.height === null ? [] : [["Slope", slopeText(now.rise)]]),
     ...map.layers.filter((l) => l.name !== now.layer)
       .map((l) => [l.name, heightText(now.heights[l.name])]),
@@ -205,6 +218,85 @@ function showLine() {
         column: Math.floor(a.column + 0.5 + (b.column - a.column) * share) };
       changed = true;
     } });
+}
+
+// ---- Water ----
+
+const depthText = (v) => (Number.isNaN(v) ? "dry" : heightText(v));
+
+// The first water: from the lowest place at the edge of the scene, a little higher than that.
+function firstWater() {
+  const [low, high] = map.ranges.height;
+  const { row, column, height } = lowestEdge(layerNow());
+  const slider = $("water-level");
+  slider.step = known ? 0.1 : (high - low) / 500;
+  const least = Math.min(low, ...map.layers.map((layer) => lowestEdge(layer).height));
+  slider.min = known ? Math.floor(least * 10) / 10 : least;
+  slider.max = known ? Math.ceil(high * 10) / 10 : high;
+  slider.value = height + Math.max(known ? 1 : 0, 0.05 * (high - low));
+  state.water = { level: Number(slider.value), source: { row, column } };
+}
+
+let restTimer = 0;
+function showWater() {
+  const { level, source } = state.water;
+  if (flood?.layer !== layerNow() || flood.source !== source) flood = new Flood(layerNow(), source);
+  view.setWater(flood, level);
+  const now = flood.at(level, map.pixel);
+  const whole = flood.known < layerNow().codes.length ? "known area" : "scene"; // without the gaps
+  $("water-title").textContent = `Flood on the ${state.layer.toLowerCase()}`;
+  $("water-level").value = level;
+  $("water-level").setAttribute("aria-valuetext", heightText(level));
+  $("water-text").textContent = heightText(level);
+  $("water-numbers").replaceChildren(...pairs([
+    ["Flooded area", now.pixels ? areaText(now.area) : "none, the source is dry"],
+    [`Share of the ${whole}`, shareText(now.share)],
+    ["Greatest depth", now.pixels ? heightText(now.deepest) : "none"],
+    ["Mean depth", now.pixels ? heightText(now.mean) : "none"]]));
+  changed = true;
+  // What is read aloud, and a reading beside it, wait until the slider rests.
+  clearTimeout(restTimer);
+  restTimer = setTimeout(() => {
+    if (!state.flooding) return;
+    $("water-said").textContent = now.pixels ? `${areaText(now.area)} under water, `
+      + `${shareText(now.share)} of the ${whole}, up to ${heightText(now.deepest)} deep.`
+      : "Nothing is under water: the source is dry.";
+    if (state.reading) showReading();
+  }, 400);
+}
+
+function setWaterLevel(level) {
+  state.water.level = Number(level);
+  showWater();
+}
+
+function setWaterSource(row, column) {
+  if (Number.isNaN(layerNow().at(row, column))) {
+    hint("There is no height here, so no water can come from it.", 4);
+    return;
+  }
+  state.water.source = { row, column };
+  hint("");
+  showWater();
+}
+
+function setFlooding(on) {
+  if (on && state.measuring) setMeasuring(false);
+  state.flooding = on;
+  $("flood").setAttribute("aria-pressed", on);
+  $("water").hidden = !on;
+  $("water-move").checked = true;
+  $("view").classList.toggle("placing", on);
+  if (on) {
+    if (!state.water) firstWater();
+    clearReading();
+    showWater();
+  } else {
+    flood = null;
+    view.setWater(null);
+    showReading();
+  }
+  hint(on ? `${CLICK} where the water should come from.` : "", 7);
 }
 
 function save(address, name) {
@@ -273,6 +365,7 @@ function setLayer(name) {
   const sharpen = name !== "Elevation model" && canSharpen();
   $("sharp").closest("label").hidden = $("sharp-note").hidden = !sharpen;
   view.show(name, sharpen && state.sharp);
+  if (state.flooding) showWater();
   showReading();
   showLine();
   changed = true;
@@ -319,6 +412,7 @@ function setMode(mode, options) {
 }
 
 function setMeasuring(on) {
+  if (on && state.flooding) setFlooding(false);
   state.measuring = on;
   $("measure").setAttribute("aria-pressed", on);
   $("view").classList.toggle("measuring", on);
@@ -348,6 +442,10 @@ function setPanel(open) {
 }
 
 function touchPixel(found) {
+  if (state.flooding && $("water-move").checked) {
+    if (found) setWaterSource(found.row, found.column);
+    return;
+  }
   if (!state.measuring) {
     if (state.mode === "orbit") hint("");
     state.reading = found && { row: found.row, column: found.column, wall: found.wall };
@@ -371,6 +469,10 @@ function movePins() {
   state.line.forEach((p, i) => wanted.set(`line ${i}`,
     [p, heightText(layerNow().at(p.row, p.column))]));
   if (state.along) wanted.set("along", [state.along, ""]);
+  if (state.flooding) {
+    const { source } = state.water;
+    wanted.set("source", [source, `Source ${heightText(layerNow().at(source.row, source.column))}`]);
+  }
   const stop = camera.stopNow;
   if (stop) wanted.set("stop", [stop.pixel, heightText(stop.above)]);
   for (const [key, node] of pins) {
@@ -435,8 +537,9 @@ function relight() {
 function makeRoom(passed) {
   let goal = 0;
   if (SMALL.matches) {
-    for (const id of ["reading", "section"]) {
-      const { bottom } = $(id).getBoundingClientRect(); // 0 when hidden
+    for (const id of ["reading", "section", "water"]) {
+      const { bottom, width } = $(id).getBoundingClientRect(); // 0 when hidden
+      if (width < 0.6 * $("stage").clientWidth) continue; // the scene shows beside it
       goal = Math.max(goal, (0.42 * bottom) / $("stage").clientHeight);
     }
   }
@@ -515,6 +618,14 @@ function wire() {
   $("measure").onclick = () => setMeasuring(!state.measuring);
   $("section-close").onclick = () => setMeasuring(false);
   $("section-save").onclick = saveLine;
+  $("flood").onclick = () => setFlooding(!state.flooding);
+  $("water-close").onclick = () => setFlooding(false);
+  $("water-level").oninput = (event) => setWaterLevel(event.target.value);
+  $("water-move").onchange = (event) => {
+    $("view").classList.toggle("placing", event.target.checked);
+    hint(event.target.checked ? `${CLICK} where the water should come from.`
+      : `${CLICK} anything to read its height.`, 5);
+  };
   $("reset").onclick = reset;
   $("picture").onclick = () => {
     save(capture(1920, 1080), "3d-view.png");
@@ -604,6 +715,7 @@ function keyPressed(event) {
     KeyF: () => setMode("fly"),
     KeyT: () => setMode("tour"),
     KeyM: () => setMeasuring(!state.measuring),
+    KeyL: () => setFlooding(!state.flooding),
     KeyR: reset,
     KeyP: () => state.mode === "tour" && playPause(),
     KeyC: () => {
@@ -611,7 +723,8 @@ function keyPressed(event) {
       setColours(kinds[(kinds.indexOf(state.colours) + 1) % kinds.length]);
     },
     Enter: () => touchPixel(view.pick(0, 0)),
-    Escape: () => (state.measuring ? setMeasuring(false) : clearReading()),
+    Escape: () => (state.measuring ? setMeasuring(false)
+      : state.flooding && !state.reading ? setFlooding(false) : clearReading()),
   };
   map.layers.forEach((layer, i) => { actions[`Digit${i + 1}`] = () => setLayer(layer.name); });
   actions[key]?.();
@@ -674,7 +787,12 @@ function describe() {
   $("help-numbers").textContent = "“Above the ground nearby” compares a pixel with the low places "
     + `${known ? "within 30 m of it" : "around it"}. The slope comes from the eight pixels around `
     + "a point. All numbers come from the heights in this file, not from the picture, so the "
-    + "height scale and the upright walls never change them.";
+    + "height scale and the upright walls never change them. The flood covers every pixel that is "
+    + "lower than the water and connected to its source over pixels that are lower too.";
+  $("water-flat").hidden = !known || about.absolute;
+  $("water-limits").textContent = "An illustration, not a forecast. It ignores drains, flow, rain "
+    + `and time, and the heights ${known ? "can be several metres off" : "have no unit"}.`;
+  $("water-move-text").textContent = `${CLICK} moves the source`;
 }
 
 const CONTROLS = ["bottom", "pins", "panel-toggle", "settings"];
@@ -684,7 +802,7 @@ function showStill(text) {
   $("still").hidden = false;
   $("view").hidden = true;
   $("still-text").textContent = text;
-  for (const id of [...CONTROLS, "legend", "section"]) $(id).hidden = true;
+  for (const id of [...CONTROLS, "legend", "section", "water"]) $(id).hidden = true;
   if (!map) return;
   // The numbers do not need a graphics card.
   $("photo").style.cursor = "crosshair";
@@ -704,6 +822,7 @@ function hideStill() {
   $("view").hidden = false;
   for (const id of CONTROLS) $(id).hidden = false;
   $("section").hidden = state.line.length < 2;
+  $("water").hidden = !state.flooding;
   showLegend();
   changed = true;
 }
@@ -780,7 +899,8 @@ window.depthwizard = {
     return { ...at, x: at.x + area.left, y: at.y + area.top };
   },
   set: { layer: setLayer, colours: setColours, exaggeration: setExaggeration, sun: setSun,
-    mode: setMode, measuring: setMeasuring, theme: setTheme },
-  get parts() { return { map, view, camera }; },
+    mode: setMode, measuring: setMeasuring, theme: setTheme, flooding: setFlooding,
+    waterLevel: setWaterLevel, waterSource: setWaterSource },
+  get parts() { return { map, view, camera, flood }; },
   ready: start(),
 };

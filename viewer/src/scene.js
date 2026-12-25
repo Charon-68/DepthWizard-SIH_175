@@ -2,15 +2,15 @@
 // scene into places on the map and back.
 
 import {
-  BufferAttribute, BufferGeometry, DataTexture, DataUtils, DoubleSide, FloatType, GLSL3,
+  BackSide, BufferAttribute, BufferGeometry, DataTexture, DataUtils, DoubleSide, FloatType, GLSL3,
   HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NoColorSpace,
-  PerspectiveCamera, RawShaderMaterial, RedFormat, RGBAFormat, RGFormat, Scene as Group, Sphere,
-  SRGBColorSpace, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer,
-  WebGLRenderTarget,
+  PerspectiveCamera, RawShaderMaterial, RedFormat, RedIntegerFormat, RGBAFormat, RGFormat,
+  Scene as Group, Sphere, SRGBColorSpace, Texture, UnsignedByteType, UnsignedShortType, Vector2,
+  Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { colourTable, toLinear } from "./colours.js";
 import { facing, outward, shadowCeiling, sunVector } from "./light.js";
-import { BACKDROP, FLOOR, SKY, TOPS, WALLS } from "./shaders.js";
+import { BACKDROP, FLOOR, SKY, TOPS, WALLS, WATER, WATER_EDGE } from "./shaders.js";
 import { Surface, sharpened, tilesOf } from "./surface.js";
 
 const MODES = ["photo", "height", "slope", "difference"];
@@ -36,6 +36,8 @@ export class View {
     this.exaggeration = 1;
     this.growth = 1;
     this.lower = 0;
+    this.flood = null;
+    this.waterLevel = map.floor;
     this.degrees = 315;
     this.kept = new Map();
 
@@ -93,6 +95,10 @@ export class View {
       uHigh: { value: new Vector3() },
       uHorizon: { value: new Vector3() },
       uLow: { value: new Vector3() },
+      uWater: { value: linear("#1598d4") },
+      uLevel: { value: map.floor },
+      uLimit: { value: 0 },
+      uPass: { value: null },
     };
     const material = ({ vertex, fragment }, more = {}) => new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: vertex, fragmentShader: fragment, uniforms: this.values,
@@ -120,6 +126,16 @@ export class View {
     const plate = new Mesh(floor, material(FLOOR));
     plate.frustumCulled = false;
     this.group.add(backdrop, plate);
+
+    const clear = { transparent: true, depthWrite: false };
+    this.water = new Mesh(floor, material(WATER, { ...clear, side: DoubleSide }));
+    // Turned over, as the water goes up from the edge where the wall below goes down.
+    this.waterEdge = new Mesh(new BufferGeometry(), material(WATER_EDGE,
+      { ...clear, side: BackSide }));
+    for (const mesh of [this.water, this.waterEdge]) {
+      mesh.frustumCulled = mesh.visible = false;
+      this.group.add(mesh);
+    }
   }
 
   // Shows one of the maps. Building takes a moment the first time.
@@ -148,6 +164,7 @@ export class View {
         unused[part]?.dispose();
       }
       for (const { mesh } of unused.pieces) mesh.geometry.dispose();
+      unused.cut.dispose();
       this.kept.delete(old);
     }
   }
@@ -180,6 +197,11 @@ export class View {
       }
     }
 
+    // The walls at the end of the data once more, for water that stands above them.
+    const cut = new BufferGeometry();
+    for (const [name, data] of Object.entries(walls)) cut.setAttribute(name, data);
+    cut.setIndex(share(surface.wallFaces.filter((corner) => surface.wallKinds[4 * corner + 1]), 1));
+
     const texture = (data, format, type, smooth) => {
       const result = new DataTexture(data, columns, rows, format, type);
       if (smooth) result.minFilter = result.magFilter = LinearFilter;
@@ -195,7 +217,7 @@ export class View {
       return texture(result, RGFormat, HalfFloatType, true);
     };
     const levels = Float32Array.from(tiles.heights, (v) => (v === v ? v : map.floor));
-    const entry = { layer, tiles, surface, pieces,
+    const entry = { layer, tiles, surface, pieces, cut,
       heights: texture(levels, RedFormat, FloatType),
       ceiling: texture(new Float32Array(rows * columns), RedFormat, FloatType),
       facing: small(facing(surface)),
@@ -293,6 +315,35 @@ export class View {
     }
   }
 
+  // Water over the pixels that `flood` reaches at a level, or no water without it.
+  setWater(flood, level) {
+    const { values, factor, map } = this;
+    this.waterLevel = flood ? level : map.floor;
+    this.water.visible = this.waterEdge.visible = Boolean(flood);
+    if (this.flood !== flood) {
+      this.flood = flood;
+      values.uPass.value?.dispose();
+      values.uPass.value = null;
+      if (!flood) return;
+      const { rows, columns } = this.entry.tiles;
+      const passed = new Uint16Array(rows * columns); // of the pixel that stands for each tile
+      for (let r = 0, i = 0; r < rows; r++) {
+        const row = Math.min(map.shape[0] - 1, r * factor + (factor >> 1));
+        for (let c = 0; c < columns; c++) {
+          passed[i++] = flood.pass[row * map.shape[1]
+            + Math.min(map.shape[1] - 1, c * factor + (factor >> 1))];
+        }
+      }
+      const texture = new DataTexture(passed, columns, rows, RedIntegerFormat, UnsignedShortType);
+      texture.needsUpdate = true;
+      values.uPass.value = texture;
+    }
+    if (!flood) return;
+    this.waterEdge.geometry = this.entry.cut;
+    values.uLevel.value = level;
+    values.uLimit.value = flood.limit(level);
+  }
+
   setPick(pixel) {
     if (!pixel) { this.values.uPick.value.set(1e6, 1e6, -1e6, -1e6); return; }
     const [down, across] = this.map.pixel;
@@ -320,8 +371,8 @@ export class View {
     const { camera, values } = this;
     // The depth range follows the camera, so that nothing near is cut off and far edges do not
     // flicker. `reach` is the free space that navigation keeps around the camera.
-    const highest = (this.surface.pieces.reduce((h, p) => Math.max(h, p.high), this.map.floor)
-      - this.map.floor) * this.raise;
+    const highest = this.levelToScene(this.surface.pieces.reduce((h, p) => Math.max(h, p.high),
+      this.waterLevel));
     camera.near = Math.max(this.reach / 2, (camera.position.y - highest) / 2);
     camera.far = camera.position.length() + 2 * this.diagonal + highest;
     camera.updateProjectionMatrix();
@@ -353,10 +404,16 @@ export class View {
     return (level - this.map.floor) * this.raise;
   }
 
-  // Scene height of the highest thing within `radius` of a scene place.
+  // Scene height of the highest thing within `radius` of a scene place, or of the water there.
   highestNear(x, z, radius) {
-    return this.levelToScene(this.surface.highestNear(x + this.size.x / 2, z + this.size.z / 2,
-      radius));
+    const top = this.surface.highestNear(x + this.size.x / 2, z + this.size.z / 2, radius);
+    return this.levelToScene(top < this.waterLevel && this.isWet(x, z) ? this.waterLevel : top);
+  }
+
+  isWet(x, z) {
+    if (Math.abs(x) > this.size.x / 2 || Math.abs(z) > this.size.z / 2) return false;
+    const { row, column } = this.pixelOf({ x, z });
+    return !Number.isNaN(this.flood.depthAt(row, column, this.waterLevel));
   }
 
   // The pixel of the photo under a point of the screen (-1 to 1, up is positive).
