@@ -65,7 +65,7 @@ def score(folders: list[Path], models: dict[str, HeightModel],
         tile = f"{about['request']['landscape']}_{about['request']['name']}"
         photo, elevation = read_photo(folder / "photo.tif"), read_elevation(folder / "dem.tif")
         surface, bare = (read_elevation(folder / name) for name in ("dsm.tif", "dtm.tif"))
-        laser, ground = (on_photo_grid(layer, photo) for layer in (surface, bare))
+        laser, ground = (on_photo_grid(layer, photo, fill=False) for layer in (surface, bare))
         srtm = read_elevation(folder / "srtm.tif", "egm96").counted_from("egm2008")
         # National heights and Copernicus count from slightly different sea levels.
         level = about["height_system"]["egm2008_minus_national_predicted_m"]
@@ -79,7 +79,7 @@ def score(folders: list[Path], models: dict[str, HeightModel],
         add(SRTM, ALONE, on_coarse_grid(result.coarse, photo, srtm), srtm.heights)
         for metres, question in at.items():
             small = reduced(photo, metres)
-            truth = on_photo_grid(surface, small) + level
+            truth = on_photo_grid(surface, small, fill=False) + level
             for name, model in models.items():
                 result = estimate(small, model, elevation)
                 add(question, name, result.surface, truth)

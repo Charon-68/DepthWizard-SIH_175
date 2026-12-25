@@ -92,4 +92,13 @@ def test_pixels_without_a_class_do_not_count_in_the_class_averages(tiles, make_t
     classes = np.full((64, 64), 255, np.uint8)  # as in NYC_30653
     make_tile("NYC_30653", split="train", size=64, cls=classes,
               height=np.full((64, 64), 90, np.float32))
-    assert torch.equal(evaluate.training_averages(tiles)[1][None], before)
+    after = evaluate.training_averages(tiles)[1][None]
+    assert torch.equal(after[[1, 3]], before[[1, 3]])  # ground and buildings, the classes here
+
+
+def test_tiles_without_classes_can_be_scored(tiles, make_tile, tmp_path):
+    """The Swiss tiles have heights but no classes. The class average falls back to the overall."""
+    make_tile("CH_town", split="test", cls=np.full((64, 64), 255, np.uint8),
+              height=np.full((64, 64), 5, np.float32))
+    saved = run(tiles, tmp_path, model_file(tmp_path / "a.safetensors", 0))
+    assert "CH_town" in saved["scores"]["average of the true class"]["tiles"]

@@ -341,7 +341,7 @@ function show(id, job, title) {
       const cells = [name, job.scores[name], ...(job.baseline ? [job.baseline[name]] : [])];
       cells.forEach((value, i) => {
         const cell = document.createElement(i ? "td" : "th");
-        cell.textContent = i ? (value === null ? "–" : value.toFixed(2)) : name;
+        cell.textContent = i ? (value == null ? "–" : value.toFixed(2)) : name;
         row.append(cell);
       });
       return row;

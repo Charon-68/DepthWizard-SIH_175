@@ -16,6 +16,7 @@ import numpy as np
 import rasterio
 import torch
 import torch.nn.functional as F
+from rasterio._err import CPLE_BaseError
 from rasterio.crs import CRS
 from rasterio.enums import Resampling
 from rasterio.errors import RasterioError
@@ -23,6 +24,7 @@ from rasterio.fill import fillnodata
 from rasterio.merge import merge
 from rasterio.warp import reproject, transform_bounds
 from rasterio.warp import transform as change_coordinates
+from rasterio.windows import Window
 
 from src.datum import CODES, DATUMS, DatumError, datum_of, shift_on_grid
 from src.photo import Photo, ground_pixel, on_the_map, open_tiff
@@ -73,24 +75,53 @@ class Elevation:
         return replace(self, heights=self.heights + change, zero=zero)
 
 
-def read_elevation(path: str | Path, zero: str | None = None) -> Elevation:
+def _bounds(photo: Photo, crs="EPSG:4326") -> tuple[float, float, float, float]:
+    """Left, bottom, right and top of the photo, by default in degrees."""
+    rows, columns = photo.valid.shape
+    corners = [photo.transform @ p for p in ((0, 0), (columns, 0), (0, rows), (columns, rows))]
+    xs, ys = zip(*corners, strict=True)
+    return transform_bounds(photo.crs, crs, min(xs), min(ys), max(xs), max(ys))
+
+
+def _window(file, photo: Photo) -> Window:
+    """The cells around the photo and some more, for smooth slopes and holes at the edge."""
+    left, bottom, right, top = _bounds(photo, on_the_map(file.crs))
+    corners = [~file.transform @ p for p in ((left, top), (right, top), (left, bottom),
+                                             (right, bottom))]
+    columns, rows = zip(*corners, strict=True)
+    first = [max(0, math.floor(min(v)) - 12) for v in (columns, rows)]
+    last = [min(n, math.ceil(max(v)) + 12) for v, n in
+            ((columns, file.width), (rows, file.height))]
+    if first[0] >= last[0] or first[1] >= last[1]:
+        raise TerrainError(f"{Path(file.name).name} does not cover the photo")
+    return Window(*first, last[0] - first[0], last[1] - first[1])
+
+
+def read_elevation(path: str | Path, zero: str | None = None,
+                   around: Photo | None = None) -> Elevation:
     """
     An elevation model or reference heights from a GeoTIFF.
 
-    `zero` states the zero level (a key of DATUMS). Without it the file is asked. Most do not say.
+    zero     states the zero level (a key of DATUMS). Without it the file is asked. Most do not say
+    around   read only the area of this photo, because models of a whole state do not fit in memory
     """
     try:
         with open_tiff(path) as file:
             if file.crs is None:
                 raise TerrainError(f"{Path(path).name} has no coordinates, so its place is unknown")
-            if file.width * file.height > MOST_CELLS:
-                raise TerrainError(f"{Path(path).name} is too large ({file.width} x {file.height} "
-                                   "cells). Cut out the area around the photo")
-            heights = file.read(1, masked=True).astype(np.float32).filled(np.nan)
+            if file.count >= 3:
+                raise TerrainError(f"{Path(path).name} looks like a photo: it has {file.count} "
+                                   "bands. An elevation file has one, with heights")
+            window = _window(file, around) if around is not None and around.crs else \
+                Window(0, 0, file.width, file.height)
+            if window.width * window.height > MOST_CELLS:
+                raise TerrainError(f"{Path(path).name} is too large ({window.width:.0f} x "
+                                   f"{window.height:.0f} cells). Cut out the area of the photo")
+            heights = file.read(1, window=window, masked=True).astype(np.float32).filled(np.nan)
             heights = heights * file.scales[0] + file.offsets[0]
             heights *= FEET.get((file.units[0] or "").lower(), 1)
-            transform, crs = file.transform, file.crs
-    except RasterioError as error:
+            transform, crs = file.window_transform(window), file.crs
+    except (RasterioError, CPLE_BaseError) as error:
         raise TerrainError(f"{Path(path).name} cannot be read as a GeoTIFF") from error
     heights[(heights < -1000) | (heights > 9500)] = np.nan  # unmarked fill values
     if not np.isfinite(heights).any():
@@ -106,14 +137,6 @@ def read_elevation(path: str | Path, zero: str | None = None) -> Elevation:
 
 def copernicus_address(name: str) -> str:
     return f"/vsicurl/https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
-
-
-def _bounds(photo: Photo) -> tuple[float, float, float, float]:
-    """West, south, east and north of the photo in degrees."""
-    rows, columns = photo.valid.shape
-    corners = [photo.transform @ p for p in ((0, 0), (columns, 0), (0, rows), (columns, rows))]
-    xs, ys = zip(*corners, strict=True)
-    return transform_bounds(photo.crs, "EPSG:4326", min(xs), min(ys), max(xs), max(ys))
 
 
 def _whole_cells(grid: rasterio.Affine, window) -> tuple[float, float, float, float]:
@@ -155,8 +178,8 @@ def fetch_copernicus(photo: Photo, cache: Path) -> Elevation:
                                 "--dem") from error
                         sea = True  # open sea has no tile
                 if not files:
-                    raise TerrainError("Copernicus has no elevation for this place. It is open sea, "
-                                       "or a region that the model leaves out")
+                    raise TerrainError("Copernicus has no elevation for this place. It is open "
+                                       "sea, or a region that the model leaves out")
                 data, transform = merge(files, bounds=_whole_cells(files[0].transform, window),
                                         nodata=MISSING, dtype="float32")
             except RasterioError as error:

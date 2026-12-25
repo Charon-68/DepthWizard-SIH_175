@@ -32,14 +32,16 @@ def training_averages(data: Path) -> tuple[float, dict[str | None, torch.Tensor]
     """Average height of all training pixels, and of each class: overall (None) and per city."""
     tiles = GamusHeightDataset(data, crop_size=None, split="train")
     sums = defaultdict(lambda: torch.zeros(2, 7, dtype=torch.double))
+    everything = torch.zeros(2, dtype=torch.double)
     for i in range(len(tiles)):
         tile = tiles[i]
         known = tile["mask"] & (tile["class"] < 7)  # 255: nobody labelled this pixel
+        everything += torch.stack([tile["mask"].sum(), tile["height"][tile["mask"]].double().sum()])
         classes, height = tile["class"][known], tile["height"][known]
         for place in (None, tile["sample_id"].split("_")[0]):
             sums[place] += torch.stack([torch.bincount(classes, minlength=7),
                                         torch.bincount(classes, height.double(), minlength=7)])
-    average = (sums[None][1].sum() / sums[None][0].sum()).item()
+    average = (everything[1] / everything[0]).item()
     return average, {place: torch.where(count > 0, total / count.clamp(min=1), average).float()
                      for place, (count, total) in sums.items()}
 
@@ -53,10 +55,14 @@ def score(data: Path, split: str, models: dict[str, HeightModel], coarser=()):
     for i in range(len(tiles)):
         tile = tiles[i]
         city = tile["sample_id"].split("_")[0]
+
+        def of_class(place, tile=tile):
+            table = by_class.get(place, by_class[None])
+            return torch.where(tile["class"] < 7, table[tile["class"].clamp(max=6)], average)
+
         guesses = {FLAT: torch.zeros_like(tile["height"]),
                    CONSTANT: torch.full_like(tile["height"], average),
-                   BY_CLASS: by_class[None][tile["class"]],
-                   BY_CITY: by_class[city if city in by_class else None][tile["class"]]}
+                   BY_CLASS: of_class(None), BY_CITY: of_class(city)}
         for name, model in models.items():
             guesses[name] = model.heights(tile["image"], tile["metres_per_pixel"])
         for name, guess in guesses.items():

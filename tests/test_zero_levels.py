@@ -103,3 +103,26 @@ def test_a_national_zero_level_is_kept_and_named(tmp_path, photo, model):
 def test_a_picture_without_a_place_ignores_the_choice(tmp_path, model):
     Image.fromarray(picture(60, 70)).save(tmp_path / "a.png")
     assert estimate(read_photo(tmp_path / "a.png"), model, datum="egm96").kind == "relative"
+
+
+def test_an_elevation_file_that_does_not_say_is_mentioned_too(tmp_path, photo, model):
+    """CartoDEM without a tag against SRTM heights: 77 m apart, and it was never said why."""
+    silent = read_elevation(plain(tmp_path, "c.tif", 500 + DOWN))
+    known = read_elevation(plain(tmp_path, "r.tif", 500), "egm96")
+    notes = estimate(photo, model, silent, reference=known).notes
+    assert any("c.tif" in n and "does not say" in n and "ellipsoid" in n for n in notes)
+
+
+def test_after_points_the_plain_elevation_model_is_moved_as_well(tmp_path, photo, model):
+    """Otherwise its score would only show that it counted from another zero level."""
+    sea = read_elevation(plain(tmp_path, "sea.tif", 500), "egm2008")
+    points = [(EAST + 10, NORTH - 10, 423.0)]
+    truth = Elevation(estimate(photo, model, sea).surface + DOWN, photo.crs, photo.transform, "l")
+    result = estimate(photo, model, sea, points=points, reference=truth)
+    assert abs(result.baseline["bias"]) < 15 and abs(np.mean(result.coarse) - 423) < 15
+
+
+def test_heights_above_ground_are_not_silently_scored_against_absolute_ones(photo, model):
+    truth = Elevation(np.full((200, 240), 500, np.float32), photo.crs, photo.transform, "l.tif")
+    notes = estimate(photo, model, reference=truth).notes
+    assert any("above ground" in n and "absolute" in n for n in notes)

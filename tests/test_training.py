@@ -205,8 +205,10 @@ def test_a_batch_in_two_pieces_teaches_the_same(tiles, tmp_path):
     run(tiles, tmp_path / "pieces", "--steps", "4", "--batch", "4", "--pieces", "2")
     whole, pieces = (HeightModel.load(tmp_path / n / "model.safetensors", "cpu")
                      for n in ("whole", "pieces"))
-    for a, b in zip(whole.network.parameters(), pieces.network.parameters(), strict=True):
-        assert torch.allclose(a, b, atol=1e-4)
+    change = torch.cat([(a - b).abs().flatten() for a, b in zip(
+        whole.network.parameters(), pieces.network.parameters(), strict=True)])
+    # Adam turns rounding into a small step where a slope is almost zero, in a few weights.
+    assert change.max() < 1e-3 and (change > 1e-4).float().mean() < 0.001
 
 
 def test_pieces_are_refused_when_the_network_mixes_photos_of_a_batch(tiles, tmp_path):

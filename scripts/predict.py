@@ -64,7 +64,7 @@ def main(argv=None) -> dict[str, Path]:
         photo = read_photo(args.photo, args.metres_per_pixel, bands=args.bands)
         elevation = find_elevation(photo, args.dem, CACHE, args.dem_datum)
         points = read_points(args.points, photo) if args.points and photo.crs else args.points
-        reference = read_elevation(args.reference, args.reference_datum) if args.reference \
+        reference = read_elevation(args.reference, args.reference_datum, photo) if args.reference \
             else None
         model = HeightModel.load(find_model(args.model, show_download), args.device)
         result = estimate(photo, model, elevation, points, reference,

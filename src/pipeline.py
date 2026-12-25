@@ -45,6 +45,7 @@ class Result:
     reference: np.ndarray | None = None
     scores: dict | None = None  # this result against the reference
     baseline: dict | None = None  # the elevation model alone against the reference
+    estimated: bool = True  # False when the pixels were too large for the network
     notes: list[str] = field(default_factory=list)
     credits: list[str] = field(default_factory=list)
 
@@ -62,7 +63,7 @@ def find_elevation(photo: Photo, choice: str | Path, cache: Path,
     if choice == "none" or (choice == "copernicus" and photo.crs is None):
         return None
     if choice != "copernicus":
-        return read_elevation(choice, zero)
+        return read_elevation(choice, zero, around=photo)
     try:
         return fetch_copernicus(photo, cache)
     except TerrainError as error:  # without internet the photo alone still gives heights
@@ -75,30 +76,44 @@ def _compare(heights, reference) -> dict:
     both = np.isfinite(heights) & np.isfinite(reference)
     scores.add("photo", np.where(both, heights, 0), np.where(both, reference, 0), both)
     result = scores.summary()["all"]
-    if result["RMSE"] is not None:
-        result["RMSE without bias"] = max(0, result["RMSE"] ** 2 - result["bias"] ** 2) ** 0.5
+    result["RMSE without bias"] = None if result["RMSE"] is None else \
+        max(0, result["RMSE"] ** 2 - result["bias"] ** 2) ** 0.5
     return result
 
 
-def _about_the_zero_level(reference: Elevation, result: "Result") -> str:
-    """What to say when a reference does not name its zero level."""
-    name = f"the reference ({reference.source})"
-    said = f"{name} does not say which zero level it counts from, so it was taken as "
-    if reference.datum != UNNAMED:
-        said = f"{name} counts from {reference.datum}, which was taken as "
+def _about_the_zero_level(ours: str, reference: Elevation, result: "Result") -> str | None:
+    """
+    What to say when one side of a comparison does not name its zero level.
+
+    ours   what our heights count from: the name of the elevation file, or the points
+    """
+    theirs = f"the reference ({reference.source})"
+    if reference.zero and result.zero:
+        return None
+    silent, other = (theirs, "ours") if reference.zero is None else (ours, "that of the reference")
+    said = f"{silent} does not say which zero level it counts from, so it was taken as "
+    if silent == theirs and reference.datum != UNNAMED:
+        said = f"{silent} counts from {reference.datum}, which was taken as "
+    elif silent == ours and result.datum != UNNAMED:
+        said = f"{silent} counts from {result.datum}, which was taken as "
+    said += f"the same as {other}"
     bias = result.scores["bias"]
-    if result.zero and bias is not None and abs(bias) > SAME_ZERO:
+    if bias is None or abs(bias) < SAME_ZERO:
+        return said
+    away = f"{said}. But our heights are {bias:+.0f} m away, which "
+    known = result.zero or reference.zero
+    if known:
         grid = reference.crs, reference.transform, reference.heights.shape
-        left = {zero: abs(bias - float(shift_on_grid(zero, result.zero, *grid).mean()))
-                for zero in DATUMS if zero != result.zero}
+        way = 1 if reference.zero is None else -1
+        left = {zero: abs(bias - way * float(shift_on_grid(zero, known, *grid).mean()))
+                for zero in DATUMS if zero != known}
         fits = min(left, key=left.get)
         if left[fits] < abs(bias) / 4:
-            return (f"{said}the same as ours. But our heights are {bias:+.0f} m away, which fits "
-                    f"heights above {DATUMS[fits]}. State that and the scores will be right")
-    if result.surface is not None and bias is not None and abs(bias) > OTHER_ZERO:
-        return (f"{said}the same as ours. But our heights are {bias:+.0f} m away, which "
-                "looks like another zero level. 'RMSE without bias' leaves that difference out")
-    return f"{said}the same as ours"
+            return (f"{away}fits heights above {DATUMS[fits]}. State that and the scores will be "
+                    "right")
+    if abs(bias) < OTHER_ZERO:
+        return said
+    return (f"{away}looks like another zero level. 'RMSE without bias' leaves that difference out")
 
 
 def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = None, points=None,
@@ -132,7 +147,7 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
     above = np.where(photo.valid, above, np.nan).astype(np.float32)
 
     result = Result(photo, "relative" if photo.pixel is None else "above ground", above,
-                    notes=notes)
+                    notes=notes, estimated=max(pixel) <= COARSEST)
     if photo.crs is None:
         if elevation or points or reference:
             raise TerrainError("elevation, points and reference heights need a photo with "
@@ -152,8 +167,10 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
             result.credits.append(f"Elevation model: {COPERNICUS}, {COPERNICUS_CREDIT}")
     if points:
         result.surface, note = adjust_to_points(photo, result.heights, points)
+        if result.coarse is not None:  # or its score would only show another zero level
+            result.coarse, _ = adjust_to_points(photo, result.coarse, points)
         result.notes.append(note)
-        result.kind, result.datum = "absolute", "the zero level of the measured points"
+        result.kind, result.datum = "absolute", "the zero level of your measured points"
         result.zero = None
     if reference is not None:
         if reference.zero and result.zero and reference.zero != result.zero:
@@ -161,7 +178,7 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
                                 f"{reference.datum}, so it was "
                                 "converted before the comparison")
             reference = reference.counted_from(result.zero)
-        result.reference = on_photo_grid(reference, photo)
+        result.reference = on_photo_grid(reference, photo, fill=False)
         if not (np.isfinite(result.reference) & photo.valid).any():
             raise TerrainError(f"{reference.source} does not cover the photo")
         ours, plain, truth = result.heights, result.coarse, result.reference
@@ -181,8 +198,16 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
                 result.notes.append(
                     "this reference is coarse and shows no single buildings, so the detail of the "
                     "photo counts as an error here. Leave the detail out to match such models")
-        if reference.zero is None:
-            result.notes.append(_about_the_zero_level(reference, result))
+        if result.scores["RMSE"] is None:
+            result.notes.append("no cell of the reference lies fully inside the photo, so nothing "
+                                "could be compared")
+        elif result.surface is None:
+            result.notes.append("these are heights above ground. A reference with absolute heights "
+                                "cannot be compared with them")
+        else:
+            ours = "your table of points" if points else f"the elevation model ({elevation.source})"
+            note = _about_the_zero_level(ours, reference, result)
+            result.notes += [note] if note else []
     return result
 
 
@@ -195,7 +220,7 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
         files["relative"] = folder / "relative_height.tif"
         write_geotiff(files["relative"], result.above_ground, result.photo,
                       "relative height, no unit", "", unit=None)
-    else:
+    elif result.estimated:
         files["above_ground"] = folder / "height_above_ground.tif"
         write_geotiff(files["above_ground"], result.above_ground, result.photo,
                       "estimated height above ground", "")

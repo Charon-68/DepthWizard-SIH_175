@@ -2,7 +2,11 @@
 
 import http.client
 import json
+import os
+import signal
+import socket
 import subprocess
+import sys
 import threading
 import time
 
@@ -222,3 +226,41 @@ def test_the_samples_are_part_of_the_repository():
     for folder in app.samples().values():
         for path in folder.iterdir():
             assert f"examples/{folder.name}/{path.name}" in listed.stdout.split()
+
+
+def test_an_upload_that_breaks_off_leaves_nothing_behind(server, tmp_path):
+    job = json.loads(ask(server, "POST", "/jobs", "{}")[1])["id"]
+    with socket.create_connection(("127.0.0.1", server.server_port)) as link:
+        link.sendall(f"PUT /jobs/{job}/photo HTTP/1.1\r\nHost: 127.0.0.1:{server.server_port}\r\n"
+                     "X-Name: a.png\r\nContent-Length: 5000\r\n\r\nonly a little".encode())
+        link.shutdown(socket.SHUT_WR)
+        while link.recv(4096):  # until the server has finished with it
+            pass
+    assert not [p for p in (tmp_path / "jobs" / job).rglob("*") if p.is_file()]
+    status, data, _ = ask(server, "POST", f"/jobs/{job}/start")
+    assert status == 400 and b"choose a photo" in data
+
+
+def test_folders_of_a_program_that_was_killed_are_cleaned_up(tmp_path):
+    for name, owner in (("depthwizard-dead", 2**22 + 1), ("depthwizard-alive", os.getpid())):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "owner").write_text(str(owner))
+    (tmp_path / "depthwizard-other").mkdir()  # not ours: no owner is written in it
+    app.clean_up(tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["depthwizard-alive", "depthwizard-other"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no such signals")
+@pytest.mark.parametrize("sign", [signal.SIGTERM, signal.SIGHUP])
+def test_closing_the_window_deletes_the_uploads(tmp_path, sign):
+    model = tmp_path / "m.safetensors"
+    HeightModel(build("unet", width=8), 0.5, "unet", {"width": 8}).save(model)
+    running = subprocess.Popen(
+        [sys.executable, "-m", "scripts.app", "--no-browser", "--port", "0", "--device", "cpu",
+         "--model", str(model)], cwd=app.SAMPLES.parent, stdout=subprocess.PIPE, text=True,
+        env={**os.environ, "TMPDIR": str(tmp_path)})
+    assert "running at" in running.stdout.readline()
+    assert list(tmp_path.glob("depthwizard-*"))
+    running.send_signal(sign)
+    running.wait(20)
+    assert not list(tmp_path.glob("depthwizard-*"))

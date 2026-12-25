@@ -101,6 +101,7 @@ class HeightModel:
         if about.get("format") != FORMAT:
             raise ValueError(f"{path} is not a DepthWizard model of format {FORMAT}")
         options = json.loads(about["options"])
+        options.pop("pretrained", None)  # a model file may not name another file to load
         network = build(about["network"], **options)
         if not all(value.isfinite().all() for value in weights.values()):
             raise ValueError(f"{path} is damaged: some of its weights are not numbers")

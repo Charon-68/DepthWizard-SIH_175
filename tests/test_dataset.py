@@ -117,3 +117,13 @@ def test_a_tile_that_points_to_another_file_is_refused(make_tile, tmp_path):
                             external=[(str(tmp_path / "private.txt"), 0, 64 * 64 * 3)])
     with pytest.raises(ValueError, match="another file"):
         GamusHeightDataset(root, crop_size=None)[0]
+
+
+def test_a_tile_that_points_at_another_file_is_refused(make_tile, tmp_path):
+    root = make_tile()
+    height = root / "heights/train/DC_00_00_AGL.h5"
+    height.rename(tmp_path / "elsewhere.h5")
+    with h5py.File(height, "w") as file:
+        file["image"] = h5py.ExternalLink(str(tmp_path / "elsewhere.h5"), "image")
+    with pytest.raises(ValueError, match="another file"):
+        GamusHeightDataset(root, crop_size=None, split="train")[0]

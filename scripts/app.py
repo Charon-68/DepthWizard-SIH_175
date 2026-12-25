@@ -9,9 +9,11 @@ may fetch from the internet is the elevation model around a photo that has coord
 
 import argparse
 import json
+import os
 import re
 import secrets
 import shutil
+import signal
 import tempfile
 import threading
 import traceback
@@ -39,6 +41,17 @@ RESULTS = {"view.html": "text/html; charset=utf-8", "surface_height.tif": "image
 MOST_BYTES = 2 * 10**9
 KEEP_FREE = 10**9  # bytes left on the disk whatever is uploaded
 BLOCK = 1 << 20
+
+
+def clean_up(folder: Path) -> None:
+    """Delete what a DepthWizard left behind that was killed before it could do so itself."""
+    for owner in folder.glob("depthwizard-*/owner"):
+        try:
+            os.kill(int(owner.read_text()), 0)  # 0 only asks whether the program still runs
+        except (ProcessLookupError, OverflowError):
+            shutil.rmtree(owner.parent, ignore_errors=True)
+        except (OSError, ValueError):
+            pass  # it runs, or cannot be asked
 
 
 def samples() -> dict[str, Path]:
@@ -109,7 +122,8 @@ class Jobs:
                 points = files.get("points")
                 points = read_points(points, photo) if points and photo.crs else points
                 reference = files.get("reference")
-                reference = reference and read_elevation(reference, job["reference_datum"])
+                reference = reference and read_elevation(reference, job["reference_datum"],
+                                                       photo)
                 job["step"] = "Estimating heights"
                 result = estimate(photo, self.model, elevation, points, reference,
                                   detail=job["detail"], datum=job["datum"],
@@ -134,6 +148,7 @@ class Jobs:
 
 class Handler(BaseHTTPRequestHandler):
     jobs: Jobs
+    timeout = 60  # seconds of silence before a connection is dropped
 
     def log_message(self, *_):
         pass
@@ -179,8 +194,8 @@ class Handler(BaseHTTPRequestHandler):
         except Refused as refused:
             self.close_connection = True  # a refused upload is not read to its end
             self._say(refused.code, error=str(refused))
-        except (BrokenPipeError, ConnectionResetError):
-            pass  # the page was closed
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True  # the page was closed
 
     def _job(self, parts: list[str]) -> str:
         if len(parts) < 2 or parts[0] != "jobs" or parts[1] not in self.jobs.all:
@@ -254,13 +269,17 @@ class Handler(BaseHTTPRequestHandler):
         folder = self.jobs.folder / parts[1] / f"given_{parts[2]}"  # each file has its own folder
         folder.mkdir(exist_ok=True)
         path = folder / (name.lstrip(".")[-100:] or parts[2])
-        with open(path, "wb") as file:
-            while size > 0 and (block := self.rfile.read(min(size, BLOCK))):
-                file.write(block)
-                size -= len(block)
-        if size:
-            path.unlink()
-            raise Refused(400, "the upload broke off. Try again")
+        unfinished = path.with_name(f"{secrets.token_hex(4)}.part")
+        try:
+            with open(unfinished, "wb") as file:
+                while size > 0 and (block := self.rfile.read(min(size, BLOCK))):
+                    file.write(block)
+                    size -= len(block)
+            if size:
+                raise Refused(400, "the upload broke off. Try again")
+            unfinished.replace(path)
+        finally:
+            unfinished.unlink(missing_ok=True)
         job["files"][parts[2]] = path
         self._say(200)
 
@@ -287,7 +306,13 @@ def main(argv=None) -> None:
     parser.add_argument("--no-browser", action="store_true", help="do not open a window")
     parser.add_argument("--device", type=torch.device, default=pick_device())
     args = parser.parse_args(argv)
+    for name in ("SIGTERM", "SIGHUP"):  # a closed window ends the program as Control-C does
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), signal.default_int_handler)
+    if os.name != "nt":  # there, asking whether a program runs would end it
+        clean_up(Path(tempfile.gettempdir()))
     with tempfile.TemporaryDirectory(prefix="depthwizard-") as folder:
+        (Path(folder) / "owner").write_text(str(os.getpid()))
         try:
             model = HeightModel.load(find_model(args.model, show_download), args.device)
             server = make_server(model, Path(folder), args.port)

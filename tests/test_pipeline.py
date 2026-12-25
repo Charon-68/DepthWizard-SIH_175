@@ -12,7 +12,7 @@ from src import pipeline
 from src.height_model import HeightModel
 from src.photo import read_photo
 from src.pipeline import estimate, save
-from src.terrain import Elevation, TerrainError
+from src.terrain import Elevation, TerrainError, on_photo_grid, read_elevation
 from tests.test_photo import picture, write_tiff
 
 
@@ -206,3 +206,39 @@ def test_a_coarse_reference_that_prefers_the_plain_model_says_so(model, geotiff,
     result = estimate(read_photo(geotiff), model, elevation=flat, reference=flat)
     assert result.scores["RMSE"] > result.baseline["RMSE"]
     assert any("coarse" in note and "detail" in note for note in result.notes)
+
+
+def test_a_reference_with_cells_larger_than_the_photo_says_so(tmp_path, model, flat):
+    path = write_tiff(tmp_path / "a.tif", picture(40, 40).transpose(2, 0, 1),
+                      transform=rasterio.transform.from_origin(500_005, 1_999_995, 0.5, 0.5))
+    result = estimate(read_photo(path), model, elevation=flat, reference=flat)
+    assert result.scores["RMSE"] is None and result.scores["RMSE without bias"] is None
+    assert any("no cell" in note for note in result.notes)
+
+
+def test_heights_that_were_not_estimated_are_not_saved(tmp_path, model, flat):
+    path = write_tiff(tmp_path / "a.tif", picture(60, 80).transpose(2, 0, 1),
+                      transform=rasterio.transform.from_origin(499_600, 2_000_400, 10, 10))
+    files = save(estimate(read_photo(path), model, elevation=flat), tmp_path / "out")
+    assert "surface" in files and "above_ground" not in files
+
+
+def test_a_photo_is_not_taken_for_an_elevation_model(geotiff):
+    with pytest.raises(TerrainError, match="looks like a photo"):
+        read_elevation(geotiff)
+
+
+def test_only_the_area_around_the_photo_is_read(tmp_path, geotiff, monkeypatch):
+    """A model of a whole state would not fit in memory."""
+    wide = np.tile(np.arange(400, dtype=np.float32), (400, 1))
+    path = write_tiff(tmp_path / "state.tif", wide[None],
+                      transform=rasterio.transform.from_origin(494_000, 2_006_000, 30, 30))
+    photo = read_photo(geotiff)
+    part, whole = read_elevation(path, around=photo), read_elevation(path)
+    assert part.heights.size < 0.02 * whole.heights.size
+    for a, b in ((on_photo_grid(part, photo), on_photo_grid(whole, photo)),):
+        assert np.allclose(a, b, atol=1e-3)
+    far = write_tiff(tmp_path / "far.tif", wide[None],
+                     transform=rasterio.transform.from_origin(100_000, 2_006_000, 30, 30))
+    with pytest.raises(TerrainError, match="does not cover"):
+        read_elevation(far, around=photo)

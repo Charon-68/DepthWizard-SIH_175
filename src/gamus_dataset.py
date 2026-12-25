@@ -156,6 +156,12 @@ class GamusHeightDataset(Dataset):
                 f"'image' dataset not found in {file.filename}"
             )
 
+        if not isinstance(file.get("image", getlink=True), h5py.HardLink):
+            raise ValueError(
+                f"{file.filename} points at another file, "
+                f"which a GAMUS tile never does"
+            )
+
         layer = file["image"]
 
         if layer.external or layer.is_virtual:
