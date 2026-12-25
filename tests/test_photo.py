@@ -1,4 +1,6 @@
+import threading
 import warnings
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
 import pytest
@@ -201,3 +203,81 @@ def test_bands_that_do_not_exist_are_refused(tmp_path, bands):
     path = write_tiff(tmp_path / "a.tif", picture().transpose(2, 0, 1))
     with pytest.raises(PhotoError, match="band"):
         read_photo(path, bands=bands)
+
+
+def test_a_tag_inside_a_tiff_cannot_name_another_file(tmp_path):
+    """GDAL follows OVERVIEW_FILE when it reads a photo smaller, even to web addresses."""
+    asked = []
+
+    class Listening(BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            self.send_error(404)
+        do_HEAD = do_GET
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Listening)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    path = write_tiff(tmp_path / "a.tif", picture(1200, 1200).transpose(2, 0, 1), tiled=True)
+    with rasterio.open(path, "r+") as file:
+        file.update_tags(ns="OVERVIEWS",
+                         OVERVIEW_FILE=f"/vsicurl/http://127.0.0.1:{server.server_port}/x.tif")
+    read_photo(path, most_pixels=100_000)
+    server.shutdown()
+    server.server_close()
+    assert asked == []
+
+
+def test_a_reduced_tiff_without_a_place_keeps_its_width_on_the_ground(tmp_path):
+    path = write_tiff(tmp_path / "a.tif", picture(600, 800).transpose(2, 0, 1), crs=None)
+    photo = read_photo(path, 0.5, most_pixels=120_000)
+    assert photo.rgb.shape[1] * photo.pixel[1] == pytest.approx(400)
+
+
+@pytest.mark.parametrize(("kind", "fill"), [(np.uint16, 65535), (np.uint16, 0), (np.uint8, 0),
+                                            (np.float32, -9999)])
+def test_an_empty_border_that_the_file_does_not_mark_is_found(tmp_path, kind, fill):
+    inner = picture(200, 240).transpose(2, 0, 1).astype(kind)
+    bands = np.full((3, 260, 300), fill, kind)
+    bands[:, 30:230, 30:270] = np.maximum(inner, 1)
+    photo = read_photo(write_tiff(tmp_path / "a.tif", bands))
+    assert not photo.valid[:29].any() and photo.valid[31:229, 31:269].all()
+    assert np.ptp(photo.rgb[31:229, 31:269]) > 150
+    assert any("border" in note for note in photo.notes)
+
+
+def test_dark_places_inside_a_photo_are_not_holes(tmp_path):
+    bands = picture(200, 240).transpose(2, 0, 1).copy()
+    bands[:, 80:120, 80:140] = 0
+    bands[:, 199, 10] = 0
+    assert read_photo(write_tiff(tmp_path / "a.tif", bands)).valid.all()
+
+
+def test_sixteen_bit_colour_png_keeps_its_steps(tmp_path):
+    deep = np.linspace(200, 1800, 100 * 120, dtype=np.uint16).reshape(100, 120)
+    with rasterio.open(tmp_path / "a.png", "w", driver="PNG", count=3, height=100, width=120,
+                       dtype="uint16") as file:
+        file.write(np.stack([deep] * 3))
+    photo = read_photo(tmp_path / "a.png", 0.5)
+    assert len(np.unique(photo.rgb)) > 100 and photo.pixel == (0.5, 0.5)
+
+
+def test_an_impossible_pixel_size_in_a_file_is_refused(tmp_path):
+    """Degrees that were saved as metres: a pixel would be a two hundredth of a millimetre."""
+    path = write_tiff(tmp_path / "a.tif", picture().transpose(2, 0, 1),
+                      transform=from_origin(500_000, 2_000_000, 4.5e-6, 4.5e-6))
+    with pytest.raises(PhotoError, match="pixel size"):
+        read_photo(path)
+
+
+def test_a_photo_across_the_date_line_keeps_its_scale(tmp_path):
+    path = write_tiff(tmp_path / "a.tif", picture().transpose(2, 0, 1), crs="EPSG:4326",
+                      transform=from_origin(180 - 40 * 5e-6, -17, 5e-6, 5e-6))
+    assert read_photo(path).pixel[1] == pytest.approx(0.532, abs=0.01)
+
+
+def test_the_vertical_part_of_the_coordinates_is_left_out(tmp_path):
+    path = write_tiff(tmp_path / "a.tif", picture().transpose(2, 0, 1), crs="EPSG:32643+5773")
+    assert read_photo(path).crs == rasterio.CRS.from_epsg(32643)

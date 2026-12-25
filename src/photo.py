@@ -6,6 +6,7 @@ TIFF files are opened as TIFF only, because the library also knows formats that 
 instructions to open other files or web addresses.
 """
 
+import json
 import math
 import warnings
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from PIL import Image, ImageOps, UnidentifiedImageError
+from rasterio._err import CPLE_BaseError
 from rasterio.crs import CRS
 from rasterio.enums import ColorInterp, Resampling
 from rasterio.errors import NotGeoreferencedWarning, RasterioError, RasterioIOError
@@ -40,6 +42,16 @@ class Photo:
     notes: list[str] = field(default_factory=list)  # what was changed on the way in
 
 
+def on_the_map(crs: CRS) -> CRS:
+    """A coordinate system without its vertical part, which GDAL would try to apply by itself."""
+    system = crs.to_dict(projjson=True)
+    if "components" in system:
+        return CRS.from_string(json.dumps(system["components"][0]))
+    if crs.is_geographic and len(system["coordinate_system"]["axis"]) == 3:
+        return CRS.from_epsg(4326) if "WGS 84" in system["name"] else crs
+    return crs
+
+
 def ground_pixel(crs: CRS, transform: rasterio.Affine, shape) -> tuple[float, float]:
     """
     Size of the middle pixel on the ground in metres, down and across.
@@ -53,6 +65,7 @@ def ground_pixel(crs: CRS, transform: rasterio.Affine, shape) -> tuple[float, fl
               ((column, row - step), (column, row + step), (column - step, row),
                (column + step, row))]
     east, north = change_coordinates(crs, "EPSG:4326", *zip(*points, strict=True))
+    east = [(x - east[0] + 180) % 360 - 180 for x in east]  # the date line is no gap
     latitude = math.radians(sum(north) / 4)
     bend = 1 - 0.00669438 * math.sin(latitude) ** 2  # the Earth is not quite a ball (WGS 84)
     per_east = math.radians(1) * 6378137 / math.sqrt(bend) * math.cos(latitude)
@@ -60,6 +73,28 @@ def ground_pixel(crs: CRS, transform: rasterio.Affine, shape) -> tuple[float, fl
     return tuple(
         math.hypot((east[b] - east[a]) * per_east, (north[b] - north[a]) * per_north) / (2 * step)
         for a, b in ((0, 1), (2, 3)))
+
+
+def _border(bands: np.ndarray, notes: list[str]) -> np.ndarray:
+    """
+    False where one fill value reaches in from the edge in all bands, as around a turned satellite
+    scene. Files should mark it, but many do not. Dark places inside the photo are left alone.
+    """
+    kind = bands.dtype
+    fills = [0, *([np.iinfo(kind).max] if kind.kind in "ui" and kind != np.uint8 else []),
+             *([-9999, -32768, -32767] if kind.kind in "if" else [])]
+    empty = np.zeros(bands.shape[1:], bool)
+    for fill in fills:
+        same = (bands == fill).all(0)
+        for axis in (0, 1):
+            for way in (1, -1):
+                look = same[::way] if axis == 0 else same[:, ::way]
+                run = np.logical_and.accumulate(look, axis)
+                empty |= run[::way] if axis == 0 else run[:, ::way]
+    if empty.mean() < 0.005 or empty.all():
+        return np.ones_like(empty)
+    notes.append(f"an empty border ({empty.mean():.0%} of the photo) was left out")
+    return ~empty
 
 
 def _to_eight_bits(bands: np.ndarray, valid: np.ndarray, notes: list[str]) -> np.ndarray:
@@ -89,9 +124,19 @@ def _note_smaller(factor: int, shape, notes: list[str]) -> None:
                      "pixels, to fit in memory. Cut out a part to keep its full detail")
 
 
-def _read_tiff(path: Path, most_pixels: int, chosen: tuple[int, ...] | None) -> Photo:
+def open_tiff(path: Path):
+    """
+    Open a TIFF and nothing else. A tag inside the file can name another file or web address for its
+    smaller copies, and GDAL would follow it.
+    """
+    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
+        return rasterio.open(path, driver="GTiff", OVERVIEW_LEVEL="NONE")
+
+
+def _read_tiff(path: Path, most_pixels: int,
+               chosen: tuple[int, ...] | None) -> tuple[Photo, int]:
     notes = []
-    with rasterio.open(path, driver="GTiff") as file:
+    with open_tiff(path) as file:
         shape, factor = _smaller(file.shape, most_pixels)
         colours = [ColorInterp.red, ColorInterp.green, ColorInterp.blue]
         kinds = list(file.colorinterp)
@@ -125,18 +170,32 @@ def _read_tiff(path: Path, most_pixels: int, chosen: tuple[int, ...] | None) -> 
         crs, transform = file.crs, file.transform
         full = file.shape
     valid &= np.isfinite(data).all(0) if data.dtype.kind == "f" else True
+    valid &= _border(data, notes)
     rgb = _to_eight_bits(data, valid, notes).transpose(1, 2, 0)
     _note_smaller(factor, shape, notes)
     transform = transform @ transform.scale(full[1] / shape[1], full[0] / shape[0])
     if crs is None or transform.is_identity:
-        return Photo(rgb, valid, notes=notes)
+        return Photo(rgb, valid, notes=notes), factor
     try:
+        crs = on_the_map(crs)
         pixel = ground_pixel(crs, transform, shape)
-    except (RasterioError, ZeroDivisionError, OverflowError) as error:
+    except (RasterioError, CPLE_BaseError, ArithmeticError, ValueError) as error:
         raise PhotoError(f"the coordinates in the file cannot be used ({error})") from error
-    if not all(math.isfinite(side) and side > 0 for side in pixel):
-        raise PhotoError("the coordinates in the file cannot be used")
-    return Photo(rgb, valid, pixel, crs, transform, notes)
+    if not all(math.isfinite(side) and SCALE_RANGE[0] <= side <= SCALE_RANGE[1] * factor
+               for side in pixel):
+        raise PhotoError(f"the coordinates in the file give a pixel size of {pixel[0]:.3g} m, "
+                         "which cannot be right for a photo from above")
+    return Photo(rgb, valid, pixel, crs, transform, notes), factor
+
+
+def _deep_colours(path: Path) -> np.ndarray | None:
+    """The bands of a colour PNG with 16 bits. None for every other picture."""
+    with open(path, "rb") as file:
+        bits, kind = file.read(26)[24:26]
+    if bits != 16 or kind not in (2, 6):
+        return None
+    with rasterio.open(path, driver="PNG") as file:
+        return file.read([1, 2, 3])
 
 
 def _read_picture(path: Path, most_pixels: int) -> tuple[Photo, int]:
@@ -145,6 +204,10 @@ def _read_picture(path: Path, most_pixels: int) -> tuple[Photo, int]:
         if file.width * file.height > PILLOW_LIMIT:
             raise PhotoError(f"the picture is too large ({file.width} x {file.height} pixels). "
                              "Cut out a part, or save it as TIFF, which can be read in pieces")
+        deep = _deep_colours(path) if file.format == "PNG" else None
+        if deep is not None:  # Pillow would cut 16 bits to 8
+            valid = _border(deep, notes)
+            file = Image.fromarray(_to_eight_bits(deep, valid, notes).transpose(1, 2, 0))
         file = ImageOps.exif_transpose(file)
         shape, factor = _smaller((file.height, file.width), most_pixels)
         if file.mode.startswith(("I", "F")):
@@ -186,7 +249,7 @@ def read_photo(path: str | Path, metres_per_pixel: float | None = None,
             warnings.simplefilter("ignore", NotGeoreferencedWarning)
             warnings.simplefilter("ignore", Image.DecompressionBombWarning)  # checked above
             if start[:2] in (b"II", b"MM"):
-                photo, factor = _read_tiff(path, most_pixels, bands), 1
+                photo, factor = _read_tiff(path, most_pixels, bands)
             else:
                 photo, factor = _read_picture(path, most_pixels)
     except PhotoError:

@@ -1,5 +1,7 @@
 import socket
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
 import pytest
@@ -186,3 +188,125 @@ def test_a_network_that_never_answers_is_given_up_soon(tmp_path, monkeypatch):
         with pytest.raises(TerrainError, match="could not be reached"):
             terrain.fetch_copernicus(here, tmp_path / "cache")
         assert time.time() - began < 6
+
+
+@pytest.mark.parametrize("cell", [1, 2, 5, 10, 20, 30, 90])
+def test_detail_never_counts_a_building_twice(cell):
+    """A fine elevation model already has the houses. Perfect detail must not add them again."""
+    rows, cols = np.mgrid[0:1080, 0:1080]
+    houses = np.zeros((1080, 1080))
+    for r in range(30, 1040, 60):
+        for c in range(20, 1040, 50):
+            houses[r:r + 20, c:c + 15] = 10
+    surface = 200 + 0.05 * cols + houses
+    coarse = surface.reshape(1080 // cell, cell, 1080 // cell, cell).mean((1, 3))
+    utm, corner = rasterio.CRS.from_epsg(32643), from_origin(500_000, 2_000_000, 1, 1)
+    model = Elevation(coarse.astype(np.float32), utm, corner @ rasterio.Affine.scale(cell), "dem")
+    inner = np.s_[390:690, 390:690]
+    here = Photo(np.zeros((300, 300, 3), np.uint8), np.ones((300, 300), bool), (1, 1), utm,
+                 corner @ rasterio.Affine.translation(390, 390))
+    alone = absolute_heights(here, np.zeros((300, 300), np.float32), model)
+    ours = absolute_heights(here, houses[inner].astype(np.float32), model)
+    assert rmse(ours, surface[inner]) <= rmse(alone, surface[inner]) + 0.01
+    if cell >= 10:
+        assert rmse(ours, surface[inner]) < 0.8 * rmse(alone, surface[inner])
+
+
+def test_points_in_a_line_or_a_cluster_only_move_the_surface():
+    """They say nothing about the slope across the line. A tilt from them would be made of noise."""
+    flat, noise = np.full((400, 400), 60, np.float32), np.random.default_rng(1)
+    here = Photo(np.zeros((400, 400, 3), np.uint8), np.ones((400, 400), bool), (1, 1),
+                 rasterio.CRS.from_epsg(32643), from_origin(500_000, 2_000_000, 1, 1))
+    for east, north in (((5, 395), (3, 6)), ((190, 210), (190, 210))):  # a road, a yard
+        points = [(500_000 + noise.uniform(*east), 2_000_000 - noise.uniform(*north),
+                   noise.normal(0, 0.5)) for _ in range(10)]
+        moved, note = adjust_to_points(here, flat, points)
+        assert np.ptp(moved) == 0 and abs(moved.mean()) < 1
+        assert "line" in note
+    spread = [(500_000 + x, 2_000_000 - y, 0.02 * x) for x in (20, 200, 380) for y in (20, 380)]
+    tilted, note = adjust_to_points(here, flat, spread)
+    assert abs(tilted[200, 390] - 0.02 * 390) < 0.2 and "line" not in note
+
+
+@pytest.fixture
+def two_tiles(tmp_path, monkeypatch):
+    """Two one-degree tiles that meet at 77 east, on a server that can fail."""
+    answers = {}
+
+    def tile(name):
+        east = int(name.split("_E")[1][:3])
+        if answers.get(east, 200) != 200:
+            return f"/vsicurl/{answers['server']}/{answers[east]}/{name}.tif"
+        path = tmp_path / f"{name}.tif"
+        with rasterio.open(path, "w", driver="GTiff", count=1, height=360, width=360,
+                           dtype="float32", crs="EPSG:4326",
+                           transform=from_origin(east, 29, 1 / 360, 1 / 360)) as file:
+            file.write(np.full((1, 360, 360), 50, np.float32))
+        return str(path)
+
+    class Failing(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_error(int(self.path.split("/")[1]))
+        do_HEAD = do_GET
+
+        def log_message(self, *_):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Failing)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    answers["server"] = f"http://127.0.0.1:{server.server_port}"
+    monkeypatch.setattr(terrain, "copernicus_address", tile)
+    yield answers
+    server.shutdown()
+    server.server_close()
+
+
+BORDER = Photo(np.zeros((500, 500, 3), np.uint8), np.ones((500, 500), bool), (1, 1),
+               rasterio.CRS.from_epsg(4326), from_origin(76.997, 28.5, 1e-5, 1e-5))
+
+
+def test_a_tile_that_fails_is_not_replaced_by_invented_ground(tmp_path, two_tiles):
+    two_tiles[76] = 503
+    with pytest.raises(TerrainError, match="try again"):
+        terrain.fetch_copernicus(BORDER, tmp_path / "cache")
+    del two_tiles[76]  # the server is well again, and nothing wrong was kept
+    assert set(np.unique(terrain.fetch_copernicus(BORDER, tmp_path / "cache").heights)) == {50}
+
+
+def test_open_sea_has_no_tile_and_is_level_zero(tmp_path, two_tiles):
+    two_tiles[76] = 404
+    found = terrain.fetch_copernicus(BORDER, tmp_path / "cache")
+    assert set(np.unique(found.heights)) == {0, 50}
+    two_tiles[77] = 404
+    with pytest.raises(TerrainError, match="no elevation"):
+        terrain.fetch_copernicus(BORDER, tmp_path / "other")
+
+
+def test_holes_of_a_reference_stay_holes(tmp_path):
+    heights = np.full((100, 100), 7, np.float32)
+    heights[40:46, 40:46] = np.nan
+    here = Photo(np.zeros((100, 100, 3), np.uint8), np.ones((100, 100), bool), (1, 1),
+                 rasterio.CRS.from_epsg(32643), from_origin(500_000, 2_000_000, 1, 1))
+    laser = Elevation(heights, here.crs, here.transform, "laser")
+    assert np.isnan(terrain.on_photo_grid(laser, here, fill=False)[41:45, 41:45]).all()
+    assert np.isfinite(terrain.on_photo_grid(laser, here)).all()
+    laser.heights[np.isfinite(heights)] = 0  # by the sea, where the ground is level zero
+    assert (terrain.on_photo_grid(laser, here) == 0).all()
+
+
+def test_scale_offset_and_feet_are_applied(tmp_path):
+    path = tmp_path / "a.tif"
+    with rasterio.open(path, "w", driver="GTiff", count=1, height=20, width=20, dtype="int16",
+                       crs="EPSG:32643", transform=PLACE) as file:
+        file.write(np.full((1, 20, 20), 3000, np.int16))
+        file.scales, file.offsets = (0.1,), (5,)
+    assert np.allclose(read_elevation(path).heights, 305)
+    with rasterio.open(path, "r+") as file:
+        file.units = ("ft",)
+    assert np.allclose(read_elevation(path).heights, 305 * 0.3048)
+
+
+def test_points_without_numbers_are_refused(tmp_path):
+    (tmp_path / "p.csv").write_text("x,y,height\n500010,1999990,nan\n")
+    with pytest.raises(TerrainError, match="one number in each"):
+        read_points(tmp_path / "p.csv", photo())

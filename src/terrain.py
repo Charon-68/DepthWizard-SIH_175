@@ -8,7 +8,6 @@ about the ground level without moving the result.
 """
 
 import csv
-import json
 import math
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -26,9 +25,16 @@ from rasterio.warp import reproject, transform_bounds
 from rasterio.warp import transform as change_coordinates
 
 from src.datum import CODES, DATUMS, DatumError, datum_of, shift_on_grid
-from src.photo import Photo, ground_pixel
+from src.photo import Photo, ground_pixel, on_the_map, open_tiff
 
-BLUR = 30.0  # metres: shapes wider than about this come from the elevation model
+BLUR = 30.0  # metres: shapes wider than about this come from a global elevation model
+FINE, GLOBAL = 4.0, 25.0  # metres: cells below which the photo adds nothing, and of global models
+MOST_TILES = 9  # one-degree tiles around one photo. A photo of a whole country is not one
+MOST_CELLS = 60_000_000  # of an elevation file around the photo, to fit in memory
+FEET = {"ft": 0.3048, "foot": 0.3048, "feet": 0.3048, "us survey foot": 1200 / 3937,
+        "us-ft": 1200 / 3937}
+MOST_BYTES = 20_000_000  # of a table of points
+SPREAD = 0.1  # share of the photo's side by which points must spread in every direction for a tilt
 MISSING = -9999.0
 PATIENCE = 10  # seconds to wait for a server that does not answer
 MARGIN = 0.002  # degrees around the photo, about seven cells
@@ -67,16 +73,6 @@ class Elevation:
         return replace(self, heights=self.heights + change, zero=zero)
 
 
-def _on_the_map(crs: CRS) -> CRS:
-    """A coordinate system without its vertical part, which GDAL would try to apply by itself."""
-    system = crs.to_dict(projjson=True)
-    if "components" in system:
-        return CRS.from_string(json.dumps(system["components"][0]))
-    if len(system.get("coordinate_system", {}).get("axis", [])) == 3:
-        return CRS.from_epsg(4326) if "WGS 84" in system["name"] else crs
-    return crs
-
-
 def read_elevation(path: str | Path, zero: str | None = None) -> Elevation:
     """
     An elevation model or reference heights from a GeoTIFF.
@@ -84,17 +80,22 @@ def read_elevation(path: str | Path, zero: str | None = None) -> Elevation:
     `zero` states the zero level (a key of DATUMS). Without it the file is asked. Most do not say.
     """
     try:
-        with rasterio.open(path, driver="GTiff") as file:
+        with open_tiff(path) as file:
             if file.crs is None:
                 raise TerrainError(f"{Path(path).name} has no coordinates, so its place is unknown")
+            if file.width * file.height > MOST_CELLS:
+                raise TerrainError(f"{Path(path).name} is too large ({file.width} x {file.height} "
+                                   "cells). Cut out the area around the photo")
             heights = file.read(1, masked=True).astype(np.float32).filled(np.nan)
+            heights = heights * file.scales[0] + file.offsets[0]
+            heights *= FEET.get((file.units[0] or "").lower(), 1)
             transform, crs = file.transform, file.crs
     except RasterioError as error:
         raise TerrainError(f"{Path(path).name} cannot be read as a GeoTIFF") from error
     heights[(heights < -1000) | (heights > 9500)] = np.nan  # unmarked fill values
     if not np.isfinite(heights).any():
         raise TerrainError(f"{Path(path).name} holds no heights")
-    found = Elevation(heights, _on_the_map(crs), transform, Path(path).name)
+    found = Elevation(heights, on_the_map(crs), transform, Path(path).name)
     try:
         return replace(found, zero=zero or datum_of(crs))
     except DatumError as error:
@@ -134,23 +135,28 @@ def fetch_copernicus(photo: Photo, cache: Path) -> Elevation:
                  f"{'E' if x >= 0 else 'W'}{abs(x):03d}_00_DEM"
                  for y in range(math.floor(window[1]), math.floor(window[3]) + 1)
                  for x in range(math.floor(window[0]), math.floor(window[2]) + 1)]
-        files, failed = [], None
+        if len(names) > MOST_TILES:
+            raise TerrainError("the photo covers too large an area to fetch its elevation. Give an "
+                               "elevation file with --dem")
+        files, sea = [], False
         with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_TIMEOUT="60",
                           GDAL_HTTP_CONNECTTIMEOUT="15", GDAL_HTTP_MAX_RETRY="3"):
-            for name in names:
-                try:
-                    with rasterio.Env(GDAL_HTTP_TIMEOUT=str(PATIENCE), GDAL_HTTP_MAX_RETRY="0",
-                                      GDAL_HTTP_CONNECTTIMEOUT=str(PATIENCE)):
-                        files.append(rasterio.open(copernicus_address(name)))
-                except RasterioError as error:
-                    failed = error
-                    if "HTTP response code" not in str(error):
-                        break  # no answer at all. Open sea has no tile, and the server says so
-            if not files:
-                raise TerrainError(
-                    "the global elevation model could not be reached. Check the internet "
-                    "connection, or give an elevation file with --dem") from failed
             try:
+                for name in names:
+                    try:
+                        with rasterio.Env(GDAL_HTTP_MAX_RETRY="0", GDAL_HTTP_TIMEOUT=str(PATIENCE),
+                                          GDAL_HTTP_CONNECTTIMEOUT=str(PATIENCE)):
+                            files.append(rasterio.open(copernicus_address(name)))
+                    except RasterioError as error:
+                        if "HTTP response code: 404" not in str(error):  # never guess what is there
+                            raise TerrainError(
+                                "the global elevation model could not be reached. Check the "
+                                "internet connection and try again, or give an elevation file with "
+                                "--dem") from error
+                        sea = True  # open sea has no tile
+                if not files:
+                    raise TerrainError("Copernicus has no elevation for this place. It is open sea, "
+                                       "or a region that the model leaves out")
                 data, transform = merge(files, bounds=_whole_cells(files[0].transform, window),
                                         nodata=MISSING, dtype="float32")
             except RasterioError as error:
@@ -159,6 +165,8 @@ def fetch_copernicus(photo: Photo, cache: Path) -> Elevation:
             finally:
                 for file in files:
                     file.close()
+        if sea:
+            data[data == MISSING] = 0
         kept.parent.mkdir(parents=True, exist_ok=True)
         unfinished = kept.with_suffix(".part")
         with rasterio.open(unfinished, "w", driver="GTiff", count=1, height=data.shape[1],
@@ -177,17 +185,23 @@ def is_coarse(elevation: Elevation, photo: Photo) -> bool:
     return min(cell) > 2 * max(photo.pixel)
 
 
-def on_photo_grid(elevation: Elevation, photo: Photo) -> np.ndarray:
-    """Heights on the pixels of the photo: coarse ones as smooth slopes, fine ones as they are."""
+def on_photo_grid(elevation: Elevation, photo: Photo, fill: bool = True) -> np.ndarray:
+    """
+    Heights on the pixels of the photo: coarse ones as smooth slopes, fine ones as they are.
+
+    `fill` closes small holes, which a surface needs. A reference keeps its holes, because nothing
+    was measured there.
+    """
     heights = elevation.heights
-    if not np.isfinite(heights).all():
-        heights = fillnodata(np.nan_to_num(heights, nan=0), np.isfinite(heights),
+    if fill and not np.isfinite(heights).all():
+        still = -1e6  # marks what is too far from any height
+        heights = fillnodata(np.nan_to_num(heights, nan=still), np.isfinite(heights),
                              max_search_distance=10)
-        heights = np.where(heights == 0, elevation.heights, heights)
+        heights = np.where(heights < still / 2, np.nan, heights)
     result = np.full(photo.valid.shape, np.nan, np.float32)
     reproject(heights, result, src_transform=elevation.transform, src_crs=elevation.crs,
               dst_transform=photo.transform, dst_crs=photo.crs, src_nodata=np.nan,
-              dst_nodata=np.nan, resampling=Resampling.cubic_spline
+              dst_nodata=np.nan, resampling=Resampling.cubic
               if is_coarse(elevation, photo) else Resampling.bilinear)
     return result
 
@@ -228,30 +242,50 @@ def smooth(heights: np.ndarray, pixel: tuple[float, float], metres: float) -> np
     return (layers[0] / layers[1].clamp(min=1e-6)).numpy()
 
 
+def detail_width(cell: float) -> float | None:
+    """
+    The size in metres below which shapes are taken from the photo, for cells of this size.
+
+    Whatever a cell shows must not be added again, or buildings count twice. Global models from
+    radar are smoother than their cells. All of this was compared on validation scenes.
+    """
+    if cell < FINE:
+        return None
+    return cell / 2 if cell < GLOBAL else max(BLUR, cell)
+
+
 def absolute_heights(photo: Photo, above_ground: np.ndarray, elevation: Elevation,
-                     blur: float = BLUR) -> np.ndarray:
+                     blur: float | None = None) -> np.ndarray:
     """Surface heights in metres above the zero level of the elevation model."""
     base = on_photo_grid(elevation, photo)
     if np.isfinite(base[photo.valid]).mean() < 0.98:
         raise TerrainError(f"{elevation.source} does not cover the photo")
+    width = blur or detail_width(max(ground_pixel(elevation.crs, elevation.transform,
+                                                  elevation.heights.shape)))
+    if width is None:
+        return base
     above_ground = np.where(photo.valid, above_ground, np.nan)
-    detail = above_ground - smooth(above_ground, photo.pixel, blur)
+    detail = above_ground - smooth(above_ground, photo.pixel, width)
     return (base + detail).astype(np.float32)
 
 
 def read_points(path: str | Path, photo: Photo) -> list[tuple[float, float, float]]:
     """Measured heights from a table with the columns x,y,height or lon,lat,height."""
-    with open(path, newline="", encoding="utf-8-sig") as file:
-        rows = [{(k or "").strip().lower(): v for k, v in row.items()}
-                for row in csv.DictReader(file)]
+    if Path(path).stat().st_size > MOST_BYTES:
+        raise TerrainError(f"{Path(path).name} is too large for a table of measured points")
     try:
+        with open(path, newline="", encoding="utf-8-sig") as file:
+            rows = [{(k or "").strip().lower(): v for k, v in row.items()}
+                    for row in csv.DictReader(file)]
         if rows and "lon" in rows[0]:
             lon, lat = ([float(row[k]) for row in rows] for k in ("lon", "lat"))
             xs, ys = change_coordinates("EPSG:4326", photo.crs, lon, lat)
         else:
             xs, ys = ([float(row[k]) for row in rows] for k in ("x", "y"))
         heights = [float(row["height"]) for row in rows]
-    except (KeyError, TypeError, ValueError) as error:
+        if not np.isfinite([*xs, *ys, *heights]).all():
+            raise ValueError("not a number")
+    except (KeyError, TypeError, AttributeError, ValueError, csv.Error) as error:
         raise TerrainError(f"{Path(path).name} needs the columns x,y,height or lon,lat,height "
                            "with one number in each") from error
     if not rows:
@@ -272,7 +306,9 @@ def adjust_to_points(photo: Photo, heights: np.ndarray, points) -> tuple[np.ndar
         raise TerrainError("none of the points lies inside the photo")
     down, across, error = np.array(placed).T
     tilt = np.array([np.median(error), 0.0, 0.0])
-    if len(placed) >= 6:  # fit a plane, giving points that disagree with the rest less say
+    narrow = len(placed) < 2 or \
+        np.linalg.eigvalsh(np.cov([down, across]))[0] ** 0.5 < SPREAD  # in their closest direction
+    if len(placed) >= 6 and not narrow:  # a plane. Points that disagree with the rest get less say
         table = np.stack([np.ones_like(down), down, across], 1)
         for _ in range(20):
             off = np.abs(error - table @ tilt)
@@ -283,6 +319,8 @@ def adjust_to_points(photo: Photo, heights: np.ndarray, points) -> tuple[np.ndar
     left = np.median(np.abs(error - tilt[0] - tilt[1] * down - tilt[2] * across))
     note = (f"moved by {tilt[0]:+.1f} m to fit {len(placed)} points; "
             f"half of them now agree within {left:.1f} m")
+    if len(placed) >= 6 and narrow:
+        note += ". They lie in a line or close together, so the surface was not tilted"
     return (heights + plane).astype(np.float32), note
 
 
