@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page may load nothing: everything it needs is inside it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>[[title]]</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23d6127d' d='M1 13V9h4V4h5v3h5v6z'/%3E%3C/svg%3E">
+<style>[[style]]</style>
+</head>
+<body>
+<main id="stage">
+  <figure id="still">
+    [[photo]]
+    <figcaption id="still-text" role="status">Preparing the 3D view…</figcaption>
+    <noscript><p>The 3D view needs JavaScript. This is the photo it is made from.</p></noscript>
+  </figure>
+  <canvas id="view" tabindex="0" role="application" aria-describedby="keys-short" hidden></canvas>
+  <p id="keys-short" class="unseen">Interactive 3D view. Enter reads the height in the middle of the view. The question mark key lists all keys.</p>
+  <div id="cross" aria-hidden="true" hidden></div>
+  <div id="pins" aria-hidden="true"></div>
+
+  <div id="cards">
+    <p id="place" aria-hidden="true"></p>
+    <section id="reading" class="card" aria-live="polite" aria-label="Height at the chosen point" hidden></section>
+    <section id="section" class="card" aria-label="Measured line" hidden>
+      <div class="card-top"><h2>Measured line</h2><button type="button" class="quiet" id="section-close" aria-label="Remove the line"><svg><use href="#i-close"/></svg></button></div>
+      <dl id="section-numbers" aria-live="polite"></dl>
+      <div id="chart"></div>
+      <button type="button" class="link" id="section-save">Save the profile as a table (CSV)</button>
+    </section>
+    <figure id="legend" class="card" hidden>
+      <figcaption id="legend-title"></figcaption>
+      <div id="legend-bar"></div>
+      <div id="legend-ticks"></div>
+    </figure>
+  </div>
+
+  <div id="corner">
+    <button type="button" class="round" id="theme"><svg><use href="#i-theme"/></svg></button>
+    <button type="button" class="round" id="help-open" aria-label="Help and keys"><svg><use href="#i-help"/></svg></button>
+    <button type="button" class="round" id="panel-toggle" aria-label="Settings" aria-expanded="true" aria-controls="panel"><svg><use href="#i-layers"/></svg></button>
+  </div>
+
+  <div id="bottom">
+    <p id="hint" role="status"></p>
+    <div id="tour-bar" class="card" hidden>
+      <button type="button" class="round" id="tour-play"><svg><use href="#i-pause"/></svg></button>
+      <input type="range" id="tour-time" min="0" max="1000" value="0" aria-label="Place in the tour">
+      <output id="tour-text"></output>
+    </div>
+    <div id="pads" hidden>
+      <div class="pad" role="group" aria-label="Move">
+        <button type="button" data-key="KeyW" aria-label="Forward"><svg><use href="#i-up"/></svg></button>
+        <button type="button" data-key="KeyA" aria-label="Left"><svg><use href="#i-left"/></svg></button>
+        <button type="button" data-key="KeyS" aria-label="Back"><svg><use href="#i-down"/></svg></button>
+        <button type="button" data-key="KeyD" aria-label="Right"><svg><use href="#i-right"/></svg></button>
+      </div>
+      <div class="pad tall" role="group" aria-label="Height">
+        <button type="button" data-key="KeyE" aria-label="Rise"><svg><use href="#i-rise"/></svg></button>
+        <button type="button" data-key="KeyQ" aria-label="Sink"><svg><use href="#i-sink"/></svg></button>
+      </div>
+    </div>
+    <nav id="dock" aria-label="Ways to look at the scene">
+      <button type="button" data-mode="orbit" aria-pressed="true"><svg><use href="#i-orbit"/></svg>Orbit</button>
+      <button type="button" data-mode="fly" aria-pressed="false"><svg><use href="#i-fly"/></svg>Fly</button>
+      <button type="button" data-mode="tour" aria-pressed="false"><svg><use href="#i-tour"/></svg>Tour</button>
+      <span class="gap"></span>
+      <button type="button" id="measure" aria-pressed="false"><svg><use href="#i-measure"/></svg>Measure</button>
+      <button type="button" id="reset"><svg><use href="#i-reset"/></svg>Reset</button>
+      <button type="button" id="picture"><svg><use href="#i-picture"/></svg>Picture</button>
+    </nav>
+  </div>
+</main>
+
+<aside id="panel" aria-label="Settings and information">
+  <header>
+    <h1 id="title"></h1>
+    <p id="about-scale"></p>
+  </header>
+  <form id="settings">
+    <fieldset id="layers"><legend>Heights shown</legend></fieldset>
+    <fieldset id="modes"><legend>Colours</legend></fieldset>
+    <div class="slider">
+      <label for="tall">Height scale</label><output id="tall-text" for="tall"></output>
+      <input type="range" id="tall" min="0.5" max="4" step="0.1" value="1" aria-describedby="tall-note">
+      <p class="note" id="tall-note">Stretches the picture only. The numbers stay true.</p>
+    </div>
+    <div class="slider">
+      <label for="sun">Light from</label><output id="sun-text" for="sun"></output>
+      <input type="range" id="sun" min="0" max="355" step="5" value="315">
+    </div>
+    <p class="note" id="walls-note">A photo from above does not show walls. They get a plain colour from the area around them.</p>
+    <label class="switch"><input type="checkbox" id="sharp" checked aria-describedby="sharp-note"><span>Upright walls</span></label>
+    <p class="note" id="sharp-note">Display only. Soft or ragged roof edges are drawn as one straight step. The numbers come from the unchanged heights.</p>
+  </form>
+  <section id="accuracy" hidden>
+    <h2>Estimate against reference</h2>
+    <dl id="scores"></dl>
+  </section>
+  <section id="notes" hidden><h2>About this photo</h2><ul></ul></section>
+  <section>
+    <h2>What is real here</h2>
+    <p>Roofs, ground and trees carry the photo, each pixel at its own height. Walls and the cut sides are filled in, because the photo does not show them. A striped floor marks places without data.</p>
+  </section>
+  <details>
+    <summary>Credits and licences</summary>
+    <ul id="credits"></ul>
+    <pre id="licences"></pre>
+  </details>
+</aside>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="card-top"><h2 id="help-title">Finding your way</h2><button type="button" class="quiet" id="help-close" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div class="columns">
+    <section><h3>Orbit</h3><dl>
+      <dt>Drag</dt><dd>turn around the scene</dd>
+      <dt>Right drag, or two fingers</dt><dd>move the scene</dd>
+      <dt>Scroll or pinch</dt><dd>zoom to the pointer</dd>
+      <dt><kbd>arrows</kbd> <kbd>+</kbd> <kbd>-</kbd></dt><dd>turn and zoom</dd>
+    </dl></section>
+    <section><h3>Fly</h3><dl>
+      <dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>arrows</kbd></dt><dd>move</dd>
+      <dt>Drag</dt><dd>look around</dd>
+      <dt><kbd>E</kbd> or <kbd>space</kbd></dt><dd>rise</dd>
+      <dt><kbd>Q</kbd> or <kbd>shift</kbd></dt><dd>sink</dd>
+      <dt>Scroll</dt><dd>slower or faster</dd>
+    </dl></section>
+    <section><h3>Read and measure</h3><dl>
+      <dt>Click or tap</dt><dd>height and slope at that pixel</dd>
+      <dt><kbd>Enter</kbd></dt><dd>the same, in the middle of the view</dd>
+      <dt><kbd>M</kbd></dt><dd>measure between two points</dd>
+      <dt><kbd>Esc</kbd></dt><dd>remove the line or the reading</dd>
+    </dl></section>
+    <section><h3>Switch</h3><dl>
+      <dt><kbd>O</kbd> <kbd>F</kbd> <kbd>T</kbd></dt><dd>orbit, fly, tour</dd>
+      <dt><kbd>P</kbd></dt><dd>pause or continue the tour</dd>
+      <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>heights shown</dd>
+      <dt><kbd>C</kbd></dt><dd>next colours</dd>
+      <dt><kbd>R</kbd></dt><dd>reset the view</dd>
+    </dl></section>
+  </div>
+  <p id="help-numbers"></p>
+</dialog>
+
+<svg id="icons" aria-hidden="true">
+  <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="9.5" ry="4"/><path d="M12 4v9M9 6.5 12 3.5l3 3"/></symbol>
+  <symbol id="i-fly" viewBox="0 0 24 24"><path d="M3 11.5 21 4l-6 17-3.5-7z M11.5 14 21 4"/></symbol>
+  <symbol id="i-tour" viewBox="0 0 24 24"><path d="M5 19c8 0 1-8 7-8s2-6 7-6"/><circle cx="4.5" cy="19" r="1.5"/><circle cx="19.5" cy="5" r="1.5"/></symbol>
+  <symbol id="i-measure" viewBox="0 0 24 24"><path d="M4 16 16 4l4 4L8 20z M8 12l2 2 M11 9l2 2 M14 6l2 2"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></symbol>
+  <symbol id="i-picture" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19.5h14"/></symbol>
+  <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="full"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.2-1.6 2.5"/><path d="M12 17.6v.1"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4 3.5 8.5 12 13l8.5-4.5z M3.5 12.5 12 17l8.5-4.5 M3.5 16.5 12 21l8.5-4.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" class="full"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-rise" viewBox="0 0 24 24"><path d="M12 18V7m-5 5 5-5 5 5M6 4h12"/></symbol>
+  <symbol id="i-sink" viewBox="0 0 24 24"><path d="M12 6v11m-5-5 5 5 5-5M6 20h12"/></symbol>
+</svg>
+<script type="application/json" id="data">[[data]]</script>
+[[heights]]
+<script type="text/plain" id="licence-text">[[licences]]</script>
+<script>[[script]]</script>
+</body>
+</html>
