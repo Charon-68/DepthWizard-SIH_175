@@ -19,8 +19,8 @@ import torch
 from src.height_model import HeightModel
 from src.metrics import pick_device
 from src.photo import read_photo
-from src.pipeline import estimate, save
-from src.terrain import TerrainError, fetch_copernicus, read_elevation, read_points
+from src.pipeline import estimate, find_elevation, save, view
+from src.terrain import read_elevation, read_points
 from src.weights import find_model
 
 CACHE = Path.home() / ".cache" / "depthwizard"
@@ -50,14 +50,7 @@ def main(argv=None) -> dict[str, Path]:
     began = time.time()
     try:
         photo = read_photo(args.photo, args.metres_per_pixel)
-        elevation = None
-        if args.dem not in ("none", "copernicus"):
-            elevation = read_elevation(args.dem)
-        elif args.dem == "copernicus" and photo.crs:
-            try:
-                elevation = fetch_copernicus(photo, CACHE)
-            except TerrainError as error:
-                photo.notes.append(f"{error}. These are heights above ground, not absolute")
+        elevation = find_elevation(photo, args.dem, CACHE)
         points = read_points(args.points, photo) if args.points and photo.crs else args.points
         reference = read_elevation(args.reference) if args.reference else None
         model = HeightModel.load(find_model(args.model, show_download), args.device)
@@ -67,10 +60,7 @@ def main(argv=None) -> dict[str, Path]:
 
     files = save(result, args.out or Path("outputs") / args.photo.stem)
     if not args.no_view:
-        from src.viewer import view_result  # the 3D view is a large file, so only on demand
-
-        files["view"] = view_result(result, files["about"].with_name("view.html"),
-                                    args.photo.name)
+        files["view"] = view(result, files["about"].with_name("view.html"), args.photo.name)
     above = f"metres above {result.datum}" if result.surface is not None else \
         {"relative": "relative, scale unknown", "above ground": "metres above ground"}[result.kind]
     print(f"{args.photo.name}: {photo.rgb.shape[1]} x {photo.rgb.shape[0]} pixels, "

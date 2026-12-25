@@ -19,7 +19,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 
-from src.crops import GAMUS_PIXEL, RandomCrops
+from src.crops import RandomCrops
 from src.gamus_dataset import GamusHeightDataset
 from src.height_model import HeightModel
 from src.metrics import pick_device
@@ -69,7 +69,7 @@ def score(model: HeightModel, tiles: GamusHeightDataset, every: int = 1) -> Tile
     scores = TileScores()
     for i in range(0, len(tiles), every):
         tile = tiles[i]
-        height = model.heights(tile["image"], tile.get("metres_per_pixel", GAMUS_PIXEL))
+        height = model.heights(tile["image"], tile["metres_per_pixel"])
         scores.add(tile["sample_id"], height, tile["height"], tile["mask"], tile["class"])
     return scores
 
@@ -178,7 +178,8 @@ def main(argv=None):
         losses.append(loss.detach())
 
         minutes = (spent + time.time() - began) / 60
-        stop = step < args.steps and (step == args.stop_after or minutes > args.minutes)
+        late = time.time() - began > args.minutes * 60  # counted anew each time it goes on
+        stop = step < args.steps and (step == args.stop_after or late)
         if step % args.validate_every == 0 and step < args.steps:
             entry = {"step": step, "loss": torch.stack(losses).mean().item(),
                      **score(model, val_tiles, every=4).summary()["all"], "minutes": minutes}

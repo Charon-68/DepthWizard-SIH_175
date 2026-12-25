@@ -21,6 +21,7 @@ from rasterio.warp import transform as change_coordinates
 
 MOST_PIXELS = 25_000_000  # larger photos are read smaller: this bounds memory and waiting time
 PILLOW_LIMIT = 150_000_000  # Pillow has to unpack the whole picture first
+PICTURES = ("PNG", "JPEG", "WEBP", "BMP")  # and not EPS, which runs another program
 SMALLEST_SIDE = 32
 SCALE_RANGE = (0.02, 100)  # metres per pixel that make sense for a photo from above
 
@@ -130,7 +131,7 @@ def _read_tiff(path: Path, most_pixels: int) -> Photo:
 
 def _read_picture(path: Path, most_pixels: int) -> tuple[Photo, int]:
     notes = []
-    with Image.open(path) as file:
+    with Image.open(path, formats=PICTURES) as file:
         if file.width * file.height > PILLOW_LIMIT:
             raise PhotoError(f"the picture is too large ({file.width} x {file.height} pixels). "
                              "Cut out a part, or save it as TIFF, which can be read in pieces")

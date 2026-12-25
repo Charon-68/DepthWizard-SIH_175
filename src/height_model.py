@@ -15,6 +15,12 @@ from src.networks import build, predict
 FORMAT = "depthwizard-1"
 
 
+def _starts(length: int, span: int, shared: int) -> list[int]:
+    """Where windows begin so that neighbours share pixels and the last one ends at the end."""
+    last = max(length - span, 0)
+    return sorted({*range(0, last, max(1, span - shared)), last})
+
+
 class HeightModel:
     """
     network   gives metres above ground for photos whose pixels are `pixel` metres wide
@@ -26,26 +32,48 @@ class HeightModel:
         self.network, self.pixel, self.name = network, pixel, name
         self.options, self.notes = options or {}, notes or {}
 
+    @torch.inference_mode()
     def heights(self, image: torch.Tensor, metres_per_pixel: float | tuple[float, float],
-                **how) -> torch.Tensor:
+                window: int = 518, overlap: int = 126, flips: bool = False,
+                tell=lambda share: None) -> torch.Tensor:
         """
-        Heights in metres for a [3, H, W] photo in 0 to 1, as [H, W].
+        Heights in metres as [H, W], for a [3, H, W] photo in 0 to 1, or in 0 to 255 as uint8.
 
-        `metres_per_pixel` is one number, or two when pixels are not square: down and across.
+        metres_per_pixel   one number, or two when pixels are not square: down and across
+        tell               is called with the share that is done, for photos that take a while
 
-        The photo is resized so that its pixels mean the length the network was trained on.
-        Without that, a house seen from twice as far away would come out as a shed.
+        The network sees the photo with pixels of the length it was trained on. Without that, a
+        house seen from twice as far away would come out as a shed. It works through overlapping
+        windows of `window` such pixels, so memory does not grow with the enlarged photo. The
+        windows fade into each other, because a network is least sure at its own edges.
         """
-        rows, columns = image.shape[-2:]
-        down, across = metres_per_pixel if isinstance(metres_per_pixel, tuple) \
-            else (metres_per_pixel,) * 2
-        size = (max(1, round(rows * down / self.pixel)),
-                max(1, round(columns * across / self.pixel)))
-        height = predict(self.network, resample(image, size), **how)
-        if size == (rows, columns):
-            return height
-        return F.interpolate(height[None, None], size=(rows, columns), mode="bilinear",
-                             antialias=True)[0, 0]
+        sides = metres_per_pixel if isinstance(metres_per_pixel, tuple) else (metres_per_pixel,) * 2
+        ratios = [side / self.pixel for side in sides]  # network pixels per photo pixel
+        window -= window % self.network.multiple
+        shape = image.shape[-2:]
+        spans = [max(1, round(window / ratio)) for ratio in ratios]
+        shared = [max(1, round(overlap / ratio)) for ratio in ratios]
+        places = [(top, left) for top in _starts(shape[0], spans[0], shared[0])
+                  for left in _starts(shape[1], spans[1], shared[1])]
+        total, weight = torch.zeros(shape), torch.zeros(shape)
+        for done, (top, left) in enumerate(places, 1):
+            here = (slice(top, top + spans[0]), slice(left, left + spans[1]))
+            piece = image[:, here[0], here[1]]
+            if piece.dtype == torch.uint8:
+                piece = piece.float() / 255
+            sizes = piece.shape[-2:]
+            seen = [min(window, max(1, round(n * r))) for n, r in zip(sizes, ratios, strict=True)]
+            guess = predict(self.network, resample(piece, tuple(seen)), flips)
+            if tuple(seen) != tuple(sizes):
+                guess = F.interpolate(guess[None, None], size=sizes, mode="bilinear",
+                                      antialias=True)[0, 0]
+            down, across = (torch.minimum(torch.arange(1, n + 1), torch.arange(n, 0, -1))
+                            .clamp(max=edge).float() for n, edge in zip(sizes, shared, strict=True))
+            fade = down[:, None] * across
+            total[here] += guess * fade
+            weight[here] += fade
+            tell(done / len(places))
+        return total / weight
 
     def save(self, path: Path) -> None:
         """Half precision: half the download, and the heights change by about a centimetre."""

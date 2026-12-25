@@ -17,9 +17,11 @@ from src.terrain import (
     TerrainError,
     absolute_heights,
     adjust_to_points,
+    fetch_copernicus,
     is_coarse,
     on_coarse_grid,
     on_photo_grid,
+    read_elevation,
     write_geotiff,
 )
 
@@ -44,6 +46,19 @@ class Result:
     @property
     def heights(self) -> np.ndarray:
         return self.above_ground if self.surface is None else self.surface
+
+
+def find_elevation(photo: Photo, choice: str | Path, cache: Path) -> Elevation | None:
+    """`choice` is a file, "none", or "copernicus" to fetch the free global model."""
+    if choice == "none" or (choice == "copernicus" and photo.crs is None):
+        return None
+    if choice != "copernicus":
+        return read_elevation(choice)
+    try:
+        return fetch_copernicus(photo, cache)
+    except TerrainError as error:  # without internet the photo alone still gives heights
+        photo.notes.append(f"{error}. These are heights above ground, not absolute")
+        return None
 
 
 def _compare(heights, reference) -> dict:
@@ -72,7 +87,7 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
         if elevation is None:
             raise TerrainError(f"a photo with pixels above {COARSEST} m needs an elevation model")
     else:
-        image = torch.from_numpy(photo.rgb).permute(2, 0, 1).float() / 255
+        image = torch.from_numpy(photo.rgb).permute(2, 0, 1)
         above = model.heights(image, pixel, **how).numpy()
     above = np.where(photo.valid, above, np.nan).astype(np.float32)
 
@@ -133,3 +148,15 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
         "notes": result.notes, "credits": result.credits,
     }, indent=1))
     return files
+
+
+def view(result: Result, path: Path, title: str) -> Path:
+    """Write the 3D view as one page that opens without internet."""
+    from src.viewer import write_viewer
+
+    layers = {"Estimate": result.heights, "Reference": result.reference,
+              "Elevation model": result.coarse}
+    return write_viewer(
+        path, result.photo.rgb, {name: h for name, h in layers.items() if h is not None},
+        result.photo.pixel, title, absolute=result.kind == "absolute", datum=result.datum,
+        scores=result.scores, notes=result.notes, credits=result.credits)

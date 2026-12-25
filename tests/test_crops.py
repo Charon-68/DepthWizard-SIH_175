@@ -33,10 +33,10 @@ def test_photo_and_height_stay_aligned_through_zoom_turns_and_flips(tiles):
 
 
 def test_a_crop_covers_the_right_piece_of_ground(tiles):
-    """32 pixels of 0.5 m are 16 m, which is 48 pixels of a 0.33 m tile."""
+    """32 pixels of 0.5 m are 16 m, which is 64 pixels of a 0.25 m tile."""
     spans = [float(s["height"].max() // 240 - s["height"].min() // 240)
              for s in crops(tiles, zoom=1.0)]
-    assert 45 <= np.median(spans) <= 49
+    assert 61 <= np.median(spans) <= 64
 
 
 def test_every_crop_depends_only_on_seed_and_number(tiles):
@@ -81,3 +81,10 @@ def test_recolouring_and_blur_change_the_photo_but_not_the_heights(tiles):
         assert torch.equal(plain[i]["height"], changed[i]["height"])
         assert not torch.equal(plain[i]["image"], changed[i]["image"])
         assert 0 <= changed[i]["image"].min() and changed[i]["image"].max() <= 1
+
+
+def test_ground_measured_just_below_zero_counts_as_zero(make_tile):
+    """The same rule as in scoring. New York's ground is often a few centimetres below zero."""
+    root = make_tile("NYC_00300", size=240, height=np.full((240, 240), -0.4, np.float32))
+    sample = crops(root)[0]
+    assert sample["mask"].all() and (sample["height"] == 0).all()

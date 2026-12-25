@@ -15,15 +15,9 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import Dataset
 
-from src.gamus_dataset import MISSING_BELOW, GamusHeightDataset
+from src.gamus_dataset import MISSING_BELOW, GamusHeightDataset, pixel_size
 
-GAMUS_PIXEL = 0.33  # metres, as published for all three cities
 TRIES = 4  # places compared when a tall crop is wanted
-
-
-def pixel_size(layer: h5py.Dataset) -> float:
-    """Tiles that this project made from other sources carry their own pixel size."""
-    return float(layer.attrs.get("metres_per_pixel", GAMUS_PIXEL))
 
 
 def resample(image: torch.Tensor, size: tuple[int, int]) -> torch.Tensor:
@@ -115,7 +109,7 @@ class RandomCrops(Dataset):
         if self.recolour:
             image = recolour(image, rng)
 
-        layers = torch.cat([image, torch.where(mask, height, 0), mask.float()])
+        layers = torch.cat([image, torch.where(mask, height, 0).clamp(min=0), mask.float()])
         layers = torch.rot90(layers, turns, (1, 2))
         if flip:
             layers = layers.flip(2)

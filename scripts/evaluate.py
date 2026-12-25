@@ -2,6 +2,7 @@
 Score height models on tiles they have never seen, next to two simple guesses.
 
     python -m scripts.evaluate --split val runs/v1.safetensors runs/v2/model.safetensors
+    python -m scripts.evaluate --split val runs/v2/model.safetensors --also-at 0.6 1.2 2.5
     python -m scripts.evaluate --show scores/test.json      # print saved scores again
 
 Every tile is scored at its full resolution. The ranges hold 95% of 2,000 random redraws of the
@@ -14,7 +15,7 @@ from pathlib import Path
 
 import torch
 
-from src.crops import GAMUS_PIXEL
+from src.crops import resample
 from src.gamus_dataset import GamusHeightDataset
 from src.height_model import HeightModel
 from src.metrics import pick_device
@@ -36,24 +37,34 @@ def training_averages(data: Path) -> tuple[float, torch.Tensor]:
     return average.item(), torch.where(count > 0, total / count.clamp(min=1), average).float()
 
 
-def score(data: Path, split: str, models: dict[str, HeightModel]) -> dict[str, TileScores]:
+def score(data: Path, split: str, models: dict[str, HeightModel], coarser=()):
+    """Scores by name, and for each coarser pixel size again, with a photo reduced to it."""
     tiles = GamusHeightDataset(data, crop_size=None, split=split)
     average, by_class = training_averages(data)
     scores = {name: TileScores() for name in (CONSTANT, BY_CLASS, *models)}
+    reduced = {pixel: {name: TileScores() for name in models} for pixel in coarser}
     for i in range(len(tiles)):
         tile = tiles[i]
         guesses = {CONSTANT: torch.full_like(tile["height"], average),
                    BY_CLASS: by_class[tile["class"]]}
         for name, model in models.items():
-            guesses[name] = model.heights(tile["image"], GAMUS_PIXEL)
+            guesses[name] = model.heights(tile["image"], tile["metres_per_pixel"])
         for name, guess in guesses.items():
             scores[name].add(tile["sample_id"], guess, tile["height"], tile["mask"], tile["class"])
+        shape = tile["image"].shape[-2:]
+        for pixel, by_model in reduced.items():
+            size = [round(side * tile["metres_per_pixel"] / pixel) for side in shape]
+            photo = resample(tile["image"], tuple(size))
+            for name, model in models.items():
+                guess = resample(model.heights(photo, pixel)[None], shape)
+                by_model[name].add(tile["sample_id"], guess, tile["height"], tile["mask"],
+                                   tile["class"])
         print(f"\r{i + 1}/{len(tiles)} tiles", end="", flush=True)
     print("\r", end="")
-    return scores
+    return scores, reduced
 
 
-def show(split: str, scores: dict[str, TileScores]) -> None:
+def show(split: str, scores: dict[str, TileScores], reduced: dict) -> None:
     first = next(iter(scores.values()))
     places = (None, *first.places())
     print(f"{split}: {len(first.tiles)} tiles. Errors in metres, lower is better.")
@@ -78,6 +89,9 @@ def show(split: str, scores: dict[str, TileScores]) -> None:
             change = compare(scores[old], scores[new], "RMSE", place=place)
             print(f"  {place or 'all tiles':12}{change['difference']:+.2f}"
                   f"  ({change['low']:+.2f} to {change['high']:+.2f})")
+    for pixel, by_model in reduced.items():
+        print(f"\nPhotos reduced to {pixel} m per pixel, RMSE: " + ", ".join(
+            f"{name} {result.summary()['all']['RMSE']:.2f}" for name, result in by_model.items()))
 
 
 def main(argv=None) -> None:
@@ -87,11 +101,15 @@ def main(argv=None) -> None:
     parser.add_argument("--split", choices=("train", "val", "test"), default="val")
     parser.add_argument("--out", type=Path, help="where to keep the scores (scores/<split>.json)")
     parser.add_argument("--show", type=Path, metavar="FILE", help="print saved scores and stop")
+    parser.add_argument("--also-at", type=float, nargs="*", default=[], metavar="METRES",
+                        help="score again with photos reduced to these pixel sizes")
     parser.add_argument("--device", type=torch.device, default=pick_device())
     args = parser.parse_args(argv)
     if args.show:
         saved = json.loads(args.show.read_text())
-        show(saved["split"], {n: TileScores.from_json(s) for n, s in saved["scores"].items()})
+        scores, *reduced = ({name: TileScores.from_json(s) for name, s in part.items()}
+                            for part in (saved["scores"], *saved["coarser"].values()))
+        show(saved["split"], scores, dict(zip(saved["coarser"], reduced, strict=True)))
         return
     if not args.models:
         parser.error("name at least one model file")
@@ -107,11 +125,13 @@ def main(argv=None) -> None:
         raise SystemExit(f"The model files need different names, not {names}")
     models = {name: HeightModel.load(path, args.device)
               for name, path in zip(names, args.models, strict=True)}
-    scores = score(args.data, args.split, models)
+    scores, reduced = score(args.data, args.split, models, args.also_at)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"split": args.split, "models": [str(p) for p in args.models],
-                               "scores": {name: s.to_json() for name, s in scores.items()}}))
-    show(args.split, scores)
+                               "scores": {name: s.to_json() for name, s in scores.items()},
+                               "coarser": {pixel: {name: s.to_json() for name, s in part.items()}
+                                           for pixel, part in reduced.items()}}))
+    show(args.split, scores, reduced)
     print(f"\nSaved to {out}")
 
 

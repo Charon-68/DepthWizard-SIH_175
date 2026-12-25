@@ -27,7 +27,7 @@ def model_file(path, bias):
     network = build("unet", width=8)
     torch.nn.init.zeros_(network.head.weight)
     torch.nn.init.constant_(network.head.bias, bias)
-    HeightModel(network, 0.33, "unet", {"width": 8}).save(path)
+    HeightModel(network, 0.25, "unet", {"width": 8}).save(path)
     return str(path)
 
 
@@ -66,6 +66,17 @@ def test_saved_scores_can_be_shown_again_without_the_tiles(tiles, tmp_path, caps
     first = capsys.readouterr().out
     evaluate.main(["--show", str(saved)])
     assert capsys.readouterr().out in first
+
+
+def test_models_can_be_scored_on_coarser_copies_of_the_photos(tiles, tmp_path, capsys):
+    """The final photos of the hackathon have 0.6 m pixels, and others up to 10 m."""
+    low = model_file(tmp_path / "low.safetensors", -9)
+    saved = run(tiles, tmp_path, low, more=("--also-at", "0.6", "2"))
+    assert list(saved["coarser"]) == ["0.6", "2.0"]
+    same = [evaluate.TileScores.from_json(s["low"]).summary()["all"]["RMSE"]
+            for s in (saved["scores"], *saved["coarser"].values())]
+    assert same == pytest.approx([same[0]] * 3, abs=0.01)  # this model says the same everywhere
+    assert "2.0 m per pixel" in capsys.readouterr().out
 
 
 def test_missing_tiles_are_explained(tmp_path):

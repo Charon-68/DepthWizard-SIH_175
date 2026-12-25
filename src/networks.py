@@ -1,5 +1,5 @@
 """
-The networks that can predict height above ground, and prediction for photos of any size.
+The networks that can predict height above ground.
 
     unet             the small network this project started with, trained from scratch
     resnet34         a U-Net on a ResNet-34 that already knows ordinary photos (timm, Apache-2.0)
@@ -122,37 +122,14 @@ def parameter_groups(network: nn.Module, lr: float, pretrained_lr: float) -> lis
     return [group for group in groups if group["params"]]
 
 
-def _starts(length: int, window: int, step: int) -> list[int]:
-    return sorted({*range(0, max(length - window, 0), step), max(length - window, 0)})
-
-
 @torch.inference_mode()
-def predict(network: nn.Module, image: torch.Tensor, window: int = 518, overlap: int = 126,
-            flips: bool = False) -> torch.Tensor:
-    """
-    Heights for one [3, H, W] photo of any size, as [H, W] on the CPU.
-
-    Large photos go through in overlapping windows, so memory does not grow with the photo.
-    Windows fade into each other, because a network is least sure at its own edges.
-    """
+def predict(network: nn.Module, image: torch.Tensor, flips: bool = False) -> torch.Tensor:
+    """Heights for one [3, H, W] photo that fits in memory, as [H, W] on the CPU."""
     network.eval()
-    device, multiple = next(network.parameters()).device, network.multiple
-    window -= window % multiple
     height, width = image.shape[-2:]
-    total, weight = torch.zeros(height, width), torch.zeros(height, width)
-    for top in _starts(height, window, window - overlap):
-        for left in _starts(width, window, window - overlap):
-            piece = image[:, top:top + window, left:left + window]
-            h, w = piece.shape[-2:]
-            pad = (0, -w % multiple, 0, -h % multiple)
-            piece = F.pad(piece[None], pad, mode="replicate").to(device)
-            guess = network(piece)
-            if flips:
-                guess = (guess + network(piece.flip(-1)).flip(-1)) / 2
-            guess = guess[0, 0, :h, :w].float().cpu()
-            fade = [torch.minimum(torch.arange(1, n + 1), torch.arange(n, 0, -1)).clamp(max=overlap)
-                    for n in (h, w)]
-            fade = (fade[0][:, None] * fade[1][None]).float()
-            total[top:top + h, left:left + w] += guess * fade
-            weight[top:top + h, left:left + w] += fade
-    return total / weight
+    pad = (0, -width % network.multiple, 0, -height % network.multiple)
+    image = F.pad(image[None], pad, mode="replicate").to(next(network.parameters()).device)
+    guess = network(image)
+    if flips:
+        guess = (guess + network(image.flip(-1)).flip(-1)) / 2
+    return guess[0, 0, :height, :width].float().cpu()

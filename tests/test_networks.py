@@ -50,18 +50,15 @@ class Ramp(torch.nn.Module):
         return image[:, :1] * 10
 
 
-@pytest.mark.parametrize("shape", [(30, 500), (300, 300), (97, 211), (1, 1), (14, 700)])
-def test_windows_join_without_seams_for_any_shape(shape):
-    image, model = torch.rand(3, *shape), Ramp()
-    height = predict(model, image, window=140, overlap=42)
-    assert height.shape == shape
-    assert torch.allclose(height, image[0] * 10, atol=1e-4)
-    assert all(h % 14 == 0 and w % 14 == 0 and max(h, w) <= 140 for h, w in model.seen)
+def test_odd_shapes_are_padded_and_cut_back():
+    image, model = torch.rand(3, 61, 90), Ramp()
+    assert torch.allclose(predict(model, image), image[0] * 10, atol=1e-4)
+    assert model.seen == [(70, 98)]
 
 
 def test_flip_averaging_keeps_the_picture_the_right_way_round():
     image = torch.rand(3, 60, 90)
-    assert torch.allclose(predict(Ramp(), image, window=140, flips=True), image[0] * 10, atol=1e-4)
+    assert torch.allclose(predict(Ramp(), image, flips=True), image[0] * 10, atol=1e-4)
 
 
 def test_unknown_network_names_the_choices():

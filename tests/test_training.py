@@ -1,10 +1,12 @@
 import json
 
+import h5py
 import numpy as np
 import pytest
 import torch
 
 from scripts import train
+from src.gamus_dataset import GamusHeightDataset
 from src.height_model import HeightModel
 from src.networks import build
 
@@ -73,6 +75,70 @@ def test_model_file_keeps_weights_and_description(tmp_path):
     photo = torch.rand(3, 70, 90)
     change = (model.heights(photo, 0.5) - again.heights(photo, 0.5)).abs()
     assert change.mean() < 0.01 and change.max() < 0.1  # metres, from storing half precision
+
+
+class Red(torch.nn.Module):
+    """A stand-in network that gives the red channel times ten, and notes what it was shown."""
+
+    multiple = 14
+
+    def __init__(self):
+        super().__init__()
+        self.anything = torch.nn.Parameter(torch.zeros(1))
+        self.seen = []
+
+    def forward(self, image):
+        self.seen.append(tuple(image.shape[-2:]))
+        return image[:, :1] * 10
+
+
+@pytest.mark.parametrize("shape", [(30, 500), (300, 300), (97, 211), (1, 1), (14, 700)])
+def test_windows_join_without_seams_for_any_shape(shape):
+    image, model = torch.rand(3, *shape), HeightModel(Red(), 0.5, "red")
+    height = model.heights(image, 0.5, window=140, overlap=42)
+    assert height.shape == shape
+    assert torch.allclose(height, image[0] * 10, atol=1e-4)
+    assert all(h % 14 == 0 and w % 14 == 0 and max(h, w) <= 140 for h, w in model.network.seen)
+
+
+def test_a_coarse_photo_is_enlarged_window_by_window():
+    """Enlarging a whole photo first took 7 GB for a common satellite scene."""
+    ramp = torch.linspace(0, 1, 300)[None, None].expand(3, 200, 300)
+    model = HeightModel(Red(), 0.5, "red")
+    steps = []
+    height = model.heights(ramp, 2.5, window=140, overlap=42, tell=steps.append)
+    assert torch.allclose(height, ramp[0] * 10, atol=0.05)
+    assert max(max(shape) for shape in model.network.seen) <= 140 and len(model.network.seen) > 90
+    assert steps == sorted(steps) and steps[-1] == 1
+
+
+def test_pixels_that_are_not_square_are_made_square_for_the_network():
+    model = HeightModel(Red(), 0.5, "red")
+    model.heights(torch.rand(3, 100, 100), (0.5, 1.0))
+    assert model.network.seen == [(112, 210)]  # 100 and 200, padded to multiples of 14
+
+
+def test_every_tile_is_scored_at_its_own_pixel_size(make_tile):
+    root = make_tile("CH_1", split="val")
+    for kind, suffix in (("images", "RGB"), ("heights", "AGL"), ("classes", "CLS")):
+        with h5py.File(root / kind / "val" / f"CH_1_{suffix}.h5", "a") as file:
+            file["image"].attrs["metres_per_pixel"] = 1.0
+    model = HeightModel(Red(), 0.5, "red")
+    train.score(model, GamusHeightDataset(root, crop_size=None, split="val"))
+    assert model.network.seen == [(140, 140)]  # 64 m are 128 pixels of 0.5 m, padded
+
+
+def test_a_run_that_hit_the_time_limit_gets_the_same_time_again(tiles, tmp_path, monkeypatch):
+    """It used to stop again after a single step, for ever."""
+    now = iter(range(0, 10**6, 60))  # every look at the clock is a minute later
+    monkeypatch.setattr(train.time, "time", lambda: next(now))
+    steps = []
+    for _ in range(2):
+        with pytest.raises(SystemExit, match="Stopped at step"):
+            run(tiles, tmp_path / "run", "--steps", "50", "--minutes", "5")
+        saved = torch.load(tmp_path / "run/unfinished.pt", weights_only=True)
+        steps.append(saved["step"])
+    assert steps[1] >= 2 * steps[0] > 2
 
 
 @pytest.mark.parametrize("pixel", [0.1, 0.33, 0.5, 1.7])

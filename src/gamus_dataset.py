@@ -15,6 +15,16 @@ PHOTO_SUFFIXES = ("_RGB.h5", "_IMG.h5")
 # Washington DC marks missing heights with -5. New York's real heights go down to about -3.
 MISSING_BELOW = -4.0
 
+# Metres on the ground. The GAMUS paper says 0.33 for all cities, but that cannot be: the tiles
+# of Washington DC would cover 247 square km, and the whole city has 177. Tennis courts, which
+# are 23.77 m long everywhere, measure about 94 pixels, so a pixel is 0.25 m.
+GAMUS_PIXEL = 0.25
+
+
+def pixel_size(layer: h5py.Dataset) -> float:
+    """Tiles that this project made from other sources carry their own pixel size."""
+    return float(layer.attrs.get("metres_per_pixel", GAMUS_PIXEL))
+
 
 def tile_id(photo_name: str) -> str:
     """'NYC_22835_IMG.h5' -> 'NYC_22835'"""
@@ -137,7 +147,15 @@ class GamusHeightDataset(Dataset):
                 f"'image' dataset not found in {file.filename}"
             )
 
-        return file["image"]
+        layer = file["image"]
+
+        if layer.external or layer.is_virtual:
+            raise ValueError(
+                f"{file.filename} takes its data from another file, "
+                f"which a GAMUS tile never does"
+            )
+
+        return layer
 
     def _crop_window(self, sample_id: str, h: int, w: int) -> tuple[slice, slice]:
         """Choose one window, used for all three layers."""
@@ -241,6 +259,7 @@ class GamusHeightDataset(Dataset):
                     )
 
             window = self._crop_window(sample_id, *agl_layer.shape)
+            pixel = pixel_size(rgb_layer)
             image = rgb_layer[window]
             height = agl_layer[window]
             cls = cls_layer[window]
@@ -346,4 +365,5 @@ class GamusHeightDataset(Dataset):
             "mask": mask_tensor,
             "class": class_tensor,
             "sample_id": sample_id,
+            "metres_per_pixel": pixel,
         }

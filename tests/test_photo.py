@@ -162,3 +162,11 @@ def test_a_file_cannot_make_the_reader_fetch_something_else(tmp_path):
         <SourceBand>1</SourceBand></SimpleSource></VRTRasterBand></VRTDataset>""")
     with pytest.raises(PhotoError, match="not a picture"):
         read_photo(trick)
+
+
+def test_a_program_disguised_as_a_photo_is_not_run(tmp_path):
+    """Pillow hands EPS files to Ghostscript, whatever their name is."""
+    path = tmp_path / "photo.jpg"
+    path.write_bytes(b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 100 100\nshowpage\n")
+    with pytest.raises(PhotoError, match="not a picture"):
+        read_photo(path)

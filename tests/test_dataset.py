@@ -1,3 +1,4 @@
+import h5py
 import numpy as np
 import pytest
 import torch
@@ -103,3 +104,16 @@ def test_problems_are_reported_with_the_tile_name(make_tile):
     (root / "heights/train/DC_00_00_AGL.h5").unlink()
     with pytest.raises(FileNotFoundError, match="AGL file missing"):
         GamusHeightDataset(root)
+
+
+def test_a_tile_that_points_to_another_file_is_refused(make_tile, tmp_path):
+    """HDF5 can store "my data is in that other file", which would leak a file into a picture."""
+    root = make_tile("DC_09_09")
+    (tmp_path / "private.txt").write_bytes(b"secret" * 4000)
+    path = root / "images/train/DC_09_09_RGB.h5"
+    path.unlink()
+    with h5py.File(path, "w") as file:
+        file.create_dataset("image", (64, 64, 3), "u1",
+                            external=[(str(tmp_path / "private.txt"), 0, 64 * 64 * 3)])
+    with pytest.raises(ValueError, match="another file"):
+        GamusHeightDataset(root, crop_size=None)[0]
