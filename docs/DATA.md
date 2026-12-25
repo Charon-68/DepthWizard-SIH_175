@@ -62,6 +62,22 @@ and the 30 m elevation model that anybody can download.
 The elevation model has a slightly different zero level than the national laser heights. The difference
 is at most about a metre. It is computed for each scene and written into its `scene.json`.
 
+### SRTM, the second elevation model
+
+The 30 m model above is Copernicus GLO-30. It is an input of this project, so agreeing with it proves
+little. Each scene therefore also has `srtm.tif`: NASADEM, the radar heights of the Space Shuttle from
+February 2000, reprocessed by NASA. It is not used as an input.
+
+- It has the same 30 m cells as Copernicus, cut out without resampling, in whole metres above EGM96.
+- Gaps in the radar data were filled by NASA with ASTER, ALOS PRISM and interpolation, not with
+  Copernicus or TanDEM-X ([user guide](https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-public/documents/NASADEM_User_Guide_V13.pdf)).
+  Which cells were filled is only published behind a login, so it is not known here.
+- It shows the year 2000. Newer buildings and cut or grown forest are real differences, not errors.
+- Its radar looks partly through the trees. In the Swiss forest scenes it is on average 1.4 m lower
+  than Copernicus (from 6.6 m lower to 1.6 m higher), so it does not measure tree tops.
+- Copernicus filled some of its own gaps with SRTM: 1.3% of the cells in the Swiss scenes, 17% in the
+  worst one (Les Haudères). There the two models are not independent.
+
 ## Licences
 
 | What | Licence | Credit |
@@ -70,6 +86,7 @@ is at most about a metre. It is computed for each scene and written into its `sc
 | Swiss data | [free use, source must be named](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | Source: Federal Office of Topography swisstopo |
 | French data | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) | IGN |
 | Copernicus DEM GLO-30 | free use, credit required | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
+| NASADEM (SRTM) | [no restrictions](https://earthdata.nasa.gov/earth-observation-data/data-use-policy) | NASA JPL (2020), [NASADEM Merged DEM Global 1 arc second V001](https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001), NASA LP DAAC |
 | Depth Anything V2 **Small** | Apache 2.0, code and weights | Yang et al., [paper](https://arxiv.org/abs/2406.09414) |
 | ResNet-34 weights (`resnet34.a1_in1k`) | Apache 2.0 | [timm](https://github.com/huggingface/pytorch-image-models) |
 | Three.js | MIT | its authors |

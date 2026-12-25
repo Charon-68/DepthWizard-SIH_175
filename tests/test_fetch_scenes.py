@@ -1,6 +1,7 @@
 """The scene downloader, offline, with tiny synthetic rasters."""
 
 import json
+import time
 
 import numpy as np
 import pytest
@@ -162,6 +163,68 @@ def test_dem_tile_names():
     assert f.dem_tile_url(-1, -3).endswith("Copernicus_DSM_COG_10_S03_00_W001_00_DEM.tif")
 
 
+def test_srtm_tile_names():
+    assert f.srtm_tile_url(8, 47).endswith("/NASADEM_HGT_n47e008.tif")
+    assert f.srtm_tile_url(-1, -3).endswith("/NASADEM_HGT_s03w001.tif")
+
+
+def test_srtm_token_is_asked_for_once_and_again_before_it_ends(monkeypatch):
+    now, asked = [1_000_000.0], []
+
+    def answer(url, **query):
+        asked.append(url)
+        end = f.time.gmtime(now[0] + 45 * 60)
+        return {
+            "token": f"sig={len(asked)}",
+            "msft:expiry": time.strftime("%Y-%m-%dT%H:%M:%SZ", end),
+        }
+
+    monkeypatch.setattr(f, "http_json", answer)
+    monkeypatch.setattr(f.time, "time", lambda: now[0])
+    monkeypatch.setattr(f, "TOKEN", {})
+    assert f.srtm_path("https://a/b.tif") == "/vsicurl/https://a/b.tif?sig=1"
+    now[0] += 30 * 60
+    assert f.srtm_path("https://a/c.tif").endswith("?sig=1") and len(asked) == 1
+    now[0] += 12 * 60  # three minutes left: too short for a slow line
+    assert f.srtm_path("https://a/c.tif").endswith("?sig=2")
+
+
+def srtm_tiles(tmp_path, monkeypatch, hole=False):
+    """Two tiles like those of NASADEM: they share the row of 47 degrees. 100 cells a degree."""
+    both = np.random.default_rng(0).integers(200, 4000, (201, 101)).astype("int16")
+    if hole:
+        both[100, 45] = -32768
+    files = {}
+    for name, top, north in (("n47e007", 0, 48), ("n46e007", 100, 47)):
+        corner = from_origin(7 - 0.005, north + 0.005, 0.01, 0.01)
+        tile = both[None, top : top + 101]
+        files[name] = save(tmp_path / f"{name}.tif", tile, corner, "EPSG:4326", nodata=-32768)
+    monkeypatch.setattr(f, "srtm_path", lambda url: files[url[-11:-4]])
+    return both
+
+
+BORDER = (7.401, 46.951, 7.499, 47.049)
+
+
+def test_srtm_cells_stay_untouched_across_a_tile_border(tmp_path, monkeypatch):
+    both = srtm_tiles(tmp_path, monkeypatch)
+    cells, (t, h, w), urls = f.fetch_srtm(BORDER, "EPSG:4326")
+    assert len(urls) == 2 and cells.shape == (1, h, w) and cells.dtype == np.float32
+    col, row = round((t.c - 6.995) * 100), round((48.005 - t.f) * 100)
+    assert (t.c, t.f) == pytest.approx((6.995 + col / 100, 48.005 - row / 100), abs=1e-9)
+    assert row < 100 < row + h
+    np.testing.assert_array_equal(cells[0], both[row : row + h, col : col + w])
+    west, south, east, north = f.grid_bounds((t, h, w))
+    assert west <= BORDER[0] - 0.03 and east >= BORDER[2] + 0.03
+    assert south <= BORDER[1] - 0.03 and north >= BORDER[3] + 0.03
+
+
+def test_a_hole_in_srtm_is_an_error_not_a_height(tmp_path, monkeypatch):
+    srtm_tiles(tmp_path, monkeypatch, hole=True)
+    with pytest.raises(ValueError, match="do not cover"):
+        f.fetch_srtm(BORDER, "EPSG:4326")
+
+
 def toy_world(tmp_path, monkeypatch, dem_offset):
     """Sources served from disk: a tilted plain with one 20 m block, DEM = plain + offset."""
     size = 1000
@@ -186,6 +249,13 @@ def toy_world(tmp_path, monkeypatch, dem_offset):
     dem = np.zeros((1, 3600, 3600), "float32")
     dem[0, 100:300, 1500:1700] = 400 + 0.05 * (np.reshape(x, (200, 200)) - 2600000) + dem_offset
     files["dem"] = save(tmp_path / "dem.tif", dem, tile, "EPSG:4326")
+    files["srtm"] = save(
+        tmp_path / "srtm.tif",
+        np.pad(dem, ((0, 0), (0, 1), (0, 1))).round().astype("int16"),
+        tile,
+        "EPSG:4326",
+        nodata=-32768,
+    )
     read, opened = f.read_part, rasterio.open
     monkeypatch.setattr(
         f,
@@ -194,7 +264,11 @@ def toy_world(tmp_path, monkeypatch, dem_offset):
             next(
                 files[k]
                 for k, mark in dict(
-                    photo="swissimage", dsm="surface3d", dtm="alti3d", dem="Copernicus"
+                    photo="swissimage",
+                    dsm="surface3d",
+                    dtm="alti3d",
+                    dem="Copernicus",
+                    srtm="NASADEM",
                 ).items()
                 if mark in path
             ),
@@ -204,8 +278,17 @@ def toy_world(tmp_path, monkeypatch, dem_offset):
     monkeypatch.setattr(
         f.rasterio,
         "open",
-        lambda path, *a, **k: opened(files["dem"] if "Copernicus" in str(path) else path, *a, **k),
+        lambda path, *a, **k: opened(
+            files["dem"]
+            if "Copernicus" in str(path)
+            else files["srtm"]
+            if "NASADEM" in str(path)
+            else path,
+            *a,
+            **k,
+        ),
     )
+    monkeypatch.setattr(f, "srtm_path", lambda url: "/vsicurl/" + url)
     monkeypatch.setattr(f, "geoid_height", lambda name, *_: 47.7 if "egm08" in name else 47.2)
     monkeypatch.setattr(
         f, "http_json", lambda *_, **__: {"results": [{"featureId": "20240607_1_2"}]}
@@ -224,6 +307,7 @@ def test_whole_scene_is_written_measured_and_resumable(tmp_path, monkeypatch):
         rasterio.open(out / "toy" / "dsm.tif") as dsm,
         rasterio.open(out / "toy" / "dtm.tif") as dtm,
         rasterio.open(out / "toy" / "dem.tif") as dem,
+        rasterio.open(out / "toy" / "srtm.tif") as srtm,
     ):
         assert photo.transform == dsm.transform == dtm.transform and photo.crs == dsm.crs == dtm.crs
         assert photo.dtypes == ("uint8",) * 3 and dsm.dtypes == dtm.dtypes == dem.dtypes == (
@@ -235,6 +319,9 @@ def test_whole_scene_is_written_measured_and_resumable(tmp_path, monkeypatch):
         cell = dem.res[0]
         assert dem.bounds.left <= inner[0] - 3 * cell and dem.bounds.right >= inner[2] + 3 * cell
         assert dem.bounds.bottom <= inner[1] - 3 * cell and dem.bounds.top >= inner[3] + 3 * cell
+        # south of 50 degrees both global models use the same grid
+        assert srtm.transform == dem.transform and srtm.shape == dem.shape and srtm.crs == dem.crs
+        np.testing.assert_array_equal(srtm.read(1), dem.read(1).round())
     check = record["quality"]["dem_check"]
     assert check["dem_minus_dsm_median_open_ground_m"] == pytest.approx(-0.5, abs=0.1)
     assert record["height_system"]["egm2008_minus_national_predicted_m"] == pytest.approx(-0.5)
@@ -245,6 +332,52 @@ def test_whole_scene_is_written_measured_and_resumable(tmp_path, monkeypatch):
     assert f.fetch_scene(scene, out) == "already there"
     assert (out / "toy" / "dsm.tif").stat().st_mtime_ns == before
     assert "MB" in f.fetch_scene(scene | {"split": "val"}, out)  # a changed entry is fetched again
+
+
+def test_srtm_is_added_to_a_finished_scene_and_nothing_else_changes(tmp_path, monkeypatch):
+    scene, out = toy_world(tmp_path, monkeypatch, 0), tmp_path / "out"
+    f.fetch_scene(scene, out)
+    folder = out / "toy"
+    new = json.loads((folder / "scene.json").read_text())
+    assert "EGM96" in new["srtm"]["heights"] and "NASADEM" in new["srtm"]["urls"][0]
+    assert all(new["srtm"][key] for key in ("product", "voids", "attribution", "licence"))
+    # a scene from before SRTM was added
+    (folder / "srtm.tif").unlink()
+    old = {key: value for key, value in new.items() if key != "srtm"}
+    (folder / "scene.json").write_text(json.dumps(old))
+    before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in folder.glob("*.tif")}
+
+    def forbidden(*_):
+        raise AssertionError("the rest must not be fetched again")
+
+    for name in ("fetch_swiss", "fetch_dem"):
+        monkeypatch.setattr(f, name, forbidden)
+    assert "srtm" in f.fetch_scene(scene, out)
+    assert json.loads((folder / "scene.json").read_text()) == new
+    assert list(json.loads((folder / "scene.json").read_text()))[:-1] == list(old)
+    for name, (data, changed) in before.items():
+        assert (folder / name).read_bytes() == data
+        assert (folder / name).stat().st_mtime_ns == changed
+    assert {p.name for p in folder.iterdir()} == {*before, "scene.json", "srtm.tif"}
+    monkeypatch.setattr(f, "fetch_srtm", forbidden)
+    assert f.fetch_scene(scene, out) == "already there"
+
+
+def test_a_failed_srtm_keeps_the_rest_and_is_tried_again(tmp_path, monkeypatch):
+    scene, out = toy_world(tmp_path, monkeypatch, 0), tmp_path / "out"
+    folder = out / "toy"
+    before = {}
+    for broken in ("fetch_srtm", "write_tif", "write_record"):
+        with monkeypatch.context() as patch:
+            patch.setattr(f, broken, lambda *_: (_ for _ in ()).throw(OSError("line down")))
+            with pytest.raises(OSError, match="line down"):
+                f.fetch_scene(scene, out)
+        before = before or {p.name: p.read_bytes() for p in folder.iterdir()}
+        assert set(before) == {"photo.tif", "dsm.tif", "dtm.tif", "dem.tif", "scene.json"}
+        for name, data in before.items():
+            assert (folder / name).read_bytes() == data
+    assert "srtm.tif added" in f.fetch_scene(scene, out)
+    assert "srtm" in json.loads((folder / "scene.json").read_text())
 
 
 def test_a_failure_leaves_no_finished_folder(tmp_path, monkeypatch):
