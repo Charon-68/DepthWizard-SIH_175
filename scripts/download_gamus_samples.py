@@ -1,20 +1,31 @@
 """
-Download GAMUS tiles from Hugging Face. A tile (photo, heights, classes) is 8 to 12 MB.
+Download GAMUS tiles from Hugging Face. A tile (photo, heights, classes) is 8 to 12 MB to
+download and about 3.5 MB on disk, because it is saved compressed.
 
     python -m scripts.download_gamus_samples                             # 5 tiles, 58 MB
     python -m scripts.download_gamus_samples --split test --per-city 6   # 6 each: DC, NYC, PHL
+    python -m scripts.download_gamus_samples --tiles splits/v2.json      # the tiles of a list
+
+A list maps this project's splits to GAMUS files: {"val": ["train/NYC_22835_IMG.h5", ...]}.
+Run the same command again after an interruption: finished files are kept.
 """
 
 import argparse
+import json
+import os
+import tempfile
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import h5py
+import numpy as np
 from huggingface_hub import HfApi, hf_hub_download
 
 from src.gamus_dataset import tile_id
 
 REPO_ID = "earthflow/GAMUS"
+REVISION = "a3c0e2511f06d909612406f436cf8abb4da805f5"  # so everybody gets the same files
 OUTPUT_DIR = Path("data/gamus_small")
 SPLITS = ("train", "val", "test")
 
@@ -51,35 +62,87 @@ def choose_tiles(photos, per_city: int) -> list[str]:
 
 
 def list_photos(split: str) -> list[str]:
-    tree = HfApi().list_repo_tree(REPO_ID, f"images/{split}", repo_type="dataset")
-    return [Path(item.path).name for item in tree]
+    try:
+        tree = HfApi().list_repo_tree(
+            REPO_ID, f"images/{split}", repo_type="dataset", revision=REVISION
+        )
+        return [Path(item.path).name for item in tree]
+    except Exception as error:  # the hub has many error types, and not all are OSErrors
+        raise ConnectionError(f"cannot list the tiles ({error})") from error
 
 
-def main():
+def is_complete(path: Path) -> bool:
+    try:
+        with h5py.File(path) as file:
+            return "image" in file
+    except OSError:  # not there, or cut off
+        return False
+
+
+def save_compact(source: Path, target: Path) -> None:
+    """Rewrite one layer compressed. The loader reads it like the original."""
+    with h5py.File(source) as file:
+        layer = file["image"][:]
+    options = {"compression": "gzip", "chunks": (min(256, len(layer)),) * 2 + layer.shape[2:]}
+    if target.name.endswith("_AGL.h5"):
+        layer = np.where(np.isfinite(layer), layer, -5).astype(np.float32)
+        options["scaleoffset"] = 2  # two decimals: centimetres
+    else:
+        layer = layer.astype(np.uint8)
+        options["shuffle"] = True
+    target.parent.mkdir(parents=True, exist_ok=True)
+    unfinished = target.with_suffix(".part")
+    with h5py.File(unfinished, "w") as file:
+        file.create_dataset("image", data=layer, **options)
+    os.replace(unfinished, target)
+
+
+def download_tile(photo: str, split: str, save_as: str, out: Path) -> None:
+    """Fetch what is missing of one tile. `split` is GAMUS's, `save_as` is this project's."""
+    for name, target in zip(files_for(photo, split), files_for(photo, save_as), strict=True):
+        if is_complete(out / target):
+            continue
+        with tempfile.TemporaryDirectory() as folder:
+            source = hf_hub_download(
+                REPO_ID, name, repo_type="dataset", revision=REVISION, local_dir=Path(folder)
+            )
+            save_compact(Path(source), out / target)
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Download GAMUS tiles from Hugging Face.")
     parser.add_argument("--split", choices=SPLITS, default="train")
     parser.add_argument("--per-city", type=int, help="tiles per city, instead of the 5 defaults")
+    parser.add_argument("--tiles", type=Path, help="a JSON list of tiles for each split")
     parser.add_argument("--out", type=Path, default=OUTPUT_DIR)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    if args.per_city:
-        photos = choose_tiles(list_photos(args.split), args.per_city)
-    elif args.split == "train":
-        photos = [f"{sample_id}_RGB.h5" for sample_id in SAMPLE_IDS]
-    else:
-        parser.error(f"--split {args.split} needs --per-city")
+    try:
+        if args.tiles:
+            listed = json.loads(args.tiles.read_text())
+            wanted = [
+                (name.split("/")[1], name.split("/")[0], split)
+                for split in SPLITS for name in listed.get(split, [])
+            ]
+        elif args.per_city:
+            photos = choose_tiles(list_photos(args.split), args.per_city)
+            wanted = [(photo, args.split, args.split) for photo in photos]
+        elif args.split == "train":
+            wanted = [(f"{sample_id}_RGB.h5", "train", "train") for sample_id in SAMPLE_IDS]
+        else:
+            parser.error(f"--split {args.split} needs --per-city")
 
-    files = [name for photo in photos for name in files_for(photo, args.split)]
-    print(f"{REPO_ID} {args.split}: {len(photos)} tiles, {len(files)} files -> {args.out}")
-
-    # Files that are already there and complete are not downloaded again.
-    with ThreadPoolExecutor(4) as pool:
-        jobs = pool.map(
-            lambda name: hf_hub_download(REPO_ID, name, repo_type="dataset", local_dir=args.out),
-            files,
-        )
-        for done, path in enumerate(jobs, 1):
-            print(f"  [{done}/{len(files)}] {Path(path).name}")
+        print(f"{REPO_ID}: {len(wanted)} tiles -> {args.out}")
+        with ThreadPoolExecutor(6) as pool:
+            jobs = pool.map(lambda tile: download_tile(*tile, args.out), wanted)
+            for done, _ in enumerate(jobs, 1):
+                if done % max(1, len(wanted) // 20) == 0 or done == len(wanted):
+                    print(f"  {done}/{len(wanted)} tiles", flush=True)
+    except OSError as error:  # every network, disk and permission error is one
+        raise SystemExit(
+            f"The download stopped: {error}\nCheck your internet connection and free disk space. "
+            "Run the same command again to carry on where it stopped."
+        ) from error
 
 
 if __name__ == "__main__":
