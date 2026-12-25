@@ -28,6 +28,7 @@ from src.photo import Photo, ground_pixel
 
 BLUR = 30.0  # metres: shapes wider than about this come from the elevation model
 MISSING = -9999.0
+PATIENCE = 10  # seconds to wait for a server that does not answer
 MARGIN = 0.002  # degrees around the photo, about seven cells
 COPERNICUS = "Copernicus GLO-30"
 COPERNICUS_CREDIT = (
@@ -100,9 +101,13 @@ def fetch_copernicus(photo: Photo, cache: Path) -> Elevation:
                           GDAL_HTTP_CONNECTTIMEOUT="15", GDAL_HTTP_MAX_RETRY="3"):
             for name in names:
                 try:
-                    files.append(rasterio.open(copernicus_address(name)))
-                except RasterioError as error:  # open sea has no tile
+                    with rasterio.Env(GDAL_HTTP_TIMEOUT=str(PATIENCE), GDAL_HTTP_MAX_RETRY="0",
+                                      GDAL_HTTP_CONNECTTIMEOUT=str(PATIENCE)):
+                        files.append(rasterio.open(copernicus_address(name)))
+                except RasterioError as error:
                     failed = error
+                    if "HTTP response code" not in str(error):
+                        break  # no answer at all. Open sea has no tile, and the server says so
             if not files:
                 raise TerrainError(
                     "the global elevation model could not be reached. Check the internet "

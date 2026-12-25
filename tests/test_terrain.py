@@ -1,3 +1,6 @@
+import socket
+import time
+
 import numpy as np
 import pytest
 import rasterio
@@ -168,3 +171,18 @@ def test_no_network_says_what_to_do_instead(tmp_path, monkeypatch):
                         lambda name: "/vsicurl/http://127.0.0.1:9/none.tif")
     with pytest.raises(TerrainError, match="--dem"):
         terrain.fetch_copernicus(photo(), tmp_path)
+
+
+def test_a_network_that_never_answers_is_given_up_soon(tmp_path, monkeypatch):
+    """Venue Wi-Fi that connects but leads nowhere. The photo lies on four elevation tiles."""
+    with socket.create_server(("127.0.0.1", 0)) as silent:
+        port = silent.getsockname()[1]
+        monkeypatch.setattr(terrain, "copernicus_address",
+                            lambda name: f"/vsicurl/http://127.0.0.1:{port}/{name}.tif")
+        monkeypatch.setattr(terrain, "PATIENCE", 1)
+        here = Photo(np.zeros((60, 60, 3), np.uint8), np.ones((60, 60), bool), (1, 1),
+                     rasterio.CRS.from_epsg(4326), from_origin(77.9999, 13.0001, 1e-5, 1e-5))
+        began = time.time()
+        with pytest.raises(TerrainError, match="could not be reached"):
+            terrain.fetch_copernicus(here, tmp_path / "cache")
+        assert time.time() - began < 6
