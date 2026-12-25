@@ -131,16 +131,22 @@ void main() {
 `,
 };
 
-export const WALLS = {
-  vertex: `${START}${TO_SCENE}
+const SIDE = `
 in vec4 place; // column, row, height, height above the foot of the wall
 in vec4 kind;  // the side it faces, and 1 at the edge of the data
 flat out vec2 vSide;
+vec2 sideOf(float number) {
+  int side = int(number + 0.5);
+  return side == 0 ? vec2(0, -1) : side == 1 ? vec2(1, 0) : side == 2 ? vec2(0, 1) : vec2(-1, 0);
+}
+`;
+
+export const WALLS = {
+  vertex: `${START}${TO_SCENE}${SIDE}
 flat out float vCut;
 out float vRise;
 void main() {
-  int side = int(kind.x + 0.5);
-  vSide = side == 0 ? vec2(0, -1) : side == 1 ? vec2(1, 0) : side == 2 ? vec2(0, 1) : vec2(-1, 0);
+  vSide = sideOf(kind.x);
   vCut = kind.y;
   vRise = place.w;
   gl_Position = toScene(place.xy, place.z);
@@ -193,6 +199,44 @@ void main() {
   float line = smoothstep(0.5 - edge, 0.5 + edge, abs(stripe * 2.0 - 1.0));
   colour = finish(uCutColour * mix(0.75, 0.55, line * clamp(1.0 - edge * 2.0, 0.0, 1.0)));
 }
+`,
+};
+
+// Flat water over the flooded tiles. Whatever stands higher hides it, as it is drawn last.
+const WATER_PAINT = `
+uniform highp usampler2D uPass; // per tile, the stored number that the water has to pass
+uniform uint uLimit;            // the water has passed all numbers below this one
+uniform vec3 uWater;
+void fill(vec2 place) {
+  ivec2 tile = clamp(ivec2(place / uTile), ivec2(0), textureSize(uPass, 0) - 1);
+  if (texelFetch(uPass, tile, 0).r >= uLimit) discard;
+  colour = vec4(finish(uWater).rgb, 0.62);
+}
+`;
+
+export const WATER = {
+  vertex: `${START}${TO_SCENE}
+in vec2 cell;
+uniform float uLevel;
+void main() { gl_Position = toScene(cell, uLevel); }
+`,
+  fragment: `${START}${PAINT}${WATER_PAINT}
+void main() { fill(vPlace.xz); }
+`,
+};
+
+// The side of the water where the data ends: from the top of the cut edge up to the level.
+export const WATER_EDGE = {
+  vertex: `${START}${TO_SCENE}${SIDE}
+uniform float uLevel;
+void main() {
+  vSide = sideOf(kind.x);
+  gl_Position = toScene(place.xy, place.w > 0.0 ? min(place.z, uLevel) : uLevel);
+}
+`,
+  fragment: `${START}${PAINT}${WATER_PAINT}
+flat in vec2 vSide;
+void main() { fill(vPlace.xz - 0.5 * vSide * uTile); }
 `,
 };
 

@@ -136,10 +136,23 @@ def test_one_file_that_loads_nothing(tmp_path, scene):
         for name in ("src", "href", "srcset", "action", "data", "poster"):
             assert attrs.get(name, "#").startswith(("#", "data:")), (tag, attrs)
     policy = next(a["content"] for t, a in page.elements if a.get("http-equiv"))
-    assert "default-src 'none'" in policy and "http" not in policy
+    assert policy == ("default-src 'none'; img-src data: blob:; font-src data:; "
+                      "style-src 'unsafe-inline'; script-src 'unsafe-inline'")
     assert not re.search(r"url\((?!data:|#|\")|@import", page.scripts["style"])
     assert not re.search(r"\b(fetch|XMLHttpRequest|WebSocket|importScripts)\((['\"`])http",
                          page.scripts["main"])
+
+
+def test_flood_tool_has_names_and_a_warning(tmp_path, scene):
+    _, page = write(tmp_path, scene)
+    named = {a["id"]: (tag, a) for tag, a in page.elements if "id" in a}
+    assert named["flood"][0] == "button" and named["flood"][1]["aria-pressed"] == "false"
+    assert "hidden" in named["water"][1]  # nothing about water before somebody asks for it
+    slider = named["water-level"][1]
+    assert slider["type"] == "range" and slider["aria-describedby"] == "water-limits"
+    assert "water-level" in [a.get("for") for tag, a in page.elements if tag == "label"]
+    assert named["water-said"][1]["role"] == "status"
+    assert "An illustration, not a forecast." in page.scripts["main"]
 
 
 def test_photo_keeps_its_place(tmp_path, scene, monkeypatch):
