@@ -8,8 +8,9 @@ about the ground level without moving the result.
 """
 
 import csv
+import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +25,7 @@ from rasterio.merge import merge
 from rasterio.warp import reproject, transform_bounds
 from rasterio.warp import transform as change_coordinates
 
+from src.datum import CODES, DATUMS, DatumError, datum_of, shift_on_grid
 from src.photo import Photo, ground_pixel
 
 BLUR = 30.0  # metres: shapes wider than about this come from the elevation model
@@ -31,6 +33,7 @@ MISSING = -9999.0
 PATIENCE = 10  # seconds to wait for a server that does not answer
 MARGIN = 0.002  # degrees around the photo, about seven cells
 COPERNICUS = "Copernicus GLO-30"
+UNNAMED = "the zero level of the elevation file"
 COPERNICUS_CREDIT = (
     "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS "
     "by the European Union and ESA; all rights reserved")
@@ -46,11 +49,40 @@ class Elevation:
     crs: CRS
     transform: rasterio.Affine
     source: str
-    datum: str = "the zero level of the elevation file"
+    datum: str = UNNAMED  # in words
+    zero: str | None = None  # the same as a key of DATUMS, when it is one that can be converted
+
+    def __post_init__(self):
+        if self.zero:
+            self.datum = DATUMS[self.zero]
+
+    def counted_from(self, zero: str) -> "Elevation":
+        """The same heights above another zero level."""
+        if zero == self.zero:
+            return self
+        if self.zero is None:
+            raise TerrainError(f"{self.source} does not say which zero level its heights count "
+                               "from, so they cannot be converted. State it first")
+        change = shift_on_grid(self.zero, zero, self.crs, self.transform, self.heights.shape)
+        return replace(self, heights=self.heights + change, zero=zero)
 
 
-def read_elevation(path: str | Path) -> Elevation:
-    """An elevation model or reference heights from a GeoTIFF."""
+def _on_the_map(crs: CRS) -> CRS:
+    """A coordinate system without its vertical part, which GDAL would try to apply by itself."""
+    system = crs.to_dict(projjson=True)
+    if "components" in system:
+        return CRS.from_string(json.dumps(system["components"][0]))
+    if len(system.get("coordinate_system", {}).get("axis", [])) == 3:
+        return CRS.from_epsg(4326) if "WGS 84" in system["name"] else crs
+    return crs
+
+
+def read_elevation(path: str | Path, zero: str | None = None) -> Elevation:
+    """
+    An elevation model or reference heights from a GeoTIFF.
+
+    `zero` states the zero level (a key of DATUMS). Without it the file is asked. Most do not say.
+    """
     try:
         with rasterio.open(path, driver="GTiff") as file:
             if file.crs is None:
@@ -62,7 +94,13 @@ def read_elevation(path: str | Path) -> Elevation:
     heights[(heights < -1000) | (heights > 9500)] = np.nan  # unmarked fill values
     if not np.isfinite(heights).any():
         raise TerrainError(f"{Path(path).name} holds no heights")
-    return Elevation(heights, crs, transform, Path(path).name)
+    found = Elevation(heights, _on_the_map(crs), transform, Path(path).name)
+    try:
+        return replace(found, zero=zero or datum_of(crs))
+    except DatumError as error:
+        if not error.name:  # heights in feet, or counted downwards
+            raise TerrainError(f"{Path(path).name}: {error}") from error
+        return replace(found, datum=f"the zero level {error.name}")
 
 
 def copernicus_address(name: str) -> str:
@@ -128,8 +166,8 @@ def fetch_copernicus(photo: Photo, cache: Path) -> Elevation:
                            transform=transform, nodata=MISSING) as file:
             file.write(data)
         unfinished.replace(kept)
-    found = read_elevation(kept)
-    found.source, found.datum = COPERNICUS, "the EGM2008 geoid (about mean sea level)"
+    found = read_elevation(kept, "egm2008")
+    found.source = COPERNICUS
     return found
 
 
@@ -249,8 +287,13 @@ def adjust_to_points(photo: Photo, heights: np.ndarray, points) -> tuple[np.ndar
 
 
 def write_geotiff(path: Path, heights: np.ndarray, photo: Photo, what: str, datum: str,
-                  unit: str | None = "metre") -> None:
-    """32-bit heights, with the photo's coordinates when it has any."""
+                  unit: str | None = "metre", zero: str | None = None) -> None:
+    """
+    32-bit heights, with the photo's coordinates when it has any.
+
+    The zero level is written as tags. As a part of the coordinate system it would make some
+    programs shift the heights a second time.
+    """
     place = {"crs": photo.crs, "transform": photo.transform} if photo.crs else {}
     with rasterio.open(path, "w", driver="GTiff", count=1, height=heights.shape[0],
                        width=heights.shape[1], dtype="float32", nodata=MISSING, compress="deflate",
@@ -259,5 +302,9 @@ def write_geotiff(path: Path, heights: np.ndarray, photo: Photo, what: str, datu
         if unit:
             file.units = (unit,)
         file.set_band_description(1, what)
+        if zero:
+            name = "ellipsoid" if zero == "wgs84" else "geoid"
+            short = {"wgs84": "WGS 84"}.get(zero, zero.upper())
+            file.update_tags(vertical_datum=f"{short} {name}, {CODES[zero]}")
         file.update_tags(heights=f"metres above {datum}" if datum else what,
                          made_by="DepthWizard: estimated from one photo, not measured")

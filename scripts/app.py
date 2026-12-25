@@ -23,6 +23,7 @@ from urllib.parse import unquote, urlsplit
 import torch
 
 from scripts.predict import CACHE, show_download
+from src.datum import DATUMS
 from src.height_model import HeightModel, pick_device
 from src.photo import read_photo
 from src.pipeline import estimate, find_elevation, save, view
@@ -66,12 +67,14 @@ class Jobs:
             raise Refused(400, "the metres per pixel must be a number")
         self.all[name] = {"state": "new", "step": "", "scale": scale, "files": {},
                           "elevation": "none" if settings.get("elevation") == "none"
-                          else "copernicus", "detail": settings.get("detail") != "none"}
+                          else "copernicus", "detail": settings.get("detail") != "none",
+                          **{key: settings.get(key) if settings.get(key) in DATUMS else None
+                             for key in ("datum", "dem_datum", "reference_datum")}}
         (self.folder / name).mkdir(parents=True)
         return name
 
     def sample(self, folder: Path) -> str:
-        name = self.new({})
+        name = self.new(json.loads((folder / "about.json").read_text()).get("settings", {}))
         for kind in KINDS:
             for path in folder.glob(f"{kind}.*"):
                 self.all[name]["files"][kind] = path
@@ -94,13 +97,16 @@ class Jobs:
                 job.update(state="working", step="Reading the photo")
                 photo = read_photo(files["photo"], job["scale"])
                 job["step"] = "Finding the elevation around the photo"
-                elevation = find_elevation(photo, files.get("dem", job["elevation"]), CACHE)
+                source = files.get("dem", job["elevation"])
+                elevation = find_elevation(photo, source, CACHE, job["dem_datum"])
                 points = files.get("points")
                 points = read_points(points, photo) if points and photo.crs else points
-                reference = read_elevation(files["reference"]) if "reference" in files else None
+                reference = files.get("reference")
+                reference = reference and read_elevation(reference, job["reference_datum"])
                 job["step"] = "Estimating heights"
                 result = estimate(photo, self.model, elevation, points, reference,
-                                  detail=job["detail"], tell=lambda share: job.update(share=share))
+                                  detail=job["detail"], datum=job["datum"],
+                                  tell=lambda share: job.update(share=share))
                 job.pop("share", None)
                 job["step"] = "Building the 3D view"
                 save(result, folder)

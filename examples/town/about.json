@@ -1,4 +1,7 @@
 {
  "title": "Old town on a hillside",
- "text": "St. Gallen, Switzerland. A GeoTIFF with an elevation model, and laser heights to compare with."
+ "text": "St. Gallen, Switzerland. A GeoTIFF with an elevation model, and laser heights to compare with.",
+ "settings": {
+  "dem_datum": "egm2008"
+ }
 }

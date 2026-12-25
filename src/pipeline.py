@@ -7,12 +7,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from src.datum import CODES, DATUMS, shift_on_grid
 from src.height_model import HeightModel
 from src.photo import Photo, ground_pixel
 from src.scores import TileScores
 from src.terrain import (
     COPERNICUS,
     COPERNICUS_CREDIT,
+    UNNAMED,
     Elevation,
     TerrainError,
     absolute_heights,
@@ -27,6 +29,7 @@ from src.terrain import (
 
 COARSEST = 3.0  # metres per pixel: beyond this, houses are a few pixels and the network guesses
 OTHER_ZERO = 20.0  # metres: a steady difference this large is another zero level, not bad heights
+SAME_ZERO = 10.0  # metres: no hint about zero levels below this
 UNKNOWN_SCALE = 0.5  # metres per pixel assumed for a photo that does not say
 
 
@@ -36,7 +39,8 @@ class Result:
     kind: str  # "relative", "above ground" or "absolute"
     above_ground: np.ndarray
     surface: np.ndarray | None = None  # absolute heights
-    datum: str = ""
+    datum: str = ""  # what the absolute heights count from, in words
+    zero: str | None = None  # the same as a key of DATUMS, when it is one of those
     coarse: np.ndarray | None = None  # the elevation model on the photo's pixels
     reference: np.ndarray | None = None
     scores: dict | None = None  # this result against the reference
@@ -49,12 +53,16 @@ class Result:
         return self.above_ground if self.surface is None else self.surface
 
 
-def find_elevation(photo: Photo, choice: str | Path, cache: Path) -> Elevation | None:
-    """`choice` is a file, "none", or "copernicus" to fetch the free global model."""
+def find_elevation(photo: Photo, choice: str | Path, cache: Path,
+                   zero: str | None = None) -> Elevation | None:
+    """
+    `choice` is a file, "none", or "copernicus" to fetch the free global model.
+    `zero` states what the heights of a file count from, when it does not say.
+    """
     if choice == "none" or (choice == "copernicus" and photo.crs is None):
         return None
     if choice != "copernicus":
-        return read_elevation(choice)
+        return read_elevation(choice, zero)
     try:
         return fetch_copernicus(photo, cache)
     except TerrainError as error:  # without internet the photo alone still gives heights
@@ -72,14 +80,36 @@ def _compare(heights, reference) -> dict:
     return result
 
 
+def _about_the_zero_level(reference: Elevation, result: "Result") -> str:
+    """What to say when a reference does not name its zero level."""
+    said = f"{reference.source} does not say which zero level it counts from, so it was taken as "
+    if reference.datum != UNNAMED:
+        said = f"{reference.source} counts from {reference.datum}, which was taken as "
+    bias = result.scores["bias"]
+    if result.zero and bias is not None and abs(bias) > SAME_ZERO:
+        grid = reference.crs, reference.transform, reference.heights.shape
+        left = {zero: abs(bias - float(shift_on_grid(zero, result.zero, *grid).mean()))
+                for zero in DATUMS if zero != result.zero}
+        fits = min(left, key=left.get)
+        if left[fits] < abs(bias) / 4:
+            return (f"{said}the same as ours. But our heights are {bias:+.0f} m away, which fits "
+                    f"heights above {DATUMS[fits]}. State that and the scores will be right")
+    if result.surface is not None and bias is not None and abs(bias) > OTHER_ZERO:
+        return (f"{said}the same as ours. But our heights are {bias:+.0f} m away, which "
+                "looks like another zero level. 'RMSE without bias' leaves that difference out")
+    return f"{said}the same as ours"
+
+
 def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = None, points=None,
-             reference: Elevation | None = None, detail: bool = True, **how) -> Result:
+             reference: Elevation | None = None, detail: bool = True, datum: str | None = None,
+             **how) -> Result:
     """
     elevation   a coarse elevation model around the photo. It makes the heights absolute.
     points      measured (x, y, height) in the photo's coordinates
     reference   better heights of the same place, to score the result against
     detail      add what the photo shows to the elevation model. That is closer to real heights,
                 but farther from other coarse models, which do not show single buildings either
+    datum       what the result shall count from, a key of DATUMS (as the elevation model does)
     """
     notes = list(photo.notes)
     pixel = photo.pixel or (UNKNOWN_SCALE,) * 2
@@ -108,20 +138,27 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
                                "coordinates (a GeoTIFF)")
         return result
     if elevation is not None:
+        if datum:
+            elevation = elevation.counted_from(datum)
         flat = np.zeros_like(above)
         result.surface = absolute_heights(photo, above if detail else flat, elevation)
         result.coarse = np.where(photo.valid, on_photo_grid(elevation, photo), np.nan)
         if not detail:
             result.notes.append("the detail of the photo was left out as you asked, so this is "
                                 "the elevation model on the pixels of the photo")
-        result.kind, result.datum = "absolute", elevation.datum
+        result.kind, result.datum, result.zero = "absolute", elevation.datum, elevation.zero
         if elevation.source == COPERNICUS:
             result.credits.append(f"Elevation model: {COPERNICUS}, {COPERNICUS_CREDIT}")
     if points:
         result.surface, note = adjust_to_points(photo, result.heights, points)
         result.notes.append(note)
         result.kind, result.datum = "absolute", "the zero level of the measured points"
+        result.zero = None
     if reference is not None:
+        if reference.zero and result.zero and reference.zero != result.zero:
+            result.notes.append(f"{reference.source} counts from {reference.datum}, so it was "
+                                "converted before the comparison")
+            reference = reference.counted_from(result.zero)
         result.reference = on_photo_grid(reference, photo)
         if not (np.isfinite(result.reference) & photo.valid).any():
             raise TerrainError(f"{reference.source} does not cover the photo")
@@ -142,11 +179,8 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
                 result.notes.append(
                     "this reference is coarse and shows no single buildings, so the detail of the "
                     "photo counts as an error here. Leave the detail out to match such models")
-        if result.surface is not None and abs(result.scores["bias"] or 0) > OTHER_ZERO:
-            result.notes.append(
-                f"our heights are {result.scores['bias']:+.0f} m away from the reference, "
-                "which looks like another zero level (above sea level or above the ellipsoid). "
-                "'RMSE without bias' leaves that difference out")
+        if reference.zero is None:
+            result.notes.append(_about_the_zero_level(reference, result))
     return result
 
 
@@ -166,10 +200,11 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
     if result.surface is not None:
         files["surface"] = folder / "surface_height.tif"
         write_geotiff(files["surface"], result.surface, result.photo, "estimated surface height",
-                      result.datum)
+                      result.datum, zero=result.zero)
     pixel = result.photo.pixel
     files["about"].write_text(json.dumps({
         "kind": result.kind, "heights_above": result.datum or "ground",
+        "vertical_datum": CODES.get(result.zero),
         "metres_per_pixel": pixel and [round(side, 4) for side in pixel],
         "coordinates": result.photo.crs and result.photo.crs.to_string(),
         "scores_against_reference": result.scores,

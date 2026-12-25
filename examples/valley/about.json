@@ -1,4 +1,7 @@
 {
  "title": "Forest and pasture in the mountains",
- "text": "Nesslau, Switzerland. A GeoTIFF with an elevation model, and laser heights to compare with."
+ "text": "Nesslau, Switzerland. A GeoTIFF with an elevation model, and laser heights to compare with.",
+ "settings": {
+  "dem_datum": "egm2008"
+ }
 }

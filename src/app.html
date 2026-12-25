@@ -117,6 +117,22 @@ li + li { margin-top: 6px; }
         <label class="row" for="dem">Or your own elevation file
           <input type="file" class="plain" id="dem" accept=".tif,.tiff">
         </label>
+        <label class="row" for="dem_datum">What its heights count from
+          <select id="dem_datum">
+            <option value="">As the file says, if it does</option>
+            <option value="egm2008">EGM2008, sea level as in Copernicus</option>
+            <option value="egm96">EGM96, sea level as in SRTM</option>
+            <option value="wgs84">WGS 84 ellipsoid, as in GPS and CartoDEM</option>
+          </select>
+        </label>
+        <label class="row" for="datum">What the result shall count from
+          <select id="datum">
+            <option value="">The same as the elevation model</option>
+            <option value="egm2008">EGM2008, sea level as in Copernicus</option>
+            <option value="egm96">EGM96, sea level as in SRTM</option>
+            <option value="wgs84">WGS 84 ellipsoid, as in GPS and CartoDEM</option>
+          </select>
+        </label>
         <label class="row" for="detail">Detail from the photo
           <span class="hint">Buildings and trees bring the result closer to real heights, but away
             from coarse models such as SRTM or Copernicus, which do not show them.</span>
@@ -132,6 +148,14 @@ li + li { margin-top: 6px; }
         <label class="row" for="reference">Reference heights to compare with
           <span class="hint">For example laser heights as a GeoTIFF.</span>
           <input type="file" class="plain" id="reference" accept=".tif,.tiff">
+        </label>
+        <label class="row" for="reference_datum">What the reference counts from
+          <select id="reference_datum">
+            <option value="">As the file says, if it does</option>
+            <option value="egm2008">EGM2008, sea level as in Copernicus</option>
+            <option value="egm96">EGM96, sea level as in SRTM</option>
+            <option value="wgs84">WGS 84 ellipsoid, as in GPS and CartoDEM</option>
+          </select>
         </label>
       </details>
       <div class="actions">
@@ -249,7 +273,7 @@ $("start").onsubmit = event => {
   run(async () => {
     const { id } = await ask("POST", "/jobs", JSON.stringify({
       metres_per_pixel: scale ? Number(scale) : null, elevation: $("elevation").value,
-      detail: $("detail").value }));
+      ...Object.fromEntries(["detail", "datum", "dem_datum", "reference_datum"].map(k => [k, $(k).value])) }));
     const files = { photo };
     for (const kind of ["dem", "points", "reference"]) files[kind] = $(kind).files[0];
     for (const [kind, file] of Object.entries(files)) {

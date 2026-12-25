@@ -143,10 +143,10 @@ def test_another_zero_level_is_noticed_and_also_scored_without_it(geotiff, model
     shifted = Elevation(flat.heights + 60, flat.crs, flat.transform, "cartodem.tif", "ellipsoid")
     result = estimate(read_photo(geotiff), model, flat, reference=shifted)
     assert result.scores["bias"] == pytest.approx(-60, abs=11)
-    assert any("zero level" in note for note in result.notes)
+    assert any("looks like another zero level" in note for note in result.notes)
     assert result.scores["RMSE without bias"] < 12 < 40 < result.scores["RMSE"]
     close = Elevation(flat.heights + 3, flat.crs, flat.transform, "lidar.tif", "sea")
-    assert not any("zero level" in note
+    assert not any("looks like" in note
                    for note in estimate(read_photo(geotiff), model, flat, reference=close).notes)
 
 

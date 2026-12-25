@@ -192,3 +192,11 @@ def test_only_the_previews_of_samples_are_served(server, path):
 def test_the_choice_to_leave_the_detail_out_reaches_the_result(server, photo, hill):
     _, state = new_job(server, {"photo": photo, "dem": hill}, detail="none")
     assert any("left out" in note for note in state["notes"])
+
+
+def test_zero_levels_chosen_in_the_page_are_used(server, photo, hill, tmp_path):
+    job, state = new_job(server, {"photo": photo, "dem": hill}, dem_datum="wgs84", datum="egm2008")
+    assert "EGM2008" in state["datum"]
+    (tmp_path / "got.tif").write_bytes(ask(server, "GET", f"/jobs/{job}/surface_height.tif")[1])
+    with rasterio.open(tmp_path / "got.tif") as file:
+        assert file.read(1).mean() > 512 + 30  # here the ellipsoid lies well above the sea

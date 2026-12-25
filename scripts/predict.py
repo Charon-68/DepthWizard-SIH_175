@@ -16,6 +16,7 @@ from pathlib import Path
 
 import torch
 
+from src.datum import DATUMS
 from src.height_model import HeightModel, pick_device
 from src.photo import read_photo
 from src.pipeline import estimate, find_elevation, save, view
@@ -36,6 +37,11 @@ def main(argv=None) -> dict[str, Path]:
     parser.add_argument("--metres-per-pixel", type=float, help="for photos without coordinates")
     parser.add_argument("--dem", default="copernicus", metavar="FILE",
                         help="elevation model as GeoTIFF, or 'none' for heights above ground")
+    parser.add_argument("--dem-datum", choices=DATUMS,
+                        help="what the heights of your --dem count from, when the file does not say")
+    parser.add_argument("--datum", choices=DATUMS,
+                        help="what the result shall count from: egm2008 (Copernicus), egm96 "
+                             "(SRTM) or wgs84 (GPS). Default: the same as the elevation model")
     parser.add_argument("--no-detail", action="store_true",
                         help="keep only the shapes of the elevation model. Closer to other coarse "
                              "models such as SRTM, farther from real heights")
@@ -43,6 +49,8 @@ def main(argv=None) -> dict[str, Path]:
                         help="measured heights: x,y,height or lon,lat,height")
     parser.add_argument("--reference", type=Path, metavar="FILE",
                         help="better heights of the same place, to score the result")
+    parser.add_argument("--reference-datum", choices=DATUMS,
+                        help="what the heights of your --reference count from")
     parser.add_argument("--out", type=Path, help="folder for the results (outputs/<photo name>)")
     parser.add_argument("--model", type=Path, help="your own model file")
     parser.add_argument("--no-view", action="store_true", help="skip the 3D view")
@@ -52,12 +60,13 @@ def main(argv=None) -> dict[str, Path]:
     began = time.time()
     try:
         photo = read_photo(args.photo, args.metres_per_pixel)
-        elevation = find_elevation(photo, args.dem, CACHE)
+        elevation = find_elevation(photo, args.dem, CACHE, args.dem_datum)
         points = read_points(args.points, photo) if args.points and photo.crs else args.points
-        reference = read_elevation(args.reference) if args.reference else None
+        reference = read_elevation(args.reference, args.reference_datum) if args.reference \
+            else None
         model = HeightModel.load(find_model(args.model, show_download), args.device)
         result = estimate(photo, model, elevation, points, reference,
-                          detail=not args.no_detail)
+                          detail=not args.no_detail, datum=args.datum)
     except ValueError as error:  # every message for people in this project is one
         raise SystemExit(f"{error}") from error
 

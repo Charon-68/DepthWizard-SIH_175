@@ -38,6 +38,7 @@ from src.photo import ground_pixel
 DATUMS = {"egm2008": "the EGM2008 geoid (about mean sea level)",  # EPSG:3855
           "egm96": "the EGM96 geoid (about mean sea level)",  # EPSG:5773
           "wgs84": "the WGS 84 ellipsoid (as GPS counts, not sea level)"}  # EPSG:4979
+CODES = {"egm2008": "EPSG:3855", "egm96": "EPSG:5773", "wgs84": "EPSG:4979"}
 FILE = Path(__file__).with_name("geoid.tif")
 SPARE = 3  # cells repeated around the world, so that no place is at an edge
 LATTICE = 1000.0  # metres between the points computed for a raster. The geoid is smooth
@@ -47,7 +48,14 @@ SPELLINGS = {"egm2008": r"EGM ?(20)?08", "egm96": r"EGM ?(19)?96",
 
 
 class DatumError(ValueError):
-    """The zero level cannot be used. The message is written for the person who chose the file."""
+    """
+    The zero level cannot be used. The message is written for the person who chose the file.
+    `name` is set when the file names a zero level that is fine in itself but cannot be converted.
+    """
+
+    def __init__(self, message: str, name: str = ""):
+        super().__init__(message)
+        self.name = name
 
 
 @dataclass(frozen=True)
@@ -202,5 +210,5 @@ def datum_of(crs) -> str | None:
             if re.search(spelling, re.sub(r"[\s_-]+", " ", name), re.IGNORECASE):
                 return datum
         raise DatumError(f'the file counts its heights from "{name}", which cannot be converted. '
-                         "Known are EGM2008, EGM96 and the WGS 84 ellipsoid")
+                         "Known are EGM2008, EGM96 and the WGS 84 ellipsoid", name)
     return None

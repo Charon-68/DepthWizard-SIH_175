@@ -74,6 +74,12 @@ class TileScores:
             for i, group in enumerate(GROUPS)
         }
 
+    def within(self, metric: str, place: str | None = None) -> float | None:
+        """The metric of each tile alone, averaged. For correlation: a valley and a mountain in one
+        pool always correlate, however bad the heights inside each of them are."""
+        values = _metric(metric, self._table(place)[:, 0])
+        return float(np.nanmean(values)) if np.isfinite(values).any() else None
+
     def resampled(self, metric: str, group="all", place=None, rounds=2000, seed=0) -> np.ndarray:
         """The metric for many random redraws of the tiles, each city redrawn on its own."""
         rng, total = np.random.default_rng(seed), 0
