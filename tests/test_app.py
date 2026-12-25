@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import subprocess
 import threading
 import time
 
@@ -210,3 +211,14 @@ def test_colour_bands_can_be_stated_in_the_page(server, photo):
     assert state["state"] == "failed" and "band" in state["error"]
     assert ask(server, "POST", "/jobs", json.dumps({"bands": ["1", 2, 3]}))[0] == 400
     assert ask(server, "POST", "/jobs", json.dumps({"bands": "321"}))[0] == 400
+
+
+def test_the_samples_are_part_of_the_repository():
+    """Data files are ignored by Git, and once the samples were too."""
+    listed = subprocess.run(["git", "ls-files", "examples"], cwd=app.SAMPLES.parent, text=True,
+                            capture_output=True, check=False)
+    if listed.returncode:
+        pytest.skip("not a Git clone")
+    for folder in app.samples().values():
+        for path in folder.iterdir():
+            assert f"examples/{folder.name}/{path.name}" in listed.stdout.split()
