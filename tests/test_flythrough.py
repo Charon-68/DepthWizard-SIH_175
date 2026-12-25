@@ -1,6 +1,6 @@
 import numpy as np
 
-from src.flythrough import Camera, orbit, render_frame
+from src.flythrough import Camera, orbit, render_frame, soften
 
 SKY = (10, 20, 30)
 GREEN, RED = (0, 200, 0), (200, 0, 0)
@@ -57,3 +57,30 @@ def test_orbit_circles_the_centre_and_always_faces_it():
         to_centre = np.array([100 - camera.x, 100 - camera.y])
         facing = np.array([np.sin(camera.heading), -np.cos(camera.heading)])
         assert np.dot(to_centre, facing) / np.linalg.norm(to_centre) > 0.999
+
+
+def test_soften_is_a_box_average_and_keeps_the_size():
+    image = np.random.default_rng(0).integers(0, 255, (40, 50, 3)).astype(np.uint8)
+    blurred = soften(image, radius=4)
+    assert blurred.shape == image.shape
+    np.testing.assert_allclose(blurred[20, 30], image[16:25, 26:35].mean((0, 1)), atol=0.05)
+
+
+def test_flat_ground_is_drawn_without_stripes():
+    # Up close one photo pixel covers many screen pixels, which must not be taken for a wall.
+    rgb, height = scene()
+    frame = render_frame(rgb, height, look_north(altitude=8, pitch=0.9), size=(960, 720),
+                         metres_per_pixel=1, sky=SKY)
+    ground = frame[(frame != SKY).any(-1)]
+    assert len(np.unique(ground, axis=0)) == 1
+
+
+def test_walls_do_not_repeat_the_roof_edge_as_streaks():
+    # A photo from above has no walls in it. Copying the edge pixel down draws a barcode.
+    rgb, height = scene()
+    rgb[60:100, 60:140] = np.random.default_rng(0).integers(0, 255, (40, 80, 1))
+    height[60:100, 60:140] = 40
+    frame = render_frame(rgb, height, look_north(altitude=30), size=(240, 180),
+                         metres_per_pixel=1, sky=SKY)
+    wall = frame[92, 90:150, 0].astype(float)
+    assert wall.std() < 15

@@ -10,6 +10,9 @@ from dataclasses import dataclass
 import numpy as np
 
 
+WALL_METRES = 1.5  # a jump this big between neighbouring points is a wall
+
+
 @dataclass
 class Camera:
     x: float  # column in the photo, pixels
@@ -26,6 +29,16 @@ def hillshade(height: np.ndarray, metres_per_pixel: float) -> np.ndarray:
     normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
     sun = np.array([-0.5, -0.5, 0.7]) / np.linalg.norm([-0.5, -0.5, 0.7])
     return 0.55 + 0.65 * np.clip(normal @ sun, 0, 1)
+
+
+def soften(rgb: np.ndarray, radius: int = 4) -> np.ndarray:
+    """Box blur. Used for walls, which a photo from above does not show."""
+    size = 2 * radius + 1
+    margin = (radius + 1, radius)
+    total = np.pad(rgb.astype(np.float64), (margin, margin, (0, 0)), "edge").cumsum(0).cumsum(1)
+    corners = (total[size:, size:] - total[:-size, size:]
+               - total[size:, :-size] + total[:-size, :-size])
+    return corners / size**2
 
 
 def render_frame(
@@ -74,13 +87,17 @@ def render_frame(
     frame = np.empty((rows, width, 3), np.float32)
     frame[:] = sky
     hit = first < steps
-    # Below the near edge of the photo there is no ground, only the first point's own column.
     hit_rows, hit_columns = np.nonzero(hit)
     at = first[hit]
     source = (line[at, hit_columns], column[at, hit_columns])
     colour = rgb[source].astype(np.float32)
     if shade:
         colour = colour * hillshade(height, metres_per_pixel)[source][:, None]
+        # Pixels below a roof edge show the wall, where the terrain jumps up from the point before.
+        jump = terrain[at, hit_columns] - terrain[np.maximum(at - 1, 0), hit_columns]
+        wall = (jump > WALL_METRES) & (hit_rows - screen[at, hit_columns] > 1)
+        row, col = source
+        colour[wall] = 0.6 * soften(rgb)[row[wall], col[wall]]
     frame[hit_rows, hit_columns] = colour
     return frame.clip(0, 255).astype(np.uint8)
 
