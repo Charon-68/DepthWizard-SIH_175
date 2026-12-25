@@ -89,18 +89,28 @@ def _note_smaller(factor: int, shape, notes: list[str]) -> None:
                      "pixels, to fit in memory. Cut out a part to keep its full detail")
 
 
-def _read_tiff(path: Path, most_pixels: int) -> Photo:
+def _read_tiff(path: Path, most_pixels: int, chosen: tuple[int, ...] | None) -> Photo:
     notes = []
     with rasterio.open(path, driver="GTiff") as file:
         shape, factor = _smaller(file.shape, most_pixels)
         colours = [ColorInterp.red, ColorInterp.green, ColorInterp.blue]
         kinds = list(file.colorinterp)
-        if all(colour in kinds for colour in colours):
+        if chosen:
+            if len(chosen) != 3 or not all(1 <= band <= file.count for band in chosen):
+                raise PhotoError(f"name three bands between 1 and {file.count} for red, green and "
+                                 "blue")
+            bands = list(chosen)
+        elif all(colour in kinds for colour in colours):
             bands = [kinds.index(colour) + 1 for colour in colours]
         else:
             plain = [i + 1 for i, kind in enumerate(kinds) if kind != ColorInterp.alpha]
             bands = plain[:3] if len(plain) >= 3 else plain[:1] * 3
-            if len(plain) > 3:
+            if len(plain) == 4:
+                bands = plain[2::-1]
+                notes.append("the file does not name its four bands, so they were read as blue, "
+                             "green, red and infrared, the order of most satellites. If the "
+                             "colours look wrong, state the colour bands (--bands) as 1 2 3")
+            elif len(plain) > 3:
                 notes.append("the file does not say which bands are red, green and blue, so the "
                              "first three were used")
         if np.dtype(file.dtypes[0]).kind not in "uif":
@@ -154,8 +164,11 @@ def _read_picture(path: Path, most_pixels: int) -> tuple[Photo, int]:
 
 
 def read_photo(path: str | Path, metres_per_pixel: float | None = None,
-               most_pixels: int = MOST_PIXELS) -> Photo:
-    """`metres_per_pixel` is for photos without coordinates. It may stay unknown."""
+               most_pixels: int = MOST_PIXELS, bands: tuple[int, ...] | None = None) -> Photo:
+    """
+    metres_per_pixel   for photos without coordinates. It may stay unknown
+    bands              the numbers of the red, green and blue band of a TIFF, counted from 1
+    """
     path = Path(path)
     if path.is_dir():
         raise PhotoError(f"{path} is a folder. Give one photo")
@@ -173,7 +186,7 @@ def read_photo(path: str | Path, metres_per_pixel: float | None = None,
             warnings.simplefilter("ignore", NotGeoreferencedWarning)
             warnings.simplefilter("ignore", Image.DecompressionBombWarning)  # checked above
             if start[:2] in (b"II", b"MM"):
-                photo, factor = _read_tiff(path, most_pixels), 1
+                photo, factor = _read_tiff(path, most_pixels, bands), 1
             else:
                 photo, factor = _read_picture(path, most_pixels)
     except PhotoError:

@@ -177,3 +177,27 @@ def test_a_photo_of_nothing_gets_a_warning(tmp_path):
     assert any("one colour" in note for note in read_photo(tmp_path / "black.png").notes)
     Image.fromarray(picture()).save(tmp_path / "real.png")
     assert not any("one colour" in note for note in read_photo(tmp_path / "real.png").notes)
+
+
+def test_four_unnamed_satellite_bands_are_blue_green_red_infrared(tmp_path):
+    """Cartosat, Sentinel-2 and others order them by wavelength. Aerial files say what is red."""
+    red, green, blue = (np.full((60, 80), v, np.uint16) for v in (900, 600, 300))
+    red[:5], green[:5], blue[:5] = 100, 100, 100  # a dark corner, so that there is a range
+    infrared = np.full((60, 80), 1000, np.uint16)
+    path = write_tiff(tmp_path / "a.tif", [blue, green, red, infrared], photometric="MINISBLACK")
+    photo = read_photo(path)
+    assert photo.rgb[30, 30, 0] > photo.rgb[30, 30, 1] > photo.rgb[30, 30, 2]
+    assert any("infrared" in note and "--bands" in note for note in photo.notes)
+    chosen = read_photo(path, bands=(1, 2, 3))
+    assert chosen.rgb[30, 30, 2] > chosen.rgb[30, 30, 0] and not any(
+        "infrared" in note for note in chosen.notes)
+    eight = write_tiff(tmp_path / "b.tif", [b // 4 for b in (red, green, blue, infrared)],
+                       photometric="RGB", alpha="NO")
+    assert read_photo(eight).rgb[30, 30, 0] > read_photo(eight).rgb[30, 30, 2]
+
+
+@pytest.mark.parametrize("bands", [(1, 2), (1, 2, 9), (0, 1, 2)])
+def test_bands_that_do_not_exist_are_refused(tmp_path, bands):
+    path = write_tiff(tmp_path / "a.tif", picture().transpose(2, 0, 1))
+    with pytest.raises(PhotoError, match="band"):
+        read_photo(path, bands=bands)

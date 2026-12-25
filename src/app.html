@@ -38,7 +38,7 @@ p { margin: 0; }
 .drop input { position: absolute; opacity: 0; pointer-events: none; }
 label.row { display: block; margin-top: 16px; font-weight: 600; }
 .hint { color: var(--soft); font-size: .88rem; font-weight: 400; display: block; }
-input[type=number], input[type=file].plain, select {
+input[type=number], input[type=text], input[type=file].plain, select {
   width: 100%; margin-top: 6px; padding: 9px 10px; font: inherit; color: var(--ink);
   background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
 }
@@ -107,6 +107,10 @@ li + li { margin-top: 6px; }
       </label>
       <details>
         <summary>Elevation and checking (GeoTIFF only)</summary>
+        <label class="row" for="bands">Bands of red, green and blue
+          <span class="hint">Only if the colours look wrong. For example 3 2 1.</span>
+          <input type="text" id="bands" inputmode="numeric" autocomplete="off">
+        </label>
         <label class="row" for="elevation">Elevation model
           <span class="hint">The coarse ground heights that the photo's detail is added to.</span>
           <select id="elevation">
@@ -272,7 +276,8 @@ $("start").onsubmit = event => {
   const scale = $("scale").value;
   run(async () => {
     const { id } = await ask("POST", "/jobs", JSON.stringify({
-      metres_per_pixel: scale ? Number(scale) : null, elevation: $("elevation").value,
+      metres_per_pixel: scale ? Number(scale) : null,
+      bands: $("bands").value.match(/\d+/g)?.map(Number) ?? null, elevation: $("elevation").value,
       ...Object.fromEntries(["detail", "datum", "dem_datum", "reference_datum"].map(k => [k, $(k).value])) }));
     const files = { photo };
     for (const kind of ["dem", "points", "reference"]) files[kind] = $(kind).files[0];

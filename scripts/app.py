@@ -65,7 +65,10 @@ class Jobs:
         scale = settings.get("metres_per_pixel")
         if scale is not None and not isinstance(scale, int | float):
             raise Refused(400, "the metres per pixel must be a number")
-        self.all[name] = {"state": "new", "step": "", "scale": scale, "files": {},
+        bands = settings.get("bands")
+        if bands and not (isinstance(bands, list) and all(type(band) is int for band in bands)):
+            raise Refused(400, "the colour bands must be three whole numbers, such as 3 2 1")
+        self.all[name] = {"state": "new", "step": "", "scale": scale, "files": {}, "bands": bands,
                           "elevation": "none" if settings.get("elevation") == "none"
                           else "copernicus", "detail": settings.get("detail") != "none",
                           **{key: settings.get(key) if settings.get(key) in DATUMS else None
@@ -95,7 +98,7 @@ class Jobs:
         with self.turn:
             try:
                 job.update(state="working", step="Reading the photo")
-                photo = read_photo(files["photo"], job["scale"])
+                photo = read_photo(files["photo"], job["scale"], bands=job["bands"])
                 job["step"] = "Finding the elevation around the photo"
                 source = files.get("dem", job["elevation"])
                 elevation = find_elevation(photo, source, CACHE, job["dem_datum"])

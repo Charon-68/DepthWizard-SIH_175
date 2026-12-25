@@ -35,6 +35,8 @@ def main(argv=None) -> dict[str, Path]:
     parser = argparse.ArgumentParser(description="Heights and a 3D view from one overhead photo.")
     parser.add_argument("photo", type=Path, help="PNG, JPG, TIFF or GeoTIFF")
     parser.add_argument("--metres-per-pixel", type=float, help="for photos without coordinates")
+    parser.add_argument("--bands", type=int, nargs=3, metavar=("RED", "GREEN", "BLUE"),
+                        help="numbers of the colour bands in a TIFF that does not name them")
     parser.add_argument("--dem", default="copernicus", metavar="FILE",
                         help="elevation model as GeoTIFF, or 'none' for heights above ground")
     parser.add_argument("--dem-datum", choices=DATUMS,
@@ -59,7 +61,7 @@ def main(argv=None) -> dict[str, Path]:
 
     began = time.time()
     try:
-        photo = read_photo(args.photo, args.metres_per_pixel)
+        photo = read_photo(args.photo, args.metres_per_pixel, bands=args.bands)
         elevation = find_elevation(photo, args.dem, CACHE, args.dem_datum)
         points = read_points(args.points, photo) if args.points and photo.crs else args.points
         reference = read_elevation(args.reference, args.reference_datum) if args.reference \

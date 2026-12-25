@@ -200,3 +200,10 @@ def test_zero_levels_chosen_in_the_page_are_used(server, photo, hill, tmp_path):
     (tmp_path / "got.tif").write_bytes(ask(server, "GET", f"/jobs/{job}/surface_height.tif")[1])
     with rasterio.open(tmp_path / "got.tif") as file:
         assert file.read(1).mean() > 512 + 30  # here the ellipsoid lies well above the sea
+
+
+def test_colour_bands_can_be_stated_in_the_page(server, photo):
+    _, state = new_job(server, {"photo": photo}, bands=[3, 2, 9])
+    assert state["state"] == "failed" and "band" in state["error"]
+    assert ask(server, "POST", "/jobs", json.dumps({"bands": ["1", 2, 3]}))[0] == 400
+    assert ask(server, "POST", "/jobs", json.dumps({"bands": "321"}))[0] == 400
