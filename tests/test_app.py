@@ -1,0 +1,163 @@
+"""The local web app, over real HTTP, with a tiny model and no internet."""
+
+import http.client
+import json
+import threading
+import time
+
+import numpy as np
+import pytest
+import rasterio
+
+from scripts import app
+from src import terrain
+from src.height_model import HeightModel
+from src.networks import build
+from tests.test_photo import picture, write_tiff
+
+
+@pytest.fixture
+def server(tmp_path, monkeypatch):
+    monkeypatch.setattr(terrain, "copernicus_address",
+                        lambda name: "/vsicurl/http://127.0.0.1:9/none.tif")
+    monkeypatch.setattr(app, "CACHE", tmp_path / "cache")
+    model = HeightModel(build("unet", width=8).eval(), 0.5, "unet", {"width": 8})
+    running = app.make_server(model, tmp_path / "jobs", port=0)
+    threading.Thread(target=running.serve_forever, daemon=True).start()
+    yield running
+    running.shutdown()
+    running.server_close()
+
+
+def ask(server, method, path, body=None, headers=None):
+    link = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=30)
+    link.request(method, path, body, headers or {})
+    answer = link.getresponse()
+    data = answer.read()
+    link.close()
+    return answer.status, data, answer.headers
+
+
+def new_job(server, files, **settings):
+    status, data, _ = ask(server, "POST", "/jobs", json.dumps(settings))
+    assert status == 200, data
+    job = json.loads(data)["id"]
+    for kind, path in files.items():
+        status, data, _ = ask(server, "PUT", f"/jobs/{job}/{kind}", path.read_bytes(),
+                              {"X-Name": path.name})
+        assert status == 200, data
+    assert ask(server, "POST", f"/jobs/{job}/start")[0] == 200
+    for _ in range(300):
+        state = json.loads(ask(server, "GET", f"/jobs/{job}")[1])
+        if state["state"] in ("done", "failed"):
+            return job, state
+        time.sleep(0.1)
+    raise AssertionError(state)
+
+
+@pytest.fixture
+def photo(tmp_path):
+    return write_tiff(tmp_path / "town.tif", picture(120, 160).transpose(2, 0, 1))
+
+
+@pytest.fixture
+def hill(tmp_path):
+    return write_tiff(tmp_path / "dem.tif", np.full((1, 40, 40), 512, np.float32),
+                      transform=rasterio.transform.from_origin(499_500, 2_000_500, 30, 30))
+
+
+def test_photo_elevation_and_reference_give_files_a_view_and_scores(server, photo, hill, tmp_path):
+    job, state = new_job(server, {"photo": photo, "dem": hill, "reference": hill})
+    assert state["state"] == "done" and state["kind"] == "absolute", state
+    assert state["scores"]["RMSE"] is not None and state["baseline"]["RMSE"] is not None
+    status, data, headers = ask(server, "GET", f"/jobs/{job}/surface_height.tif")
+    assert status == 200 and "attachment" in headers["Content-Disposition"]
+    (tmp_path / "got.tif").write_bytes(data)
+    with rasterio.open(tmp_path / "got.tif") as file:
+        assert abs(file.read(1).mean() - 512) < 1
+    assert ask(server, "GET", f"/jobs/{job}/view.html")[0] == 200
+
+
+def test_the_3d_view_may_load_its_own_parts_and_nothing_else(server, photo):
+    job, _ = new_job(server, {"photo": photo})
+    _, page, headers = ask(server, "GET", f"/jobs/{job}/view.html")
+    assert b"url(data:font/" in page and b'src="data:image/' in page
+    rules = dict(rule.split(maxsplit=1) for rule in
+                 headers["Content-Security-Policy"].split("; "))
+    assert rules == {"default-src": "'none'", "script-src": "'unsafe-inline'",
+                     "style-src": "'unsafe-inline'", "img-src": "data:", "font-src": "data:"}
+
+
+def test_mistakes_reach_the_page_as_one_sentence(server, tmp_path):
+    (tmp_path / "bad.png").write_bytes(b"this is not a picture")
+    _, state = new_job(server, {"photo": tmp_path / "bad.png"})
+    assert state["state"] == "failed" and "not a picture" in state["error"]
+    assert "Traceback" not in state["error"] and str(tmp_path) not in state["error"]
+
+
+def test_an_unknown_scale_can_be_given(server, tmp_path):
+    from PIL import Image
+    Image.fromarray(picture(120, 160)).save(tmp_path / "a.png")
+    assert new_job(server, {"photo": tmp_path / "a.png"})[1]["kind"] == "relative"
+    _, state = new_job(server, {"photo": tmp_path / "a.png"}, metres_per_pixel=0.6)
+    assert state["kind"] == "above ground"
+
+
+def test_the_page_is_served_with_strict_rules(server):
+    status, data, headers = ask(server, "GET", "/")
+    assert status == 200 and b"<html" in data
+    assert "default-src 'none'" in headers["Content-Security-Policy"]
+    assert b"http://" not in data and b"https://" not in data.replace(b"https://github.com", b"")
+
+
+@pytest.mark.parametrize("path", [
+    "/../src/app.py", "/jobs/../../README.md", "/jobs/nothing", "/jobs/nothing/view.html",
+    "/%2e%2e/README.md", "/jobs/"])
+def test_paths_cannot_leave_the_job_folder(server, path):
+    assert ask(server, "GET", path)[0] == 404
+
+
+def test_other_websites_cannot_use_the_app(server):
+    """A page on the internet can send requests to this address, but not with these headers."""
+    port = server.server_port
+    assert ask(server, "GET", "/", headers={"Host": "evil.example"})[0] == 403
+    assert ask(server, "POST", "/jobs", "{}", {"Origin": "http://evil.example"})[0] == 403
+    assert ask(server, "POST", "/jobs", "{}", {"Origin": f"http://localhost:{port}"})[0] == 200
+
+
+def test_too_large_uploads_are_refused_before_reading(server):
+    job = json.loads(ask(server, "POST", "/jobs", "{}")[1])["id"]
+    status, data, _ = ask(server, "PUT", f"/jobs/{job}/photo", b"",
+                          {"Content-Length": str(10**12), "X-Name": "a.tif"})
+    assert status == 413 and b"large" in data
+
+
+def test_a_job_without_a_photo_is_refused(server):
+    job = json.loads(ask(server, "POST", "/jobs", "{}")[1])["id"]
+    assert ask(server, "POST", f"/jobs/{job}/start")[0] == 400
+
+
+def test_an_unexpected_error_does_not_stop_the_app(server, photo, monkeypatch):
+    def broken(*args, **more):
+        raise RuntimeError("secret detail")
+
+    monkeypatch.setattr(app, "estimate", broken)
+    _, state = new_job(server, {"photo": photo})
+    assert state["state"] == "failed" and "secret detail" not in state["error"]
+    monkeypatch.undo()
+    assert new_job(server, {"photo": photo})[1]["state"] == "done"
+
+
+def test_the_page_can_follow_a_large_photo(server, photo, hill, monkeypatch):
+    seen = []
+    whole = HeightModel.heights
+
+    def followed(self, image, pixel, tell, **more):
+        def note(share):
+            tell(share)
+            seen.extend(job.get("share") for job in server.RequestHandlerClass.jobs.all.values())
+        return whole(self, image, pixel, tell=note, **more)
+
+    monkeypatch.setattr(HeightModel, "heights", followed)
+    _, state = new_job(server, {"photo": photo, "dem": hill})
+    assert state["state"] == "done" and seen[-1] == 1 and "share" not in state
