@@ -30,7 +30,7 @@ from src.terrain import read_elevation, read_points
 from src.weights import find_model
 
 PAGE = Path(__file__).resolve().parents[1] / "src" / "app.html"
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+SAMPLES = Path(__file__).resolve().parents[1] / "examples"
 KINDS = ("photo", "dem", "points", "reference")
 RESULTS = {"view.html": "text/html; charset=utf-8", "surface_height.tif": "image/tiff",
            "height_above_ground.tif": "image/tiff", "relative_height.tif": "image/tiff",
@@ -38,6 +38,11 @@ RESULTS = {"view.html": "text/html; charset=utf-8", "surface_height.tif": "image
 MOST_BYTES = 2 * 10**9
 KEEP_FREE = 10**9  # bytes left on the disk whatever is uploaded
 BLOCK = 1 << 20
+
+
+def samples() -> dict[str, Path]:
+    """The photos that come with DepthWizard, by name."""
+    return {path.parent.name: path.parent for path in sorted(SAMPLES.glob("*/about.json"))}
 
 
 class Refused(Exception):
@@ -65,10 +70,10 @@ class Jobs:
         (self.folder / name).mkdir(parents=True)
         return name
 
-    def example(self) -> str:
+    def sample(self, folder: Path) -> str:
         name = self.new({})
         for kind in KINDS:
-            for path in EXAMPLES.glob(f"{kind}.*"):
+            for path in folder.glob(f"{kind}.*"):
                 self.all[name]["files"][kind] = path
         return name
 
@@ -169,14 +174,25 @@ class Handler(BaseHTTPRequestHandler):
             raise Refused(404, "there is nothing here")
         return parts[1]
 
+    def _sample(self, parts: list[str]) -> Path:
+        if parts[1] not in samples():
+            raise Refused(404, "there is nothing here")
+        return samples()[parts[1]]
+
     def _get(self, parts: list[str]) -> None:
         if not parts:
             nonce = secrets.token_urlsafe(16)
             page = PAGE.read_text().replace("{{nonce}}", nonce)
-            page = page.replace("{{example}}", "" if any(EXAMPLES.glob("photo.*")) else "hidden")
             self._send(200, page.encode(), "text/html; charset=utf-8",
                        f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'"
-                       "; img-src data: blob:; connect-src 'self'; frame-src 'self'")
+                       "; img-src 'self'; connect-src 'self'; frame-src 'self'")
+            return
+        if parts == ["samples"]:
+            self._say(200, samples=[{"name": name, **json.loads((path / "about.json").read_text())}
+                                    for name, path in samples().items()])
+            return
+        if len(parts) == 3 and parts[0] == "samples" and parts[2] == "small.jpg":
+            self._send(200, (self._sample(parts) / "small.jpg").read_bytes(), "image/jpeg")
             return
         name = self._job(parts)
         if len(parts) == 2:
@@ -202,8 +218,8 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as error:
                 raise Refused(400, "the settings cannot be read") from error
             self._say(200, id=self.jobs.new(settings))
-        elif parts == ["example"]:
-            name = self.jobs.example()
+        elif len(parts) == 3 and parts[0] == "samples" and parts[2] == "start":
+            name = self.jobs.sample(self._sample(parts))
             self.jobs.start(name)
             self._say(200, id=name)
         elif len(parts) == 3 and parts[2] == "start":

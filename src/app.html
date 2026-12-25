@@ -53,6 +53,16 @@ button, .button {
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+#samples { margin-top: 32px; }
+.samples { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-top: 12px; }
+.samples button {
+  padding: 0; overflow: hidden; text-align: left; color: var(--ink); font-weight: 400;
+  background: var(--card); border-color: var(--line); display: flex; flex-direction: column;
+}
+.samples button:hover { border-color: var(--accent); }
+.samples img { width: 100%; height: 150px; object-fit: cover; display: block; }
+.samples span { padding: 12px 14px 14px; font-size: .9rem; color: var(--soft); }
+.samples strong { display: block; font-size: 1rem; color: var(--ink); }
 #busy { margin-top: 20px; }
 progress { width: 100%; height: 8px; accent-color: var(--accent); margin-top: 10px; }
 #error { color: var(--bad); font-weight: 600; margin-top: 16px; }
@@ -86,8 +96,8 @@ li + li { margin-top: 6px; }
       <input type="file" id="photo" accept=".png,.jpg,.jpeg,.tif,.tiff,.webp,.bmp">
       <strong id="chosen">Drop a photo here, or click to choose</strong>
       <span>It must be taken from straight above, by a drone, plane or satellite.</span>
-      <span id="kind">PNG or JPG gives heights above ground.<br>GeoTIFF gives heights above sea
-        level, because it knows its place.</span>
+      <span id="kind">A GeoTIFF knows its place and gives heights in metres above sea level.<br>
+        A PNG or JPG gives relative heights, or metres above ground when you state its scale.</span>
     </label>
     <div class="card">
       <h2>About the photo</h2>
@@ -118,11 +128,14 @@ li + li { margin-top: 6px; }
       </details>
       <div class="actions">
         <button id="go" disabled>Estimate heights</button>
-        <button type="button" class="quiet" id="example" {{example}}>Try the example</button>
       </div>
     </div>
   </form>
   <p id="error" role="alert" hidden></p>
+  <section id="samples" hidden>
+    <h2>Or try one of these. They also work without internet.</h2>
+    <div class="samples"></div>
+  </section>
 
   <section id="busy" class="card" hidden aria-live="polite">
     <h2 id="step">Sending the photo</h2>
@@ -193,11 +206,11 @@ function fail(message) {
   $("error").textContent = message;
   $("error").hidden = false;
   $("busy").hidden = true;
-  $("start").hidden = false;
+  $("start").hidden = $("samples").hidden = false;
 }
 
-async function run(begin) {
-  $("error").hidden = $("done").hidden = $("start").hidden = true;
+async function run(begin, title) {
+  $("error").hidden = $("done").hidden = $("start").hidden = $("samples").hidden = true;
   $("busy").hidden = false;
   $("step").textContent = "Sending the photo";
   const began = Date.now();
@@ -209,7 +222,7 @@ async function run(begin) {
     for (;;) {
       const job = await ask("GET", `/jobs/${id}`);
       if (job.state === "failed") throw new Error(job.error);
-      if (job.state === "done") { show(id, job); break; }
+      if (job.state === "done") { show(id, job, title); break; }
       $("step").textContent = job.step;
       if (job.share === undefined) $("share").removeAttribute("value");
       else $("share").value = job.share;
@@ -239,15 +252,29 @@ $("start").onsubmit = event => {
     return id;
   });
 };
-$("example").onclick = () => {
-  choose(null);
-  run(async () => (await ask("POST", "/example")).id);
-};
 
-function show(id, job) {
+async function offerSamples() {
+  const { samples } = await ask("GET", "/samples");
+  $("samples").querySelector("div").replaceChildren(...samples.map(({ name, title, text }) => {
+    const card = document.createElement("button");
+    const picture = Object.assign(new Image(320, 200), { src: `/samples/${name}/small.jpg`, alt: "" });
+    const words = document.createElement("span");
+    words.append(Object.assign(document.createElement("strong"), { textContent: title }), text);
+    card.append(picture, words);
+    card.onclick = () => {
+      choose(null);
+      run(async () => (await ask("POST", `/samples/${name}/start`)).id, title);
+    };
+    return card;
+  }));
+  $("samples").hidden = !samples.length;
+}
+offerSamples().catch(() => {});  // the page also works without them
+
+function show(id, job, title) {
   $("busy").hidden = true;
   $("done").hidden = false;
-  $("title").textContent = photo ? photo.name : "Example";
+  $("title").textContent = title || photo.name;
   $("meaning").textContent = {
     absolute: `Heights in metres above ${job.datum}`,
     "above ground": "Heights in metres above the ground",
@@ -265,7 +292,7 @@ function show(id, job) {
     }));
   const again = document.createElement("button");
   again.textContent = "Another photo";
-  again.onclick = () => { $("done").hidden = true; $("start").hidden = false; $("view").src = "about:blank"; };
+  again.onclick = () => { $("done").hidden = true; $("start").hidden = $("samples").hidden = false; $("view").src = "about:blank"; };
   $("files").append(again);
 
   $("scores").hidden = !job.scores;

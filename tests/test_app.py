@@ -47,10 +47,14 @@ def new_job(server, files, **settings):
                               {"X-Name": path.name})
         assert status == 200, data
     assert ask(server, "POST", f"/jobs/{job}/start")[0] == 200
-    for _ in range(300):
+    return job, finished(server, job)
+
+
+def finished(server, job):
+    for _ in range(600):
         state = json.loads(ask(server, "GET", f"/jobs/{job}")[1])
         if state["state"] in ("done", "failed"):
-            return job, state
+            return state
         time.sleep(0.1)
     raise AssertionError(state)
 
@@ -161,3 +165,25 @@ def test_the_page_can_follow_a_large_photo(server, photo, hill, monkeypatch):
     monkeypatch.setattr(HeightModel, "heights", followed)
     _, state = new_job(server, {"photo": photo, "dem": hill})
     assert state["state"] == "done" and seen[-1] == 1 and "share" not in state
+
+
+def test_the_bundled_samples_are_listed_and_run_without_internet(server):
+    samples = json.loads(ask(server, "GET", "/samples")[1])["samples"]
+    assert {s["name"] for s in samples} == {"town", "valley", "picture"}
+    assert all(s["title"] and s["text"] for s in samples)
+    status, data, headers = ask(server, "GET", "/samples/town/small.jpg")
+    assert status == 200 and headers["Content-Type"] == "image/jpeg" and data[:2] == b"\xff\xd8"
+    kinds = {}
+    for name in ("valley", "picture"):
+        status, data, _ = ask(server, "POST", f"/samples/{name}/start")
+        assert status == 200
+        kinds[name] = finished(server, json.loads(data)["id"])
+    assert kinds["valley"]["kind"] == "absolute" and kinds["valley"]["scores"]["RMSE"] > 0
+    assert kinds["picture"]["kind"] == "relative" and kinds["picture"]["scores"] is None
+    assert "relative_height.tif" in kinds["picture"]["results"]
+
+
+@pytest.mark.parametrize("path", ["/samples/nothing/small.jpg", "/samples/../small.jpg",
+                                  "/samples/town/photo.tif", "/samples/town/../../README.md"])
+def test_only_the_previews_of_samples_are_served(server, path):
+    assert ask(server, "GET", path)[0] == 404
