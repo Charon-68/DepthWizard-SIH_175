@@ -243,14 +243,16 @@ def adjust_to_points(photo: Photo, heights: np.ndarray, points) -> tuple[np.ndar
     return (heights + plane).astype(np.float32), note
 
 
-def write_geotiff(path: Path, heights: np.ndarray, photo: Photo, what: str, datum: str) -> None:
-    """32-bit heights in metres, with the photo's coordinates when it has any."""
+def write_geotiff(path: Path, heights: np.ndarray, photo: Photo, what: str, datum: str,
+                  unit: str | None = "metre") -> None:
+    """32-bit heights, with the photo's coordinates when it has any."""
     place = {"crs": photo.crs, "transform": photo.transform} if photo.crs else {}
     with rasterio.open(path, "w", driver="GTiff", count=1, height=heights.shape[0],
                        width=heights.shape[1], dtype="float32", nodata=MISSING, compress="deflate",
                        predictor=3, tiled=True, bigtiff="if_safer", **place) as file:
         file.write(np.nan_to_num(heights, nan=MISSING).astype(np.float32), 1)
-        file.units = ("metre",)
+        if unit:
+            file.units = (unit,)
         file.set_band_description(1, what)
         file.update_tags(heights=f"metres above {datum}" if datum else what,
                          made_by="DepthWizard: estimated from one photo, not measured")

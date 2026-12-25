@@ -33,7 +33,8 @@ PAGE = Path(__file__).resolve().parents[1] / "src" / "app.html"
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 KINDS = ("photo", "dem", "points", "reference")
 RESULTS = {"view.html": "text/html; charset=utf-8", "surface_height.tif": "image/tiff",
-           "height_above_ground.tif": "image/tiff", "about.json": "application/json"}
+           "height_above_ground.tif": "image/tiff", "relative_height.tif": "image/tiff",
+           "about.json": "application/json"}
 MOST_BYTES = 2 * 10**9
 KEEP_FREE = 10**9  # bytes left on the disk whatever is uploaded
 BLOCK = 1 << 20

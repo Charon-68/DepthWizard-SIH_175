@@ -142,10 +142,15 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
     """Write the heights as GeoTIFF and a small description. Returns the files by name."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    files = {"above_ground": folder / "height_above_ground.tif", "about": folder / "about.json"}
-    unit = "relative heights, scale unknown" if result.kind == "relative" else \
-        "estimated height above ground"
-    write_geotiff(files["above_ground"], result.above_ground, result.photo, unit, "")
+    files = {"about": folder / "about.json"}
+    if result.kind == "relative":
+        files["relative"] = folder / "relative_height.tif"
+        write_geotiff(files["relative"], result.above_ground, result.photo,
+                      "relative height, no unit", "", unit=None)
+    else:
+        files["above_ground"] = folder / "height_above_ground.tif"
+        write_geotiff(files["above_ground"], result.above_ground, result.photo,
+                      "estimated height above ground", "")
     if result.surface is not None:
         files["surface"] = folder / "surface_height.tif"
         write_geotiff(files["surface"], result.surface, result.photo, "estimated surface height",

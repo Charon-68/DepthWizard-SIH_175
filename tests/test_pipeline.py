@@ -146,3 +146,16 @@ def test_another_zero_level_is_noticed_and_also_scored_without_it(geotiff, model
     close = Elevation(flat.heights + 3, flat.crs, flat.transform, "lidar.tif", "sea")
     assert not any("zero level" in note
                    for note in estimate(read_photo(geotiff), model, flat, reference=close).notes)
+
+
+def test_relative_heights_never_claim_metres(tmp_path, model):
+    """ISRO: a picture without coordinates has no metric scale. The file must not suggest one."""
+    Image.fromarray(picture(60, 70)).save(tmp_path / "a.png")
+    files = save(estimate(read_photo(tmp_path / "a.png"), model), tmp_path / "out")
+    assert files["relative"].name == "relative_height.tif" and "above_ground" not in files
+    with rasterio.open(files["relative"]) as file:
+        assert file.units == (None,) and file.descriptions == ("relative height, no unit",)
+        assert "metre" not in json.dumps(file.tags())
+    known = save(estimate(read_photo(tmp_path / "a.png", 0.5), model), tmp_path / "known")
+    with rasterio.open(known["above_ground"]) as file:
+        assert file.units == ("metre",)
