@@ -7,7 +7,7 @@ GAMUS's own splits are not enough: it has no New York validation tiles, and in W
 almost every test tile touches a training tile. The rules here:
 
 - test: official test tiles, never scored before, away from every tile an earlier model used;
-- val: official validation tiles for DC and Philadelphia, and for New York the northern part of
+- val: official validation tiles for DC and Philadelphia, and for New York the western edge of
   the official training area, which no training tile touches;
 - train: official training tiles that touch no validation or test tile.
 """
@@ -21,9 +21,11 @@ from src.gamus_dataset import tile_id
 
 OUT = Path("splits/v2.json")
 TILES = {"test": 50, "val": 20, "train": 320}  # per city
-NYC_COLUMNS = 185  # New York ids count along rows: drawn this way they give the city's outline
-NYC_VAL_ROWS = range(123, 137)  # the northern part of the official training area
-PHL_GAP = 100  # Philadelphia ids have no known grid, so keep far away in numbers instead
+# New York ids count down columns of 185 tiles, from the west: the borders of tiles n and n + 1
+# match, and so do those of n and n + 185. Official test tiles end at column 123.
+NYC_COLUMN = 185
+NYC_VAL_COLUMNS = range(123, 137)
+PHL_GAP = 100  # Philadelphia's columns differ in length, up to about 96 ids, so skip a whole one
 
 # The 18 test tiles and the 52 train and validation tiles behind the first published model.
 SCORED_BEFORE = Path("splits/v1_test.txt")
@@ -31,10 +33,10 @@ USED_BEFORE = Path("splits/v1_train_val.txt")
 
 
 def grid(tile: str) -> tuple[str, int, int]:
-    """City, row and column. Philadelphia gives its number as the column."""
+    """City and two grid positions. Only the distances matter, so their order does not."""
     city, *numbers = tile.split("_")
     if city == "NYC":
-        return city, *divmod(int(numbers[0]), NYC_COLUMNS)
+        return city, *divmod(int(numbers[0]), NYC_COLUMN)
     if city == "PHL":
         return city, 0, int(numbers[0])
     return city, int(numbers[0]), int(numbers[1])
@@ -73,7 +75,7 @@ def choose(official: dict[str, list[str]], scored: list[str], used: list[str]) -
 
         if city == "NYC":
             val_pool = [("train", p) for p in of_city["train"]
-                        if grid(tile_id(p))[1] in NYC_VAL_ROWS]
+                        if grid(tile_id(p))[1] in NYC_VAL_COLUMNS]
         else:
             val_pool = [("val", p) for p in of_city["val"]]
         test_ids = [tile_id(p) for p in test]
