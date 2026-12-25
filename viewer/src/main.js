@@ -244,12 +244,14 @@ function showWater() {
   view.setWater(flood, level);
   const now = flood.at(level, map.pixel);
   const whole = flood.known < layerNow().codes.length ? "known area" : "scene"; // without the gaps
+  const why = Number.isNaN(layerNow().at(source.row, source.column)) ? "no height at the source"
+    : "the source is dry";
   $("water-title").textContent = `Flood on the ${state.layer.toLowerCase()}`;
   $("water-level").value = level;
   $("water-level").setAttribute("aria-valuetext", heightText(level));
   $("water-text").textContent = heightText(level);
   $("water-numbers").replaceChildren(...pairs([
-    ["Flooded area", now.pixels ? areaText(now.area) : "none, the source is dry"],
+    ["Flooded area", now.pixels ? areaText(now.area) : `none, ${why}`],
     [`Share of the ${whole}`, shareText(now.share)],
     ["Greatest depth", now.pixels ? heightText(now.deepest) : "none"],
     ["Mean depth", now.pixels ? heightText(now.mean) : "none"]]));
@@ -260,7 +262,7 @@ function showWater() {
     if (!state.flooding) return;
     $("water-said").textContent = now.pixels ? `${areaText(now.area)} under water, `
       + `${shareText(now.share)} of the ${whole}, up to ${heightText(now.deepest)} deep.`
-      : "Nothing is under water: the source is dry.";
+      : `Nothing is under water: ${why}.`;
     if (state.reading) showReading();
   }, 400);
 }
@@ -470,8 +472,8 @@ function movePins() {
     [p, heightText(layerNow().at(p.row, p.column))]));
   if (state.along) wanted.set("along", [state.along, ""]);
   if (state.flooding) {
-    const { source } = state.water;
-    wanted.set("source", [source, `Source ${heightText(layerNow().at(source.row, source.column))}`]);
+    const { row, column } = state.water.source;
+    wanted.set("source", [{ row, column }, `Source ${heightText(layerNow().at(row, column))}`]);
   }
   const stop = camera.stopNow;
   if (stop) wanted.set("stop", [stop.pixel, heightText(stop.above)]);
