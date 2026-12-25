@@ -38,10 +38,12 @@ def _download(target: Path, tell) -> None:
         unfinished.replace(target)
     except urllib.error.HTTPError as error:
         raise WeightsError(f"the model is not at {ADDRESS} ({error.code}). If you have the file, "
-                           "name it with --model") from error
+                           f"put it into the folder {KEPT.parent.name}, or name it with "
+                           "--model") from error
     except OSError as error:
         raise WeightsError(f"the model could not be downloaded ({error}). Check your internet "
-                           "connection, or name a model file with --model") from error
+                           "connection. If you have the file, put it into the folder "
+                           f"{KEPT.parent.name}, or name it with --model") from error
     finally:
         unfinished.unlink(missing_ok=True)
 
