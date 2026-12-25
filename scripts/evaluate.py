@@ -34,7 +34,8 @@ def training_averages(data: Path) -> tuple[float, dict[str | None, torch.Tensor]
     sums = defaultdict(lambda: torch.zeros(2, 7, dtype=torch.double))
     for i in range(len(tiles)):
         tile = tiles[i]
-        classes, height = tile["class"][tile["mask"]], tile["height"][tile["mask"]]
+        known = tile["mask"] & (tile["class"] < 7)  # 255: nobody labelled this pixel
+        classes, height = tile["class"][known], tile["height"][known]
         for place in (None, tile["sample_id"].split("_")[0]):
             sums[place] += torch.stack([torch.bincount(classes, minlength=7),
                                         torch.bincount(classes, height.double(), minlength=7)])

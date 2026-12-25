@@ -85,3 +85,11 @@ def test_models_can_be_scored_on_coarser_copies_of_the_photos(tiles, tmp_path, c
 def test_missing_tiles_are_explained(tmp_path):
     with pytest.raises((SystemExit, FileNotFoundError), match="download"):
         run(tmp_path / "nothing", tmp_path, model_file(tmp_path / "low.safetensors", -9))
+
+
+def test_pixels_without_a_class_do_not_count_in_the_class_averages(tiles, make_tile):
+    before = evaluate.training_averages(tiles)[1][None]
+    classes = np.full((64, 64), 255, np.uint8)  # as in NYC_30653
+    make_tile("NYC_30653", split="train", size=64, cls=classes,
+              height=np.full((64, 64), 90, np.float32))
+    assert torch.equal(evaluate.training_averages(tiles)[1][None], before)
