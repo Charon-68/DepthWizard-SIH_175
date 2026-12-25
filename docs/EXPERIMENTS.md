@@ -10,11 +10,11 @@ city, New York included). The final test (150 tiles) is not looked at until the 
 
 **Judge.** RMSE in metres on the 60 validation tiles at their full 0.25 m resolution. Two runs are
 compared tile by tile: whole tiles are redrawn 2,000 times and the range that holds 95% of the
-differences is reported. The same network trained twice can differ by about 0.2 m, so a change
-smaller than that needs three seeds before it counts.
+differences is reported. We assumed that the same network trained twice can
+differ by about 0.2 m. That has not been measured, because no run was repeated with another seed yet.
 
-**Screening runs.** 1,500 steps of 8 crops, 252 or 256 pixels of 0.5 m, seed 0, 320 training tiles
-(107 per city). Short on purpose: they rank ideas, and are not the final scores.
+**Screening runs.** 1,500 steps of 8 crops, 252 or 256 pixels of 0.5 m, seed 0, 319 training tiles
+(106 or 107 per city). Short on purpose: they rank ideas, and are not the final scores.
 
 | Run | Change | Hypothesis | Kept if |
 |---|---|---|---|
@@ -30,8 +30,9 @@ tall trees by 17 m: scenes with such trees promised more than another loss.
 An inconclusive change is not kept. Two more ideas, a slope term in the loss and drawing tall places
 more often, were cut after review: their expected effect is smaller than this validation can show.
 
-After that, the winner is trained on all tiles for up to 60 minutes. It is checked at 0.35, 0.6, 1.2
-and 2.5 m per pixel, and the final test is scored once.
+After that, the winner is trained on all tiles. **This final run has not been made yet.** The final
+test stays closed until the rules for it are written down here: which files are scored, with which
+commands, at which pixel sizes, and what the one main question is.
 
 ## Results
 
@@ -47,8 +48,7 @@ These tiles chose the network, so they are not a final result.
 | S2, Depth Anything V2 Small | **4.35 (3.78 to 4.91)** | 4.94 | 5.15 | 2.41 | 4.53 | 6.56 | 8.14 |
 
 - **S1 is kept over S0:** 26% lower, and 10% was asked for.
-- **S2 is kept over S1:** 0.72 m lower (0.48 to 0.95), and lower in every city. One seed each, but
-  the gap is over three times what a new seed usually changes.
+- **S2 is kept over S1:** 0.72 m lower (0.48 to 0.95), and lower in every city. One seed each.
 - **S0 is worse than version 1**, which has the same size. 1,500 steps are too few to train a
   network from nothing. It is not proof that the new recipe is worse.
 - **Weak spots of S2.** It is still 5.1 m too low on things of 20 m and taller. Against the class
@@ -98,6 +98,16 @@ Brightness no longer matters. Colour still does, so the final training also show
 eight). That change was not tested alone.
 
 ### How to join photo and elevation model
+
+All tables above were made while the elevation model was enlarged with a smoothing curve. A review found
+that an ordinary cubic curve is closer to laser: 7.85 instead of 7.97 m for the elevation model alone, and
+6.81 instead of 6.86 m with the detail of S2. The program uses it since then. With S4 it does **not** help:
+6.49 against 6.46 m. And it lies farther from SRTM (S4: 5.60 against 5.03 m). To be decided again with the
+final model.
+
+A finer elevation model already shows buildings, so the photo may only add what its cells cannot
+show. Tried with laser heights averaged to cells of 2, 5, 10 and 20 m: shapes finer than half a cell
+were best each time, and below 4 m the photo adds nothing.
 
 Chosen on the 12 Swiss validation scenes with S2, RMSE against laser. The elevation model alone has 7.97.
 

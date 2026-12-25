@@ -1,0 +1,163 @@
+# How DepthWizard works
+
+For people who want to check, change or rebuild it. The [README](../README.md) shows how to use it.
+
+## From photo to surface model
+
+```mermaid
+flowchart LR
+    P[Photo<br>PNG, JPG, TIFF] --> R[Read<br>src/photo.py]
+    R -->|colours, pixel size| N[Depth network<br>src/height_model.py]
+    N -->|metres above ground| J[Join<br>src/terrain.py]
+    E[Coarse elevation model<br>or measured points] --> D[Same zero level<br>src/datum.py] --> J
+    J --> S[Surface model<br>GeoTIFF]
+    S --> V[3D view<br>one HTML file]
+    F[Reference heights] --> C[Compare<br>src/scores.py]
+    S --> C --> V
+```
+
+`src/pipeline.py` runs these steps. The command `scripts/predict.py`, the page `scripts/app.py` and the
+scoring all call it, so they cannot give different heights.
+
+| The photo has | Result | File |
+|---|---|---|
+| no place, no scale | relative heights without a unit | `relative_height.tif` |
+| no place, but you state its pixel size | metres above ground | `height_above_ground.tif` |
+| a place (GeoTIFF) and an elevation model or points | metres above a named zero level | `surface_height.tif` and `height_above_ground.tif` |
+| a place, but no elevation model can be had | metres above ground, and the page says why | `height_above_ground.tif` |
+
+## Reading the photo
+
+Any size, 8 to 32 bits, one to many bands, any coordinate system, turned or upside-down grids. Deeper
+colours are stretched once for all bands, so that hues stay. Empty borders are marked and never
+become terrain. The size of a pixel is measured on the ground, because a degree or a web map metre
+is not a metre there. Very large photos are read smaller, and the program says so.
+
+## The network
+
+**Depth Anything V2 Small** (24.7 million weights, Apache 2.0), a network that was pretrained to see
+depth in ordinary photos. Its last layer gives metres above ground here, and all of it was trained
+further on laser heights. The larger versions may not be used commercially, so they were left out.
+
+- **One scale.** A house seen from twice as far looks like a shed. So every photo is first resampled
+  to 0.5 m per pixel. That is why the pixel size matters.
+- **Windows.** The photo is read in overlapping windows of 518 pixels that fade into each other. Memory
+  stays the same for any photo, and things far away cannot change a height.
+- **Training** (`scripts/train.py`): random places at random turns, with changed brightness, contrast,
+  tint and sharpness and a scale that is up to 20% off, because real photos differ in all of these.
+  Every city is drawn equally often. The loss is Huber's: squared for small errors, straight for large
+  ones, so a few laser faults cannot rule it. The kept weights are a running average, so no lucky
+  moment is picked.
+
+What was tried, kept and dropped is in [EXPERIMENTS.md](EXPERIMENTS.md).
+
+## Calibration
+
+A photo from above hardly shows how high the ground lies. A free 30 m elevation model does, but it
+blurs every building. So the large shapes come from the elevation model and the detail from the
+network:
+
+> surface = elevation model + (heights above ground - the same heights blurred by 30 m)
+
+The blur removes what the elevation model already knows. If the network is wrong about a whole
+district, the mistake cancels out. The width of 30 m was compared with 10 to 100 m on validation
+scenes. From 30 to 60 m the error differs by less than 0.05 m. For elevation models with cells below
+25 m the width is half a cell, and below 4 m nothing is added, because such a model already shows the
+buildings.
+
+**With or without detail.** This is a real choice, not a detail, so the page asks. On 12 Swiss
+validation scenes, with an earlier model (S2), RMSE in metres:
+
+| Compared with | Elevation model alone | With the photo's detail |
+|---|---|---|
+| Laser | 7.97 | **6.86** |
+| SRTM, averages of its cells | **3.85** | 4.40 |
+| SRTM, pixel by pixel | **3.85** | 5.42 |
+
+Real buildings are errors in the eyes of a model that does not show them. A third way, forcing the
+average of each 30 m cell to match, was no better in either case and was dropped.
+
+**Measured points** move the surface: by the median difference, and from six points on also by a
+tilt. Points that disagree with the rest get less say.
+
+**Zero levels.** A height counts from something. In southern India the sea lies 60 to 100 m below the
+ellipsoid that GPS uses, so mixing them up ruins any comparison.
+
+| Name | Used by | Code |
+|---|---|---|
+| EGM2008 geoid | Copernicus GLO-30 | EPSG:3855 |
+| EGM96 geoid | SRTM | EPSG:5773 |
+| WGS 84 ellipsoid | GPS, CartoDEM | EPSG:4979 |
+
+`src/datum.py` converts between them without internet, with at most 0.16 m of error in India. The result
+names its zero level in the tag `vertical_datum`. A reference with another zero level is converted before
+the comparison. A file that does not say is never converted silently: the program states what it assumed,
+and when the difference fits another zero level it names it.
+
+## The 3D view
+
+One HTML file without any outside part, so it opens from a memory stick on a computer without
+internet. The heights are stored in steps of 2 mm next to the photo.
+
+- **Tops and walls.** Every pixel is a small tile at its own height. Where the height jumps, an upright
+  wall closes the gap, so the photo is never stretched over a wall and there are no holes.
+- **Honest numbers.** A click reads the stored heights, not the drawing. Changing the height scale or the
+  light never changes a number. "Upright walls" straightens soft roof edges in the picture only.
+- **Flight.** The camera stops above the ground. Slow computers get a coarser picture while it moves.
+- The source is in `viewer/`. `npm run build` there makes `viewer/template.html`, which `src/viewer.py` fills.
+
+Measured on an M1 MacBook Air with Chrome, in a window of 2256 x 1800 pixels: 60 pictures per second in
+flight, and 0.7 s to open a photo of 1024 x 1024 pixels, 1.1 s for 12 megapixels.
+
+## The page and safety
+
+`scripts/app.py` uses Python's own web server and answers this computer only. Requests that come from
+other websites are refused. Files from users are read by format, not by name, with limits on size. The
+model is a `safetensors` file, which can hold numbers but no code, and its checksum is compared after the
+download. Nothing is sent anywhere, except the request for the elevation model, which names the
+tile and the part of it around the photo.
+
+## Data and licences
+
+[DATA.md](DATA.md) lists every source, what is wrong with it and what its licence asks for.
+
+## Results
+
+The final test has not been run. These are validation scenes, on which choices were made.
+
+RMSE in metres of the absolute heights, on 12 Swiss validation scenes of 1 km (three per landscape):
+
+| | All | Urban | Sparse | Hilly | Forest |
+|---|---|---|---|---|---|
+| **Against laser** | | | | | |
+| Elevation model alone (Copernicus, 30 m) | 7.85 | 9.68 | 2.81 | 8.57 | 8.48 |
+| Version 1 | 7.99 | 9.61 | 2.97 | 8.75 | 8.82 |
+| Best model so far | **6.49** | **7.91** | **2.16** | **6.75** | **7.47** |
+| **Against SRTM, averages of its 30 m cells** | | | | | |
+| Elevation model alone | **4.28** | **3.34** | **2.30** | **5.28** | **5.37** |
+| Best model so far | 5.60 | 4.41 | 2.73 | 7.35 | 6.63 |
+
+So the photo brings the result closer to real heights, and farther from SRTM, which shows no single
+buildings. The page therefore lets you choose. Mean error against laser: 3.64 m, for the elevation model
+alone 4.75 m. Correlation inside a scene: 0.95 against 0.93.
+
+## Limits
+
+- **Tall things come out too low.** On Swiss validation scenes, things of 20 m and taller are 7 m too low on
+  average with the best model so far.
+- **From straight above only.** A photo taken at an angle gives wrong heights without a warning.
+- **Coarse pixels.** Above 3 m per pixel only the elevation model is used. That limit has not been tested
+  yet.
+- **India is measured in one valley only**, against stereo heights, not laser. That test has not been run yet.
+- **The elevation model has a date.** What was built since is missing in it, and the photo's detail
+  replaces only part of that.
+
+## Doing it again
+
+```bash
+python -m scripts.fetch_scenes                      # laser scenes, about 1 GB
+python -m scripts.download_gamus_samples --tiles splits/v2.json --out data/gamus_v2
+python -m scripts.scenes_to_tiles --scenes data/scenes --out data/gamus_v2
+python -m scripts.train --data data/gamus_v2 --out runs/mine
+python -m scripts.evaluate_scenes --split val runs/mine/model.safetensors
+```

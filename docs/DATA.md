@@ -37,7 +37,7 @@ At 0.33 m, every photo from another source would be read at the wrong size.
 
 | | Washington DC | New York | Philadelphia | Used for |
 |---|---:|---:|---:|---|
-| Training | 320 | 320 | 320 | learning |
+| Training | 318 | 320 | 319 | learning |
 | Validation | 20 | 20 | 20 | every choice |
 | Final test | 50 | 50 | 50 | scored once, at the end |
 
