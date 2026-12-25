@@ -1,4 +1,4 @@
-"""Fetch small georeferenced scenes: photo, lidar surface, lidar ground and the free global DEM.
+"""Fetch small georeferenced scenes: photo, lidar surface, lidar ground and two free global DEMs.
 
     python -m scripts.fetch_scenes                                  # all 84, about 1 GB
     python -m scripts.fetch_scenes --list splits/scenes_fr.json     # the 24 test scenes
@@ -8,23 +8,30 @@ Writes data/scenes/<name>/ with
     dsm.tif     float32 m, lidar surface      > one shared grid, in the source's own CRS
     dtm.tif     float32 m, lidar bare ground /
     dem.tif     float32 m, Copernicus GLO-30 in its own grid, at least 3 cells wider on every side
+    srtm.tif    float32 m, NASADEM (SRTM of the year 2000), cut out in the same way
     scene.json  sources, dates, height systems, attribution, quality numbers, checksums
 
-Heights keep the national height system of their source; Copernicus uses EGM2008. Nothing is moved:
-scene.json holds the predicted difference (from the official geoid grids) and the measured one.
+A scene that is complete except for srtm.tif only gets that file; the rest is not fetched again.
+
+Heights keep the national height system of their source; Copernicus uses EGM2008, NASADEM EGM96.
+Nothing is moved: scene.json holds the predicted difference between Copernicus and the national
+heights (from the official geoid grids) and the measured one.
 
 Sources, all free and anonymous:
     "ch"  swisstopo SWISSIMAGE, swissSURFACE3D Raster, swissALTI3D (pinned files, read remotely)
     "fr"  IGN BD ORTHO of one pinned year, LiDAR HD MNS and MNT (WMS, on their native pixels)
+    both  Copernicus GLO-30 (AWS open data) and NASADEM (Microsoft Planetary Computer)
 """
 
 import argparse
+import calendar
 import hashlib
 import json
 import math
 import os
 import shutil
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -47,7 +54,7 @@ STEP = (
     1 / 128
 )  # heights are rounded to 8 mm: far below lidar error (about 10 cm), and files shrink by a third
 STRIP = 1024  # rows per remote read, so that a slow line loses little when a request fails
-MARGIN = 4  # extra Copernicus cells on each side
+MARGIN = 4  # extra cells of the global models on each side
 SWISS = "https://data.geo.admin.ch"
 GDAL = dict(
     GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",
@@ -75,6 +82,9 @@ IGN_FLIGHTS = [
     ("ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE.2016-2020:graphe_bdortho", "geom"),
 ]
 COPERNICUS = "https://copernicus-dem-30m.s3.amazonaws.com"
+NASADEM = "https://nasademeuwest.blob.core.windows.net/nasadem-cog/v001"
+NASADEM_TOKEN = "https://planetarycomputer.microsoft.com/api/sas/v1/token/nasadem"
+TOKEN, TOKEN_LOCK = {}, threading.Lock()  # shared by the parallel scenes
 GEOID = "https://cdn.proj.org"
 
 SOURCE = {
@@ -101,6 +111,18 @@ DEM_ATTRIBUTION = (
     "Copernicus DEM GLO-30: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 "
     "provided under COPERNICUS by the European Union and ESA; all rights reserved"
 )
+# https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-public/documents/NASADEM_User_Guide_V13.pdf
+SRTM = {
+    "product": "NASADEM_HGT v001, 1 arc-second (SRTM radar of February 2000, reprocessed by JPL)",
+    "heights": "EGM96 (EPSG:5773), whole metres",
+    "voids": "Filled by the producer with ASTER GDEM, ALOS PRISM AW3D30 and interpolation; no "
+    "TanDEM-X or Copernicus data. The layer that marks filled cells (NUM) needs a NASA login, so "
+    "the filled share of this scene is not known.",
+    "attribution": "NASA JPL (2020), NASADEM Merged DEM Global 1 arc second V001, NASA LP DAAC, "
+    "https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001, from Microsoft Planetary Computer",
+    "licence": "NASA open data, no restrictions on use or redistribution, "
+    "https://earthdata.nasa.gov/earth-observation-data/data-use-policy",
+}
 
 
 # ---------------------------------------------------------------- grids
@@ -375,7 +397,7 @@ def fetch_french(scene, grid):
     return layers, urls, dates
 
 
-# ---------------------------------------------------------------- Copernicus DEM and height systems
+# ---------------------------------------------------------------- global models and height systems
 
 
 def dem_tile_url(lon, lat):
@@ -384,26 +406,50 @@ def dem_tile_url(lon, lat):
     return f"{COPERNICUS}/{name}/{name}.tif"
 
 
-def fetch_dem(bounds, crs):
-    """Copernicus cells under `bounds` plus a margin, untouched, in their own grid."""
+def srtm_tile_url(lon, lat):
+    name = f"NASADEM_HGT_{'ns'[lat < 0]}{abs(lat):02d}{'ew'[lon < 0]}{abs(lon):03d}"
+    return f"{NASADEM}/{name}.tif"
+
+
+def srtm_path(url):
+    """The tile with the token that the server wants. Tokens are free, anonymous and short-lived."""
+    with TOKEN_LOCK:
+        if TOKEN.get("until", 0) < time.time() + 300:
+            answer = http_json(NASADEM_TOKEN)
+            end = time.strptime(answer["msft:expiry"], "%Y-%m-%dT%H:%M:%SZ")
+            TOKEN.update(text=answer["token"], until=calendar.timegm(end))
+        return f"/vsicurl/{url}?{TOKEN['text']}"
+
+
+def fetch_cells(bounds, crs, tile_url, tile_path):
+    """Cells of a global model under `bounds` plus a margin, untouched, in their own grid."""
     west, south, east, north = transform_bounds(crs, "EPSG:4326", *bounds, densify_pts=21)
-    first = dem_tile_url(math.floor((west + east) / 2), math.floor((south + north) / 2))
-    t = with_file("/vsicurl/" + first, {}, lambda src: src.transform)
+    first = tile_url(math.floor((west + east) / 2), math.floor((south + north) / 2))
+    t = with_file(tile_path(first), {}, lambda src: src.transform)
     c0, c1 = math.floor((west - t.c) / t.a) - MARGIN, math.ceil((east - t.c) / t.a) + MARGIN
     r0, r1 = math.floor((north - t.f) / t.e) - MARGIN, math.ceil((south - t.f) / t.e) + MARGIN
     grid = t * Affine.translation(c0, r0), r1 - r0, c1 - c0
     w, s, e, n = grid_bounds(grid)
     # tiles reach half a cell beyond their whole-degree edges, hence the small shifts
     urls = [
-        dem_tile_url(lon, lat)
+        tile_url(lon, lat)
         for lat in range(math.floor(s - t.a), math.floor(n - t.a) + 1)
         for lon in range(math.floor(w + t.a), math.floor(e + t.a) + 1)
     ]
-    parts = [p for p in (read_part("/vsicurl/" + u, (w, s, e, n), 0) for u in urls) if p]
-    dem, covered = to_grid(parts, "EPSG:4326", grid, Resampling.nearest)
-    if covered < 0.9999:
-        raise ValueError("the Copernicus tiles do not cover the scene")
-    return dem, grid, urls
+    parts = [p for p in (read_part(tile_path(u), (w, s, e, n), 0) for u in urls) if p]
+    cells, covered = to_grid(parts, "EPSG:4326", grid, Resampling.nearest)
+    # NASADEM tiles share their edge rows, so there the covered share alone could hide a gap
+    if covered < 0.9999 or (cells == NODATA).any():
+        raise ValueError(f"the tiles do not cover the scene: {', '.join(urls)}")
+    return cells.astype("float32"), grid, urls
+
+
+def fetch_dem(bounds, crs):
+    return fetch_cells(bounds, crs, dem_tile_url, "/vsicurl/{}".format)
+
+
+def fetch_srtm(bounds, crs):
+    return fetch_cells(bounds, crs, srtm_tile_url, srtm_path)
 
 
 def geoid_height(filename, lon, lat):
@@ -523,12 +569,35 @@ def is_done(folder, scene):
         return False
 
 
-def fetch_scene(scene, out):
-    """Fetch one scene into a temporary folder, rename it when complete, return a short message."""
+def write_record(folder, record):
+    part = folder / ".scene.json.part"
+    part.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+    os.replace(part, folder / "scene.json")
+
+
+def pixel_hash(data):
+    return hashlib.sha256(data.tobytes()).hexdigest()
+
+
+def add_srtm(folder, scene):
+    """Add srtm.tif to a finished scene and touch no other layer. False if it was there."""
+    record = json.loads((folder / "scene.json").read_text())
+    if "srtm" in record and (folder / "srtm.tif").exists():
+        return False
+    with rasterio.Env(**GDAL):
+        crs = f"EPSG:{source_of(scene)['epsg']}"
+        cells, grid, urls = fetch_srtm(grid_bounds(scene_grid(scene)), crs)
+        write_tif(folder / ".srtm.tif.part", cells, "EPSG:4326", grid[0])
+    os.replace(folder / ".srtm.tif.part", folder / "srtm.tif")
+    today = time.strftime("%Y-%m-%d")
+    about = SRTM | {"urls": urls, "sha256_of_pixels": pixel_hash(cells), "fetched": today}
+    write_record(folder, record | {"srtm": about})
+    return True
+
+
+def fetch_layers(scene, out):
+    """Fetch all but srtm.tif into a temporary folder and rename it when complete."""
     folder, part = out / scene["name"], out / f".{scene['name']}.part"
-    if is_done(folder, scene):
-        return "already there"
-    start = time.time()
     shutil.rmtree(part, ignore_errors=True)
     part.mkdir(parents=True)
     source = source_of(scene)
@@ -573,14 +642,24 @@ def fetch_scene(scene, out):
         "attribution": [source["attribution"], DEM_ATTRIBUTION],
         "licence": source["licence"],
         "urls": {**urls, "dem": dem_urls},
-        "sha256_of_pixels": {k: hashlib.sha256(v.tobytes()).hexdigest() for k, v in layers.items()},
+        "sha256_of_pixels": {k: pixel_hash(v) for k, v in layers.items()},
         "fetched": time.strftime("%Y-%m-%d"),
     }
-    (part / "scene.json").write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+    write_record(part, record)
     shutil.rmtree(folder, ignore_errors=True)
     os.replace(part, folder)
+
+
+def fetch_scene(scene, out):
+    """Fetch what is missing of one scene and return a short message."""
+    folder, start = out / scene["name"], time.time()
+    new = not is_done(folder, scene)
+    if new:
+        fetch_layers(scene, out)
+    if not add_srtm(folder, scene) and not new:
+        return "already there"
     size = sum(f.stat().st_size for f in folder.iterdir()) / 1e6
-    return f"{size:.1f} MB in {time.time() - start:.0f} s"
+    return f"{f'{size:.1f} MB' if new else 'srtm.tif added'} in {time.time() - start:.0f} s"
 
 
 def main(argv=None):
