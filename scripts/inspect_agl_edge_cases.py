@@ -74,7 +74,7 @@ def inspect_sample(sample_id):
 
         print("\nClasses at negative-AGL pixels:")
 
-        for c, count in zip(classes, counts):
+        for c, count in zip(classes, counts, strict=True):
             print(
                 f"  class {int(c)}: "
                 f"{count:,} pixels"
@@ -102,7 +102,7 @@ def inspect_sample(sample_id):
 
     print("\nClasses at zero-AGL pixels:")
 
-    for c, count in zip(classes, counts):
+    for c, count in zip(classes, counts, strict=True):
         print(
             f"  class {int(c)}: "
             f"{count:,} pixels"

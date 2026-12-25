@@ -102,7 +102,7 @@ def main():
 
     print("\nDataLoader:")
     print(f"Batch size:  {BATCH_SIZE}")
-    print(f"Num workers: 0")
+    print("Num workers: 0")
 
     # --------------------------------------------------------
     # Get first batch

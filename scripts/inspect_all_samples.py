@@ -87,7 +87,7 @@ def inspect_sample(sample_id):
     print(f"  dtype: {cls.dtype}")
     print("  class distribution:")
 
-    for class_id, count in zip(unique_cls, counts_cls):
+    for class_id, count in zip(unique_cls, counts_cls, strict=True):
         percentage = 100.0 * count / total_pixels
         print(
             f"    class {int(class_id):2d}: "
