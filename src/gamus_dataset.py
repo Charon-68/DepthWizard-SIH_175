@@ -12,7 +12,7 @@ from torch.utils.data import Dataset
 # Photos of DC and Philadelphia end in _RGB.h5. Photos of New York end in _IMG.h5.
 PHOTO_SUFFIXES = ("_RGB.h5", "_IMG.h5")
 
-# Washington DC marks missing heights with -5. The lowest real height in 70 tiles is -2.9.
+# Washington DC marks missing heights with -5. New York's real heights go down to about -3.
 MISSING_BELOW = -4.0
 
 
