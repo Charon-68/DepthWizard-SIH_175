@@ -1,6 +1,6 @@
 import numpy as np
 
-from src.flythrough import Camera, orbit, render_frame, soften
+from src.flythrough import Camera, hillshade, orbit, render_frame, soften
 
 SKY = (10, 20, 30)
 GREEN, RED = (0, 200, 0), (200, 0, 0)
@@ -31,6 +31,29 @@ def test_flat_ground_fills_the_view_below_the_horizon_only():
     assert frame.shape == (90, 120, 3)
     assert (frame[0] == SKY).all()
     assert (frame[-1] == GREEN).all()
+
+
+def test_nothing_is_drawn_in_front_of_the_photo():
+    # The camera is 100 m south of the photo and 20 m up, so the near edge is at row 45 + 20f / 100.
+    frame = render(*scene(), look_north(y=300))
+    edge = 45 + 20 * (60 / np.tan(0.45)) / 100
+    middle = frame[:, 60]
+    assert (middle[int(edge) - 2] == GREEN).all()
+    assert (middle[int(edge) + 2:] == SKY).all()
+
+
+def test_a_wall_at_the_near_edge_is_drawn_down_to_the_ground():
+    rgb, height = scene()
+    rgb[190:], height[190:] = RED, 10
+    frame = render(rgb, height, look_north(y=300))
+    edge = 45 + 20 * (60 / np.tan(0.45)) / 100
+    assert is_red(frame)[int(edge) - 2, 60] and not is_red(frame)[int(edge) + 2:, 60].any()
+
+
+def test_the_sun_is_in_the_north_west():
+    rows, columns = np.mgrid[0:50, 0:50].astype(np.float32)
+    facing_north_west, facing_south_east = (rows + columns), -(rows + columns)
+    assert hillshade(facing_north_west, 1)[25, 25] > hillshade(facing_south_east, 1)[25, 25]
 
 
 def test_a_tall_block_rises_above_the_ground_and_hides_what_is_behind():

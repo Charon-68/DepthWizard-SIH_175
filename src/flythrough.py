@@ -86,7 +86,10 @@ def render_frame(
 
     frame = np.empty((rows, width, 3), np.float32)
     frame[:] = sky
-    hit = first < steps
+    # Below the photo's near edge a ray only meets ground that is not in the photo.
+    entry = distance[inside.argmax(axis=0), 0]
+    near_edge = horizon + camera.altitude * focal / entry
+    hit = (first < steps) & (pixel_rows[:, None] + 0.5 <= near_edge)
     hit_rows, hit_columns = np.nonzero(hit)
     at = first[hit]
     source = (line[at, hit_columns], column[at, hit_columns])
