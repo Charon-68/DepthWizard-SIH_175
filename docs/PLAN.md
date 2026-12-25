@@ -4,6 +4,17 @@ Goal: turn a small height model with a GIF into what problem statement SIH26175 
 measure every step. Sources: the [official statement](https://www.sih.gov.in/sih2026PS) (ISRO,
 26175) and [ISRO's answers to teams](https://github.com/IMG-PROCESS-SAC/SIH-DepthWizard-2026/issues/1).
 
+Revised after five audits of version 1 and one independent attack on this plan. What changed:
+
+- **The ground scale was wrong.** GAMUS pixels are 0.25 m, not the published 0.33 m. Version 1's 3D
+  view was a quarter too flat, and every "metres per pixel" in it was off by a third.
+- **Two scores, never mixed.** ISRO says it will compare with coarse models such as SRTM or Copernicus.
+  Copernicus is also our input, so agreeing with it proves consistency, not accuracy. Accuracy is
+  measured against laser heights. Both are reported, each under its own name.
+- **Coarse photos are tested**, at 0.35, 0.6, 1.2 and 2.5 m per pixel.
+- **Fewer experiments.** Two that this validation could not have decided were cut.
+- **Tiles with erased buildings are left out** by one rule that looks at the labels only.
+
 ## What is asked, and where version 1 stands
 
 | # | Requirement | Version 1 | Item below |
@@ -11,7 +22,7 @@ measure every step. Sources: the [official statement](https://www.sih.gov.in/sih
 | R1 | PNG or JPG in, relative surface heights out | Draws a GIF, saves no heights | C2 |
 | R2 | GeoTIFF in, absolute surface heights in metres out, matching SRTM or Copernicus | Missing | C3 |
 | R3 | Output in a standard geospatial format | Missing | C3 |
-| R4 | Works from 0.35 m to 10 m per pixel. The final images are Cartosat-2S at 0.6 m | Trained at 0.33 m only | B2, C3 |
+| R4 | Works from 0.35 m to 10 m per pixel. The final images are Cartosat-2S at 0.6 m | Trained at one scale only, and that scale was wrong | B2, C3 |
 | R5 | RMSE, MAE and correlation on urban, sparse, hilly and forested land | Three flat US cities, no correlation | A1, A2 |
 | R6 | Pretrained depth model (any method is allowed) | Trained from scratch on 40 tiles | B1 |
 | R7 | Scale from a coarse elevation model or control points | Missing | C3 |
@@ -61,23 +72,8 @@ Success: at least 20 French scenes, each looked at for alignment. Undo: train on
 
 ### B. Model
 
-Baseline for every experiment: Depth Anything V2 Small, 252-pixel crops of 0.5 m, 2,500 steps,
-the default settings of `scripts/train.py`, seed 0. The judge is RMSE on the 60 validation tiles,
-compared tile by tile. A change is kept if the 95% range of the difference is below zero, or if
-it is neutral and serves another requirement.
-
-| Run | Hypothesis | Kept if |
-|---|---|---|
-| B0 | The old network, retrained on the new tiles, shows what data alone gives | (reference) |
-| B1a | ResNet-34 U-Net beats B0 | RMSE at least 5% lower |
-| B1b | Depth Anything V2 Small beats B1a, because it already knows depth | RMSE lower |
-| B3a | A wide Huber loss (10 m) helps, because RMSE rewards the average, not the middle | RMSE lower |
-| B3b | A slope term sharpens walls | RMSE not worse, walls visibly sharper |
-| B3c | Drawing tall places more often helps things above 20 m | RMSE above 20 m lower, overall not worse |
-| B2a | Swiss scenes help other landscapes | Swiss RMSE lower, GAMUS not worse |
-
-Weak ideas are dropped after one short run. The best two settings are repeated with three seeds.
-The final model may train for up to 60 minutes. Undo: every model is one file.
+The runs, their hypotheses and the rules for keeping a change are in
+[EXPERIMENTS.md](EXPERIMENTS.md). It was written before the runs. Undo: every model is one file.
 
 ### C. Use my own photo
 
@@ -94,7 +90,11 @@ huge. Files: `src/photo.py`. Test: one small file of each kind. A photo without 
 the hills and the blurred outline of the buildings. So: keep its large shapes and add only the
 fine detail of the predicted heights. Files: `src/terrain.py`. Output: GeoTIFF with the photo's
 coordinates. The user can give an elevation file or control points instead, which also works
-offline. Success: lower RMSE than the elevation model alone, on validation scenes in each landscape.
+offline. Success: lower RMSE than the elevation model alone, against laser heights, on validation scenes in
+each landscape. How well 30 m averages agree with Copernicus is reported next to it as consistency.
+The choice between a smooth blend and averages forced to match is made on the validation scenes.
+A reference with another zero level (India's CartoDEM is 44 to 97 m away) gets a clear warning, and
+scores with the constant difference removed are shown as well.
 Where the model does not help (very coarse pixels, bare land), use the elevation model alone and say so.
 Undo: `--dem-only`.
 
