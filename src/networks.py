@@ -15,7 +15,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from src.model import HeightUNet, _block
+from src.model import HeightUNet
 
 NETWORKS = ("unet", "resnet34", "depth-anything")
 MEAN, SPREAD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)  # ImageNet, used by both encoders
@@ -33,6 +33,18 @@ class PlainUNet(HeightUNet):
         return []
 
 
+def _decoder_block(inputs: int, outputs: int) -> nn.Sequential:
+    """
+    Normalised with averages learned in training. The group normalisation of the small U-Net
+    takes them from the whole photo, so a tower in one corner changes heights in all others.
+    """
+    layers = []
+    for channels in (inputs, outputs):
+        layers += [nn.Conv2d(channels, outputs, 3, padding=1, bias=False),
+                   nn.BatchNorm2d(outputs), nn.ReLU(inplace=True)]
+    return nn.Sequential(*layers)
+
+
 class ResNetUNet(nn.Module):
     multiple = 32
 
@@ -47,7 +59,7 @@ class ResNetUNet(nn.Module):
         self.up = nn.ModuleList()
         below = channels[0]
         for skip, width in zip((*channels[1:], 0), widths, strict=True):
-            self.up.append(_block(below + skip, width))
+            self.up.append(_decoder_block(below + skip, width))
             below = width
         self.head = nn.Conv2d(below, 1, 3, padding=1)
 

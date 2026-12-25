@@ -35,6 +35,18 @@ def test_pretrained_parts_learn_more_slowly(network):
     assert all((rate == 1e-5) == (key in slow) for key, rate in rates.items())
 
 
+def test_far_away_things_do_not_change_a_height():
+    """Version 1 normalised over the whole photo: a tower at one end raised the other end."""
+    model = build("resnet34").eval()
+    strip = torch.rand(1, 3, 64, 2048)
+    changed = strip.clone()
+    changed[..., 1792:] = 1
+    with torch.inference_mode():
+        before, after = model(strip), model(changed)
+    assert torch.allclose(before[..., :256], after[..., :256], atol=1e-4)
+    assert not torch.allclose(before[..., 1792:], after[..., 1792:], atol=1e-2)
+
+
 class Ramp(torch.nn.Module):
     """Knows only its own window: gives the photo's red channel times ten."""
 

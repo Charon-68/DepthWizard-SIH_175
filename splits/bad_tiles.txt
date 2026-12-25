@@ -1,0 +1,3 @@
+# Made by scripts/check_tiles.py. These tiles are never read.
+DC_44_37 92% of building pixels are lower than 1 m
+DC_46_35 74% of building pixels are lower than 1 m

@@ -87,7 +87,10 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
         if elevation is None:
             raise TerrainError(f"a photo with pixels above {COARSEST} m needs an elevation model")
     else:
-        image = torch.from_numpy(photo.rgb).permute(2, 0, 1)
+        rgb = photo.rgb
+        if not photo.valid.all():  # an empty border must not look like a building
+            rgb = np.where(photo.valid[..., None], rgb, rgb[photo.valid].mean(0).astype(np.uint8))
+        image = torch.from_numpy(rgb).permute(2, 0, 1)
         above = model.heights(image, pixel, **how).numpy()
     above = np.where(photo.valid, above, np.nan).astype(np.float32)
 

@@ -1,5 +1,7 @@
 """
-Score height models on tiles they have never seen, next to two simple guesses.
+Score height models on tiles they have never seen, next to simple guesses.
+
+The guesses by class see the true class map, which no photo comes with. They are hard to beat.
 
     python -m scripts.evaluate --split val runs/v1.safetensors runs/v2/model.safetensors
     python -m scripts.evaluate --split val runs/v2/model.safetensors --also-at 0.6 1.2 2.5
@@ -11,6 +13,7 @@ tiles, so they say how much the result depends on which tiles happened to be pic
 
 import argparse
 import json
+from collections import defaultdict
 from pathlib import Path
 
 import torch
@@ -21,32 +24,39 @@ from src.height_model import HeightModel
 from src.metrics import pick_device
 from src.scores import GROUPS, TileScores, compare
 
-CONSTANT, BY_CLASS = "same height everywhere", "average of the true class"
+FLAT, CONSTANT = "0 m everywhere", "same height everywhere"
+BY_CLASS, BY_CITY = "average of the true class", "the same, per city"
+GUESSES = (FLAT, CONSTANT, BY_CLASS, BY_CITY)
 
 
-def training_averages(data: Path) -> tuple[float, torch.Tensor]:
-    """Average height of all training pixels, and of each class."""
+def training_averages(data: Path) -> tuple[float, dict[str | None, torch.Tensor]]:
+    """Average height of all training pixels, and of each class: overall (None) and per city."""
     tiles = GamusHeightDataset(data, crop_size=None, split="train")
-    count, total = torch.zeros(7, dtype=torch.double), torch.zeros(7, dtype=torch.double)
+    sums = defaultdict(lambda: torch.zeros(2, 7, dtype=torch.double))
     for i in range(len(tiles)):
         tile = tiles[i]
         classes, height = tile["class"][tile["mask"]], tile["height"][tile["mask"]]
-        count += torch.bincount(classes, minlength=7)
-        total += torch.bincount(classes, height.double(), minlength=7)
-    average = total.sum() / count.sum()
-    return average.item(), torch.where(count > 0, total / count.clamp(min=1), average).float()
+        for place in (None, tile["sample_id"].split("_")[0]):
+            sums[place] += torch.stack([torch.bincount(classes, minlength=7),
+                                        torch.bincount(classes, height.double(), minlength=7)])
+    average = (sums[None][1].sum() / sums[None][0].sum()).item()
+    return average, {place: torch.where(count > 0, total / count.clamp(min=1), average).float()
+                     for place, (count, total) in sums.items()}
 
 
 def score(data: Path, split: str, models: dict[str, HeightModel], coarser=()):
     """Scores by name, and for each coarser pixel size again, with a photo reduced to it."""
     tiles = GamusHeightDataset(data, crop_size=None, split=split)
     average, by_class = training_averages(data)
-    scores = {name: TileScores() for name in (CONSTANT, BY_CLASS, *models)}
+    scores = {name: TileScores() for name in (*GUESSES, *models)}
     reduced = {pixel: {name: TileScores() for name in models} for pixel in coarser}
     for i in range(len(tiles)):
         tile = tiles[i]
-        guesses = {CONSTANT: torch.full_like(tile["height"], average),
-                   BY_CLASS: by_class[tile["class"]]}
+        city = tile["sample_id"].split("_")[0]
+        guesses = {FLAT: torch.zeros_like(tile["height"]),
+                   CONSTANT: torch.full_like(tile["height"], average),
+                   BY_CLASS: by_class[None][tile["class"]],
+                   BY_CITY: by_class[city if city in by_class else None][tile["class"]]}
         for name, model in models.items():
             guesses[name] = model.heights(tile["image"], tile["metres_per_pixel"])
         for name, guess in guesses.items():
@@ -81,8 +91,8 @@ def show(split: str, scores: dict[str, TileScores], reduced: dict) -> None:
             values = (result.summary()[group][metric] for group in GROUPS)
             print(f"{name:26}" + "".join(f"{'-' if v is None else format(v, '.2f'):>16}"
                                          for v in values))
-    models = [name for name in scores if name not in (CONSTANT, BY_CLASS)]
-    for old in (BY_CLASS, *models[-2:-1]):
+    models = [name for name in scores if name not in GUESSES]
+    for old in (BY_CITY, *models[-2:-1]):
         new = models[-1]
         print(f"\n{new} against {old}: change in RMSE (below zero is better)")
         for place in places:

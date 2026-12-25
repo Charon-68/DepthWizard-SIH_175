@@ -165,7 +165,9 @@ def main(argv=None):
             loss = loss + args.slope * slope_loss(guess, height, mask)
         optimizer.zero_grad()
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(network.parameters(), 1.0)
+        # Usual sizes are about 25 x delta. A lower limit would cut every step, and with it the
+        # batches with tall buildings.
+        torch.nn.utils.clip_grad_norm_(network.parameters(), 100 * args.delta)
         optimizer.step()
         with torch.no_grad():
             keep = min(args.average, step / (step + 10))  # forget the untrained start quickly

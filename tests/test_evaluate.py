@@ -34,7 +34,7 @@ def model_file(path, bias):
 def run(tiles, tmp_path, *models, more=()):
     out = tmp_path / "scores.json"
     evaluate.main(["--data", str(tiles), "--split", "test", "--out", str(out), "--device", "cpu",
-                   *more, *models])
+                   *models, *more])
     return json.loads(out.read_text())
 
 
@@ -42,8 +42,11 @@ def test_models_are_scored_next_to_two_simple_guesses(tiles, tmp_path, capsys):
     low = model_file(tmp_path / "low.safetensors", -9)
     high = model_file(tmp_path / "high.safetensors", 1)
     saved = run(tiles, tmp_path, low, high)
-    assert list(saved["scores"]) == ["same height everywhere", "average of the true class",
+    assert list(saved["scores"]) == ["0 m everywhere", "same height everywhere",
+                                     "average of the true class", "the same, per city",
                                      "low", "high"]
+    flat = evaluate.TileScores.from_json(saved["scores"]["0 m everywhere"])
+    assert flat.summary()["buildings"]["MAE"] == pytest.approx(14)
     by_class = evaluate.TileScores.from_json(saved["scores"]["average of the true class"])
     assert by_class.summary()["buildings"]["RMSE"] == pytest.approx(4)
     assert by_class.summary()["ground and road"]["RMSE"] == pytest.approx(0)

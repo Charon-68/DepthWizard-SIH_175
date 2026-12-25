@@ -20,6 +20,9 @@ MISSING_BELOW = -4.0
 # are 23.77 m long everywhere, measure about 94 pixels, so a pixel is 0.25 m.
 GAMUS_PIXEL = 0.25
 
+# Tiles whose published heights are wrong, found by scripts/check_tiles.py
+BAD_TILES = Path(__file__).resolve().parents[1] / "splits" / "bad_tiles.txt"
+
 
 def pixel_size(layer: h5py.Dataset) -> float:
     """Tiles that this project made from other sources carry their own pixel size."""
@@ -59,6 +62,7 @@ class GamusHeightDataset(Dataset):
         horizontal_flip: bool = False,
         vertical_flip: bool = False,
         split: str = "train",
+        bad_tiles: Path = BAD_TILES,
     ):
         self.data_root = Path(data_root)
         self.split = split
@@ -81,10 +85,15 @@ class GamusHeightDataset(Dataset):
         # Discover sample IDs automatically
         # ----------------------------------------------------
 
+        bad = set()
+        if bad_tiles.exists():
+            bad = {line.split()[0] for line in bad_tiles.read_text().splitlines() if line.strip()}
+
         self.photos = {
             tile_id(path.name): path
             for suffix in PHOTO_SUFFIXES
             for path in self.image_dir.glob(f"*{suffix}")
+            if tile_id(path.name) not in bad
         }
         discovered_ids = sorted(self.photos)
 

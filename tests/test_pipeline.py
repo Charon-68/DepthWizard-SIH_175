@@ -122,3 +122,15 @@ def test_a_fine_reference_is_not_blurred(model, geotiff, flat):
     reference = Elevation(truth, photo.crs, photo.transform, "lidar.tif")
     result = estimate(photo, model, elevation=flat, reference=reference)
     assert np.allclose(result.reference, truth, atol=1e-3)
+
+
+def test_empty_parts_do_not_disturb_the_rest(tmp_path, model):
+    """The network must not see a black or white border as a building."""
+    seen = []
+    model.network.register_forward_pre_hook(lambda _, given: seen.append(given[0].clone()))
+    rgba = np.dstack([picture(100, 120), np.full((100, 120), 255, np.uint8)])
+    rgba[:, :50] = (255, 255, 255, 0)
+    Image.fromarray(rgba).save(tmp_path / "a.png")
+    estimate(read_photo(tmp_path / "a.png", 0.5), model)
+    real = rgba[:, 50:, :3].reshape(-1, 3).mean(0) / 255
+    assert np.allclose(seen[0][0, :, 50, 10], real, atol=0.02)
