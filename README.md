@@ -4,6 +4,10 @@
 
 Built for Smart India Hackathon 2026, problem 26175 of ISRO, *Single-View Height Estimation and 3D Flythrough*. [What was asked, and where to see it](docs/REQUIREMENTS.md).
 
+![A photo of an old town from above, the estimated heights in colours, and the same heights with the photo on them](docs/assets/photo_heights_scene.jpg)
+
+*Left the photo, then the heights the program estimated from it, then the photo on those heights. St. Gallen, Switzerland, best model so far. Against laser it is 5.5 m off here (RMSE), the elevation model alone 8.2 m. Photo: swisstopo.*
+
 > **Work in progress.** The app works from upload to 3D view. The final model has not been trained, the final test has not been run, and no model is published yet. So you need a model file of your own to run it. The scores below come from validation scenes, on which choices were made.
 
 ## Try it
@@ -25,6 +29,8 @@ A page opens in your browser. Click one of the five samples (two are in India), 
 | GeoTIFF | metres above sea level, on the same grid as the photo |
 
 Every result has a GeoTIFF for QGIS or ArcGIS, a 3D view in one file that opens by a double click, and, when the scale is known, a 3D model (GLB) for Blender or PowerPoint and a list of the buildings with their heights for maps and tables (GeoJSON, CSV; in tests on American cities 4 of 5 entries were right and a third of the buildings was missing). In the 3D view you can orbit, fly, take a tour, read the height and slope of any point, measure along a line, compare with a reference, see where water would stand at a chosen level (an illustration, not a forecast), and find level ground that is wide enough to land or to put up tents (a first look, not a clearance).
+
+![The 3D view of the same town with its controls](docs/assets/app.jpg)
 
 Without a browser:
 
@@ -63,7 +69,7 @@ A depth network, trained further on laser heights, says how far everything stand
 - **Tall things come out too low**, those of 20 m and more by about 7 m on average.
 - **A wrong pixel size makes every height wrong.** GeoTIFFs carry it, other photos do not.
 - **Coarse photos add less detail.** Up to 10 m per pixel the photo helps, tested on reduced sharp photos only.
-- **Hardly measured in India.** In one flat town (Imphal) the elevation model alone is closer to laser on open ground, and ours is closer on large roofs. The closed Indian tests have not been run yet.
+- **Hardly measured in India.** In Imphal and near Kochi the elevation model alone is closer to laser on open ground. On the few large roofs measured in Imphal ours is closer. The closed Indian tests have not been run yet.
 - Not for rescue, building or flying. The heights are estimates, often several metres off.
 
 ## For developers

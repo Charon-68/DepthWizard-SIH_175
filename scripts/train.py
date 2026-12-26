@@ -31,6 +31,7 @@ from src.scores import TileScores
 
 # Settings that may differ when a run is resumed: they do not change what is learned.
 FREE = {"out", "device", "workers", "stop_after", "save_every", "minutes", "pieces"}
+PATIENCE = 50  # steps without any gradient, after which a run is given up
 
 
 def height_loss(guess, height, mask, delta: float) -> torch.Tensor:
@@ -299,7 +300,7 @@ def run(args, asked: list):
                         num_workers=args.workers, persistent_workers=args.workers > 0,
                         worker_init_fn=keep_reading, pin_memory=args.device.type == "cuda")
 
-    began, seen = time.time(), defaultdict(list)
+    began, seen, norms = time.time(), defaultdict(list), []
     network.train()
     for step, batch in enumerate(loader, start + 1):
         for group, rate in zip(optimizer.param_groups, rates, strict=True):
@@ -320,7 +321,13 @@ def run(args, asked: list):
             summed["loss"] += total.detach()
         # Usual sizes are about 25 x delta. A lower limit would cut every step, and with it the
         # batches with tall buildings.
-        torch.nn.utils.clip_grad_norm_(network.parameters(), 100 * args.delta)
+        norms.append(torch.nn.utils.clip_grad_norm_(network.parameters(), 100 * args.delta))
+        if len(norms) == PATIENCE:
+            if not torch.stack(norms).any():
+                raise SystemExit(f"The network no longer learns: nothing reached its weights "
+                                 f"in the {PATIENCE} steps before step {step}. Start again in "
+                                 "another folder with a lower --lr")
+            norms.clear()
         optimizer.step()
         with torch.no_grad():
             keep = min(args.average, step / (step + 10))  # forget the untrained start quickly

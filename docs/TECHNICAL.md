@@ -185,9 +185,9 @@ alone 4.75 m. Correlation inside a scene: 0.95 against 0.93.
   but by 0.2 m instead of 1.4 m ([table](EXPERIMENTS.md#how-coarse-may-the-pixels-be)). Beyond 10 m only the elevation model
   is used, and also for photos above 3 m per pixel that show more than 100 square kilometres, since the time grows with
   the area: about 3 seconds for a square kilometre on a laptop. No photo of a real coarse sensor was tested.
-- **India: hardly measured, and no win on open ground so far.** In one flat town, Imphal, S4 is farther from laser
-  than the elevation model alone on open ground (1.34 against 0.70 m) and closer on the few large roofs and closed
-  crowns (2.65 against 3.30 m, 41 places). See [EXPERIMENTS.md](EXPERIMENTS.md#checks-with-laser-in-india). Closed laser
+- **India: hardly measured, and no win on open ground so far.** S4 is farther from laser than the elevation model alone
+  on open ground, in Imphal (1.34 against 0.70 m) and near Kochi (2.43 against 2.07 m). On the few large roofs and closed
+  crowns it is closer in Imphal (2.65 against 3.30 m, 41 places) and equal near Kochi (7.08 against 7.09 m, 60 places). See [EXPERIMENTS.md](EXPERIMENTS.md#checks-with-laser-in-india). Closed laser
   squares in Kerala and stereo scenes in Chamoli wait for the final test.
 - **The elevation model has a date.** What was built since is missing in it, and the photo's detail
   replaces only part of that.

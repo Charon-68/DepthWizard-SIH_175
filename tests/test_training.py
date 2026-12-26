@@ -376,3 +376,15 @@ def test_the_loss_is_computed_in_full_precision(tiles, tmp_path, monkeypatch):
     monkeypatch.setattr(train, "height_loss", watched)
     run(tiles, tmp_path / "run", "--steps", "2", "--half")
     assert seen == {torch.float32}
+
+
+def test_a_network_that_no_longer_learns_is_not_trained_to_the_end(tiles, tmp_path, monkeypatch):
+    """Run C4 answered 0 m everywhere after 140 of 1,880 steps, and nothing said so."""
+    class Dead(networks.PlainUNet):
+        def forward(self, image):
+            return super().forward(image) * 0
+
+    monkeypatch.setattr(train, "build", lambda name, pretrained=None, **options: Dead(**options))
+    with pytest.raises(SystemExit, match="no longer learns.*lower --lr"):
+        run(tiles, tmp_path / "run", "--steps", "200")
+    assert not (tmp_path / "run/model.safetensors").exists()

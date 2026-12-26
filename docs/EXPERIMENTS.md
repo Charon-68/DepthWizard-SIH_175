@@ -82,6 +82,26 @@ tiles, so the comparison stays fair, and they were sent already. C10, the final 
 `--strips splits/bad_strips.txt`, which counts the strips as not measured. This is repair of data and not a choice
 by score. Nobody will know how much it brings, because no run compares it.
 
+**C1 to C4, finished on 27 December 2026.** RMSE in metres. They took 10 to 12 minutes each instead of 40, because the
+machines were faster than when C0 measured them. The steps are the planned ones.
+
+| Run | Network | Urban | Sparse | Hilly | Forest | Atlanta | Average | GAMUS | German |
+|---|---|---|---|---|---|---|---|---|---|
+| C1 | Depth Anything V2 Small | 7.78 | 2.10 | 6.71 | 7.45 | 11.54 | 7.12 | 4.17 | 3.15 |
+| C2 | Depth Anything V1 Base | 7.72 | 2.08 | 6.58 | 7.33 | 10.88 | 6.92 | 4.20 | 3.17 |
+| C3 | Depth Anything 3 Base | 8.15 | 2.22 | 6.81 | 7.57 | 12.41 | 7.43 | 4.83 | 3.42 |
+| C4 | Depth Anything 3 Mono-Large | 9.68 | 2.81 | 8.57 | 8.48 | 16.08 | 9.12 | 8.74 | 5.30 |
+
+- **By the rule C1 goes on.** C2 is lower in all five, but by 2.8% on average, and 3% was asked for.
+- **C4 is not a result, it is a failed run.** It answers 0 m everywhere. Repeated with a look inside: when the learning
+  rate reaches its highest value, the last layer jumps to about -270, where it gives exactly 0 and passes nothing back, so
+  nothing can be learned any more. That was after 140 steps. With a rate of 1e-4 instead of 5e-4 for the new layers, all
+  else equal, the same steps go well. Training now stops with a message when 50 steps in a row change nothing.
+
+**C4b, decided before it was sent:** C4 again with `--lr 1e-4`, nothing else changed. It takes the place of C4 in the
+rule. To go on it must be at least 3% better than C1, so 6.90 or lower. In that case C5 to C9 are made again with it.
+The other three keep their rate, though a lower one might help them too. Nobody has tested that.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
@@ -294,9 +314,19 @@ was made after seeing scores, on the open places, before anything was run on the
 On open ground S4 is **worse** than the elevation model it starts from, by 0.64 m. On the few raised pieces it is better,
 and the steady error there falls from 1.92 m too low to 0.20 m too high.
 
+**Near Kochi**, 40 open squares of 1 km, satellite photos of 0.5 m from 2018, counted the corrected way. RMSE in metres:
+
+| | Pieces | Elevation model alone | Version 1 | S4 | S4 against the elevation model (95% range) |
+|---|---|---|---|---|---|
+| all | 3,456 | **2.25** | 2.44 | 2.58 | +0.33 (+0.02 to +0.62) |
+| ground | 3,396 | **2.07** | 2.28 | 2.43 | +0.36 (+0.01 to +0.66) |
+| raised | 60 | 7.09 | 6.91 | 7.08 | -0.01 (-0.87 to +0.70) |
+
+Here S4 does not win anywhere. It had never seen a satellite photo in training. The runs C1 to C9 have.
+
 What this can and cannot show:
 
 - 98% of the pieces are open ground, where a smooth surface is nearly right already. Streets between houses, single
   roofs and trees, where the photo should help, are mostly left out, because the points disagree there.
 - A laser spot is about 11 m wide and may lie a few metres off.
-- It is one flat town.
+- Both places are flat.
