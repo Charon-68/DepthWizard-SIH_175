@@ -193,13 +193,27 @@ def test_every_pixel_gets_the_height_of_its_own_place(tmp_path, model, crs, turn
         assert made.transform.almost_equals(grid, precision=1e-9) and made.crs == photo.crs
 
 
-def test_the_detail_of_the_photo_can_be_left_out(model, geotiff, flat):
-    """For a comparison with a coarse model such as SRTM, where buildings count as errors."""
+def test_both_versions_of_the_surface_are_saved_under_clear_names(tmp_path, model, geotiff, flat):
+    """Laser heights show buildings, SRTM does not. Nobody should have to know that beforehand."""
+    result = estimate(read_photo(geotiff), model, elevation=flat, reference=flat)
+    files = save(result, tmp_path / "out")
+    assert files["surface"].name == "surface_with_buildings_and_trees.tif"
+    assert files["large_shapes"].name == "surface_large_shapes_only.tif"
+    with rasterio.open(files["surface"]) as full, rasterio.open(files["large_shapes"]) as plain:
+        assert np.ptp(full.read(1)) > 5 and np.ptp(plain.read(1)) < 0.01
+        assert plain.crs == full.crs and plain.transform == full.transform
+        assert plain.tags()["heights"] == full.tags()["heights"]
+    scores = json.loads(files["about"].read_text())["scores_against_reference"]
+    assert scores["surface_with_buildings_and_trees.tif"] == result.scores
+    assert scores["surface_large_shapes_only.tif"] == result.baseline
+
+
+def test_measured_points_move_both_versions(tmp_path, model, geotiff, flat):
     photo = read_photo(geotiff)
-    full, plain = (estimate(photo, model, elevation=flat, detail=d) for d in (True, False))
-    assert np.ptp(full.surface) > 5 and np.ptp(plain.surface) < 0.01
-    assert np.array_equal(full.above_ground, plain.above_ground)
-    assert any("left out" in note for note in plain.notes)
+    x, y = photo.transform @ (20, 20)
+    result = estimate(photo, model, elevation=flat, points=[(x, y, 350.0)])
+    with rasterio.open(save(result, tmp_path / "out")["large_shapes"]) as plain:
+        assert plain.read(1)[20, 20] == pytest.approx(350, abs=0.1)
 
 
 def test_a_coarse_reference_that_prefers_the_plain_model_says_so(model, geotiff, flat):
@@ -220,7 +234,7 @@ def test_heights_that_were_not_estimated_are_not_saved(tmp_path, model, flat):
     path = write_tiff(tmp_path / "a.tif", picture(60, 80).transpose(2, 0, 1),
                       transform=rasterio.transform.from_origin(499_600, 2_000_400, 10, 10))
     files = save(estimate(read_photo(path), model, elevation=flat), tmp_path / "out")
-    assert "surface" in files and "above_ground" not in files
+    assert "large_shapes" in files and "surface" not in files and "above_ground" not in files
 
 
 def test_a_photo_is_not_taken_for_an_elevation_model(geotiff):

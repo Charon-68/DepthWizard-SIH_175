@@ -23,7 +23,7 @@ scoring all call it, so they cannot give different heights.
 |---|---|---|
 | no place, no scale | relative heights without a unit | `relative_height.tif` |
 | no place, but you state its pixel size | metres above ground | `height_above_ground.tif` |
-| a place (GeoTIFF) and an elevation model or points | metres above a named zero level | `surface_height.tif` and `height_above_ground.tif` |
+| a place (GeoTIFF) and an elevation model or points | metres above a named zero level | `surface_with_buildings_and_trees.tif`, `surface_large_shapes_only.tif` and `height_above_ground.tif` |
 | a place, but no elevation model can be had | metres above ground, and the page says why | `height_above_ground.tif` |
 
 ## Reading the photo
@@ -65,10 +65,12 @@ scenes. From 30 to 60 m the error differs by less than 0.05 m. For elevation mod
 25 m the width is half a cell, and below 4 m nothing is added, because such a model already shows the
 buildings.
 
-**With or without detail.** This is a real choice, not a detail, so the page asks. On 12 Swiss
-validation scenes, with an earlier model (S2), RMSE in metres:
+**Two versions, always.** One surface has buildings and trees, the other only the large shapes, which
+is the elevation model on the photo's pixels. Both are saved and, with a reference, both are scored.
+Which one is closer depends on what it is compared with. On 12 Swiss validation scenes, with an
+earlier model (S2), RMSE in metres:
 
-| Compared with | Elevation model alone | With the photo's detail |
+| Compared with | Large shapes only | With buildings and trees |
 |---|---|---|
 | Laser | 7.97 | **6.86** |
 | SRTM, averages of its cells | **3.85** | 4.40 |

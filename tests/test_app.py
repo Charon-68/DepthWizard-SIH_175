@@ -18,6 +18,7 @@ from scripts import app
 from src import terrain
 from src.height_model import HeightModel
 from src.networks import build
+from src.pipeline import LARGE_SHAPES, WITH_BUILDINGS
 from tests.test_photo import picture, write_tiff
 
 
@@ -79,7 +80,7 @@ def test_photo_elevation_and_reference_give_files_a_view_and_scores(server, phot
     job, state = new_job(server, {"photo": photo, "dem": hill, "reference": hill})
     assert state["state"] == "done" and state["kind"] == "absolute", state
     assert state["scores"]["RMSE"] is not None and state["baseline"]["RMSE"] is not None
-    status, data, headers = ask(server, "GET", f"/jobs/{job}/surface_height.tif")
+    status, data, headers = ask(server, "GET", f"/jobs/{job}/{WITH_BUILDINGS}")
     assert status == 200 and "attachment" in headers["Content-Disposition"]
     (tmp_path / "got.tif").write_bytes(data)
     with rasterio.open(tmp_path / "got.tif") as file:
@@ -197,15 +198,16 @@ def test_only_the_previews_of_samples_are_served(server, path):
     assert ask(server, "GET", path)[0] == 404
 
 
-def test_the_choice_to_leave_the_detail_out_reaches_the_result(server, photo, hill):
-    _, state = new_job(server, {"photo": photo, "dem": hill}, detail="none")
-    assert any("left out" in note for note in state["notes"])
+def test_both_versions_of_the_surface_can_be_downloaded(server, photo, hill):
+    job, state = new_job(server, {"photo": photo, "dem": hill})
+    for name in (WITH_BUILDINGS, LARGE_SHAPES):
+        assert name in state["results"] and ask(server, "GET", f"/jobs/{job}/{name}")[0] == 200
 
 
 def test_zero_levels_chosen_in_the_page_are_used(server, photo, hill, tmp_path):
     job, state = new_job(server, {"photo": photo, "dem": hill}, dem_datum="wgs84", datum="egm2008")
     assert "EGM2008" in state["datum"]
-    (tmp_path / "got.tif").write_bytes(ask(server, "GET", f"/jobs/{job}/surface_height.tif")[1])
+    (tmp_path / "got.tif").write_bytes(ask(server, "GET", f"/jobs/{job}/{WITH_BUILDINGS}")[1])
     with rasterio.open(tmp_path / "got.tif") as file:
         assert file.read(1).mean() > 512 + 30  # here the ellipsoid lies well above the sea
 

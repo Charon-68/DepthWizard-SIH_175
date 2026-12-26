@@ -50,7 +50,7 @@ RMSE in metres of the absolute heights, on 12 Swiss validation scenes of 1 km (t
 | Best model so far | 5.60 | 4.41 | 2.73 | 7.35 | 6.63 |
 
 So the photo brings the result closer to real heights, and farther from SRTM, which shows no single
-buildings. The page therefore lets you choose. Mean error against laser: 3.64 m, for the elevation model
+buildings. So you always get both versions as files, each with its own score. Mean error against laser: 3.64 m, for the elevation model
 alone 4.75 m. Correlation inside a scene: 0.95 against 0.93.
 
 ## How it works

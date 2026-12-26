@@ -31,6 +31,10 @@ COARSEST = 3.0  # metres per pixel: beyond this, houses are a few pixels and the
 OTHER_ZERO = 20.0  # metres: a steady difference this large is another zero level, not bad heights
 SAME_ZERO = 10.0  # metres: no hint about zero levels below this
 UNKNOWN_SCALE = 0.5  # metres per pixel assumed for a photo that does not say
+# Both versions of the surface are always saved. Which one is closer depends on what it is compared
+# with: laser heights show buildings, coarse models such as SRTM do not.
+WITH_BUILDINGS = "surface_with_buildings_and_trees.tif"
+LARGE_SHAPES = "surface_large_shapes_only.tif"
 
 
 @dataclass
@@ -117,14 +121,11 @@ def _about_the_zero_level(ours: str, reference: Elevation, result: "Result") -> 
 
 
 def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = None, points=None,
-             reference: Elevation | None = None, detail: bool = True, datum: str | None = None,
-             **how) -> Result:
+             reference: Elevation | None = None, datum: str | None = None, **how) -> Result:
     """
     elevation   a coarse elevation model around the photo. It makes the heights absolute.
     points      measured (x, y, height) in the photo's coordinates
     reference   better heights of the same place, to score the result against
-    detail      add what the photo shows to the elevation model. That is closer to real heights,
-                but farther from other coarse models, which do not show single buildings either
     datum       what the result shall count from, a key of DATUMS (as the elevation model does)
     """
     notes = list(photo.notes)
@@ -156,12 +157,8 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
     if elevation is not None:
         if datum:
             elevation = elevation.counted_from(datum)
-        flat = np.zeros_like(above)
-        result.surface = absolute_heights(photo, above if detail else flat, elevation)
+        result.surface = absolute_heights(photo, above, elevation)
         result.coarse = np.where(photo.valid, on_photo_grid(elevation, photo), np.nan)
-        if not detail:
-            result.notes.append("the detail of the photo was left out as you asked, so this is "
-                                "the elevation model on the pixels of the photo")
         result.kind, result.datum, result.zero = "absolute", elevation.datum, elevation.zero
         if elevation.source == COPERNICUS:
             result.credits.append(f"Elevation model: {COPERNICUS}, {COPERNICUS_CREDIT}")
@@ -194,10 +191,10 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
             result.baseline = _compare(plain, truth)
             worse = None not in (result.scores["RMSE"], result.baseline["RMSE"]) and \
                 result.scores["RMSE"] > result.baseline["RMSE"]
-            if detail and worse and is_coarse(reference, photo):
+            if worse and is_coarse(reference, photo):
                 result.notes.append(
                     "this reference is coarse and shows no single buildings, so the detail of the "
-                    "photo counts as an error here. Leave the detail out to match such models")
+                    f"photo counts as an error here. {LARGE_SHAPES} is the version for such models")
         if result.scores["RMSE"] is None:
             result.notes.append("no cell of the reference lies fully inside the photo, so nothing "
                                 "could be compared")
@@ -225,17 +222,23 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
         write_geotiff(files["above_ground"], result.above_ground, result.photo,
                       "estimated height above ground", "")
     if result.surface is not None:
-        files["surface"] = folder / "surface_height.tif"
-        write_geotiff(files["surface"], result.surface, result.photo, "estimated surface height",
-                      result.datum, zero=result.zero)
+        if result.estimated:
+            files["surface"] = folder / WITH_BUILDINGS
+            write_geotiff(files["surface"], result.surface, result.photo,
+                          "estimated surface height with buildings and trees", result.datum,
+                          zero=result.zero)
+        if result.coarse is not None:
+            files["large_shapes"] = folder / LARGE_SHAPES
+            write_geotiff(files["large_shapes"], result.coarse, result.photo,
+                          "surface height, large shapes only", result.datum, zero=result.zero)
     pixel = result.photo.pixel
     files["about"].write_text(json.dumps({
         "kind": result.kind, "heights_above": result.datum or "ground",
         "vertical_datum": CODES.get(result.zero),
         "metres_per_pixel": pixel and [round(side, 4) for side in pixel],
         "coordinates": result.photo.crs and result.photo.crs.to_string(),
-        "scores_against_reference": result.scores,
-        "elevation_model_alone": result.baseline,
+        "scores_against_reference": result.scores and {
+            WITH_BUILDINGS: result.scores, LARGE_SHAPES: result.baseline},
         "notes": result.notes, "credits": result.credits,
     }, indent=1))
     return files

@@ -6,7 +6,7 @@ Source: problem 26175 on the [official portal](https://www.sih.gov.in/sih2026PS)
 | | Asked for | State | Here | Checked by |
 |---|---|---|---|---|
 | R1 | PNG or JPG without a place gives a relative surface model | done | `relative_height.tif`, without a unit. It becomes metres above ground only when you state the pixel size | `test_relative_heights_never_claim_metres` |
-| R2 | GeoTIFF gives an absolute surface model in metres | done | `surface_height.tif` | `tests/test_terrain.py`, scores in [RESULTS](TECHNICAL.md#results) |
+| R2 | GeoTIFF gives an absolute surface model in metres | done | `surface_with_buildings_and_trees.tif` and `surface_large_shapes_only.tif` | `tests/test_terrain.py`, scores in [RESULTS](TECHNICAL.md#results) |
 | R3 | A standard geospatial format | done | GeoTIFF on the grid of the photo, 32-bit metres, empty value -9999, zero level written as tags | `test_every_pixel_gets_the_height_of_its_own_place` |
 | R4 | PNG, JPG and TIFF | done | also 11 and 16 bit, extra bands, grey, transparent borders, turned grids, any coordinate system | `tests/test_photo.py`, `tests/test_pipeline.py` |
 | R5 | A pretrained single-photo depth model | done | Depth Anything V2 Small, trained further on laser heights | [EXPERIMENTS.md](EXPERIMENTS.md) |

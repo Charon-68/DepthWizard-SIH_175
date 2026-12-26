@@ -28,14 +28,15 @@ from scripts.predict import CACHE, show_download
 from src.datum import DATUMS
 from src.height_model import HeightModel, pick_device
 from src.photo import read_photo
-from src.pipeline import estimate, find_elevation, save, view
+from src.pipeline import LARGE_SHAPES, WITH_BUILDINGS, estimate, find_elevation, save, view
 from src.terrain import read_elevation, read_points
 from src.weights import find_model
 
 PAGE = Path(__file__).resolve().parents[1] / "src" / "app.html"
 SAMPLES = Path(__file__).resolve().parents[1] / "examples"
 KINDS = ("photo", "dem", "points", "reference")
-RESULTS = {"view.html": "text/html; charset=utf-8", "surface_height.tif": "image/tiff",
+RESULTS = {"view.html": "text/html; charset=utf-8",
+           WITH_BUILDINGS: "image/tiff", LARGE_SHAPES: "image/tiff",
            "height_above_ground.tif": "image/tiff", "relative_height.tif": "image/tiff",
            "about.json": "application/json"}
 MOST_BYTES = 2 * 10**9
@@ -85,7 +86,7 @@ class Jobs:
             raise Refused(400, "the colour bands must be three whole numbers, such as 3 2 1")
         self.all[name] = {"state": "new", "step": "", "scale": scale, "files": {}, "bands": bands,
                           "elevation": "none" if settings.get("elevation") == "none"
-                          else "copernicus", "detail": settings.get("detail") != "none",
+                          else "copernicus",
                           **{key: settings.get(key) if settings.get(key) in DATUMS else None
                              for key in ("datum", "dem_datum", "reference_datum")}}
         (self.folder / name).mkdir(parents=True)
@@ -126,7 +127,7 @@ class Jobs:
                                                        photo)
                 job["step"] = "Estimating heights"
                 result = estimate(photo, self.model, elevation, points, reference,
-                                  detail=job["detail"], datum=job["datum"],
+                                  datum=job["datum"],
                                   tell=lambda share: job.update(share=share))
                 job.pop("share", None)
                 job["step"] = "Building the 3D view"

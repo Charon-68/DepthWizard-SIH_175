@@ -137,14 +137,6 @@ li + li { margin-top: 6px; }
             <option value="wgs84">WGS 84 ellipsoid, as in GPS and CartoDEM</option>
           </select>
         </label>
-        <label class="row" for="detail">Detail from the photo
-          <span class="hint">Buildings and trees bring the result closer to real heights, but away
-            from coarse models such as SRTM or Copernicus, which do not show them.</span>
-          <select id="detail">
-            <option value="full">Show buildings and trees</option>
-            <option value="none">Large shapes only, to match a coarse model</option>
-          </select>
-        </label>
         <label class="row" for="points">Measured points
           <span class="hint">A CSV table with x,y,height or lon,lat,height.</span>
           <input type="file" class="plain" id="points" accept=".csv,.txt">
@@ -189,7 +181,7 @@ li + li { margin-top: 6px; }
       <div class="card" id="scores" hidden>
         <h2>Compared with your reference</h2>
         <table>
-          <thead><tr><th>Metres</th><th>This result</th><th id="alone">Elevation model alone</th></tr></thead>
+          <thead><tr><th>Metres</th><th>With buildings and trees</th><th id="alone">Large shapes only</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -202,7 +194,8 @@ li + li { margin-top: 6px; }
 "use strict";
 const $ = id => document.getElementById(id);
 const FILES = {
-  "surface_height.tif": "Surface heights (GeoTIFF)",
+  "surface_with_buildings_and_trees.tif": "Surface with buildings and trees (GeoTIFF)",
+  "surface_large_shapes_only.tif": "Surface, large shapes only (GeoTIFF)",
   "height_above_ground.tif": "Heights above ground (GeoTIFF)",
   "relative_height.tif": "Relative heights, no unit (TIFF)",
   "view.html": "3D view (one file)",
@@ -278,7 +271,7 @@ $("start").onsubmit = event => {
     const { id } = await ask("POST", "/jobs", JSON.stringify({
       metres_per_pixel: scale ? Number(scale) : null,
       bands: $("bands").value.match(/\d+/g)?.map(Number) ?? null, elevation: $("elevation").value,
-      ...Object.fromEntries(["detail", "datum", "dem_datum", "reference_datum"].map(k => [k, $(k).value])) }));
+      ...Object.fromEntries(["datum", "dem_datum", "reference_datum"].map(k => [k, $(k).value])) }));
     const files = { photo };
     for (const kind of ["dem", "points", "reference"]) files[kind] = $(kind).files[0];
     for (const [kind, file] of Object.entries(files)) {
