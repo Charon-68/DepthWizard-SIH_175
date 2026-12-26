@@ -29,6 +29,16 @@ def pixel_size(layer: h5py.Dataset) -> float:
     return float(layer.attrs.get("metres_per_pixel", GAMUS_PIXEL))
 
 
+def photo_lean(layer: h5py.Dataset) -> tuple[float, float]:
+    """
+    Which way tall things lean in a photo that was not taken from straight above: how many of
+    its pixels the top lies further down and further right than the foot, for each metre of
+    height. NaN if nobody measured it, which is not the same as zero.
+    """
+    down, across = layer.attrs.get("lean", (float("nan"),) * 2)
+    return float(down), float(across)
+
+
 def tile_id(photo_name: str) -> str:
     """'NYC_22835_IMG.h5' -> 'NYC_22835'"""
     return photo_name.rsplit("_", 1)[0]

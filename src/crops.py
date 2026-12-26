@@ -6,6 +6,7 @@ is resampled to one pixel size. Crop number i depends only on the seed and on i.
 run repeatable, and lets a stopped run go on with exactly the data it would have seen.
 """
 
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -15,9 +16,15 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import Dataset
 
-from src.gamus_dataset import MISSING_BELOW, GamusHeightDataset, pixel_size
+from src.gamus_dataset import MISSING_BELOW, GamusHeightDataset, photo_lean, pixel_size
 
 TRIES = 4  # places compared when a tall crop is wanted
+
+# What a pixel shows, from the GAMUS class ids 0 to 6 (see src/scores.py). 0 is "other".
+KINDS = ("ground", "building", "tree")
+UNKNOWN = 255
+KIND_OF_CLASS = np.full(256, UNKNOWN, np.uint8)
+KIND_OF_CLASS[[1, 2, 4, 5]], KIND_OF_CLASS[3], KIND_OF_CLASS[6] = 0, 1, 2
 
 
 def resample(image: torch.Tensor, size: tuple[int, int]) -> torch.Tensor:
@@ -47,25 +54,60 @@ class RandomCrops(Dataset):
     count   how many crops there are, usually steps x batch size
     zoom    the scale is off by up to this factor, because a user's scale is never exact
     tall    chance to compare a few places and keep the one with the tallest things
-    blur    chance to lose detail, as in a photo with pixels up to four times larger
+    blur    chance to lose detail, as in a photo with larger pixels
+    coarsest  the largest such pixels, in metres
+    shares  how often a source is drawn compared with the others, for example {"CH": 2}. The
+            source is the part of a tile's name before the first underscore. Default: 1
+    kinds   also tell what each pixel shows: a number of KINDS, or UNKNOWN
+
+    Besides the photo, its heights and their mask, every crop tells
+    sharpness   the pixel size, in metres, that the photo's detail corresponds to
+    lean        how many metres the top of a thing lies down and right of its foot in the
+                crop, for each metre of height. NaN if unknown
     """
 
     def __init__(self, root: str | Path, size: int, pixel: float, count: int, seed: int = 0,
                  zoom: float = 1.2, tall: float = 0.0, blur: float = 0.3, recolour: bool = True,
-                 split: str = "train"):
+                 split: str = "train", coarsest: float = 2.0, shares: dict | None = None,
+                 kinds: bool = False):
         self.tiles = GamusHeightDataset(root, crop_size=None, split=split)
         self.size, self.pixel, self.count, self.seed = size, pixel, count, seed
         self.zoom, self.tall, self.blur, self.recolour = zoom, tall, blur, recolour
+        self.coarsest, self.kinds = coarsest, kinds
         self.places = defaultdict(list)
         for name in self.tiles.sample_ids:
             self.places[name.split("_")[0]].append(name)
-        self.tallness = {n: self._tallness(n) for n in self.tiles.sample_ids} if tall else {}
+        if strangers := set(shares or {}) - set(self.places):
+            raise ValueError(f"no training tiles from {', '.join(sorted(strangers))}. There are "
+                             f"tiles from {', '.join(sorted(self.places))}")
+        weights = np.array([float((shares or {}).get(place, 1)) for place in sorted(self.places)])
+        self.chances = weights / weights.sum()
+        self.tallness = self._all_tallness() if tall else {}
 
     def __len__(self) -> int:
         return self.count
 
     def _height_file(self, name: str) -> Path:
         return self.tiles.height_dir / f"{name}_AGL.h5"
+
+    def _all_tallness(self) -> dict[str, np.ndarray]:
+        """Reading thousands of tiles takes minutes, so the result is kept next to them."""
+        kept = self.tiles.data_root / f"tallness_{self.tiles.split}.npz"
+        known = {}
+        if kept.exists():
+            with np.load(kept) as file:
+                known = dict(file)
+        keys = {}
+        for name in self.tiles.sample_ids:
+            state = self._height_file(name).stat()
+            keys[name] = f"{name} {state.st_size} {state.st_mtime_ns}"  # new if the file changed
+        found = {key: known[key] if key in known else self._tallness(name)
+                 for name, key in keys.items()}
+        if found.keys() - known.keys():
+            unfinished = kept.with_name(f"{kept.stem}_{os.getpid()}.npz")
+            np.savez(unfinished, **found)
+            unfinished.replace(kept)
+        return {name: found[key] for name, key in keys.items()}
 
     def _tallness(self, name: str, cells: int = 16) -> np.ndarray:
         """The mean height in each cell of a coarse grid, to look up tall places quickly."""
@@ -77,7 +119,7 @@ class RandomCrops(Dataset):
 
     def _draw(self, i: int) -> tuple[np.random.Generator, str]:
         rng = np.random.default_rng((self.seed, i))
-        city = sorted(self.places)[rng.integers(len(self.places))]
+        city = sorted(self.places)[rng.choice(len(self.places), p=self.chances)]
         return rng, self.places[city][rng.integers(len(self.places[city]))]
 
     def place(self, i: int) -> str:
@@ -93,6 +135,7 @@ class RandomCrops(Dataset):
             layer = photo["image"]
             rows, columns = layer.shape[:2]
             zoom = np.exp(rng.uniform(-1, 1) * np.log(self.zoom))
+            sharpness = max(pixel_size(layer), self.pixel)
             side = round(self.size * self.pixel / pixel_size(layer) * zoom)
             side = min(side, rows, columns)
             corners = rng.integers(0, (rows - side + 1, columns - side + 1), (TRIES, 2))
@@ -103,23 +146,36 @@ class RandomCrops(Dataset):
             window = np.s_[top:top + side, left:left + side]
             image = torch.from_numpy(layer[window]).permute(2, 0, 1).float() / 255
             height = torch.from_numpy(heights["image"][window].astype(np.float32))[None]
+            down, across = (n * self.size / side * self.pixel for n in photo_lean(layer))
+        kind = np.full((side, side), UNKNOWN, np.uint8)
+        if self.kinds:
+            with h5py.File(self.tiles.class_dir / f"{name}_CLS.h5") as classes:
+                kind = KIND_OF_CLASS[classes["image"][window].astype(np.uint8)]
+        kind = torch.from_numpy(kind)[None].float()
 
         # Heights take the nearest measured value: averaging would invent slopes at every wall.
-        height = F.interpolate(height[None], size=(self.size,) * 2, mode="nearest-exact")[0]
+        height, kind = F.interpolate(torch.cat([height, kind])[None], size=(self.size,) * 2,
+                                     mode="nearest-exact")[0].split(1)
         mask = torch.isfinite(height) & (height > MISSING_BELOW)
         image = resample(image, (self.size,) * 2)
         if rng.random() < self.blur:
-            small = round(self.size / rng.uniform(1.2, 4))
+            weaker = np.exp(rng.uniform(np.log(1.2), np.log(self.coarsest / self.pixel)))
+            sharpness = max(sharpness, self.pixel * weaker)
+            small = max(1, round(self.size / weaker))
             image = resample(resample(image, (small, small)), (self.size,) * 2)
         if self.recolour:
             image = recolour(image, rng)
 
-        layers = torch.cat([image, torch.where(mask, height, 0).clamp(min=0), mask.float()])
+        layers = torch.cat([image, torch.where(mask, height, 0).clamp(min=0), mask.float(), kind])
         layers = torch.rot90(layers, turns, (1, 2))
+        for _ in range(turns):
+            down, across = -across, down
         if flip:
-            layers = layers.flip(2)
+            layers, across = layers.flip(2), -across
         return {"image": layers[:3].contiguous().clamp(0, 1), "height": layers[3:4].contiguous(),
-                "mask": layers[4:].contiguous() > 0.5}
+                "mask": layers[4:5].contiguous() > 0.5, "kind": layers[5:].long(),
+                "sharpness": torch.tensor(sharpness, dtype=torch.float32),
+                "lean": torch.tensor([down, across], dtype=torch.float32)}
 
     def _around(self, name, corner, side, rows, columns) -> float:
         cells = self.tallness[name]

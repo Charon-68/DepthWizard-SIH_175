@@ -1,8 +1,9 @@
+import h5py
 import numpy as np
 import pytest
 import torch
 
-from src.crops import RandomCrops, recolour
+from src.crops import UNKNOWN, RandomCrops, recolour
 
 
 @pytest.fixture
@@ -100,3 +101,80 @@ def test_colours_go_from_none_to_strong():
         strengths.append(float((changed.amax(0) - changed.amin(0)).mean()))
     grey = np.mean(np.array(strengths) < 1e-6)
     assert 0.03 < grey < 0.3 and max(strengths) > 0.5
+
+
+def mark(root, name, **attributes):
+    """Write what a converted tile knows about its photo."""
+    for path in root.glob(f"images/train/{name}_*.h5"):
+        with h5py.File(path, "a") as file:
+            file["image"].attrs.update(attributes)
+
+
+def test_sources_can_be_given_their_share(make_tile):
+    for i in range(3):
+        root = make_tile(f"DC_0{i}_01", size=240)
+        make_tile(f"CH_{i}", size=240)
+        make_tile(f"OMA_{i}", size=240)
+    drawn = [crops(root, count=600, shares={"CH": 2, "OMA": 0}).place(i) for i in range(600)]
+    assert drawn.count("OMA") == 0
+    assert 340 <= drawn.count("CH") <= 460  # two thirds
+
+
+def test_a_share_for_a_source_that_is_not_there_is_refused(tiles):
+    with pytest.raises(ValueError, match="XY"):
+        crops(tiles, shares={"XY": 2})
+
+
+def test_the_lean_of_a_photo_turns_with_the_crop(make_tile):
+    """Towers lean. Where the top lies, seen from the foot, must match the lean that is given."""
+    size, shift = 240, (24, -12)  # a 10 m pole: its top is 24 pixels down and 12 to the left
+    rgb = np.zeros((size, size, 3), np.uint8)
+    rgb[112:120, 116:124, 0] = 255  # foot in red, top in green
+    rgb[112 + shift[0]:120 + shift[0], 116 + shift[1]:124 + shift[1], 1] = 255
+    root = make_tile("OMA_1", size=size, rgb=rgb)
+    mark(root, "OMA_1", lean=[shift[0] / 10, shift[1] / 10])
+    seen = set()
+    for sample in crops(root, size=120, count=30, zoom=1.0):
+        foot, top = (np.argwhere(sample["image"][c].numpy() > 0.5) for c in (0, 1))
+        if min(len(foot), len(top)) < 12:
+            continue  # cut off by the edge
+        expected = sample["lean"].numpy() * 10 / 0.5  # 10 m tall, 0.5 m pixels
+        assert np.abs(top.mean(0) - foot.mean(0) - expected).max() < 1
+        seen.add(tuple(np.round(expected)))
+    assert len(seen) >= 6  # of the 8 ways to lay a square
+
+
+def test_an_unknown_lean_is_not_called_straight(tiles):
+    assert all(sample["lean"].isnan().all() for sample in crops(tiles, count=4))
+
+
+def test_buildings_and_trees_are_told_apart_and_unknown_stays_unknown(make_tile):
+    cls = np.full((240, 240), 255, np.uint8)
+    cls[:, :60], cls[:, 60:120], cls[:, 120:180] = 5, 3, 6  # road, building, tree
+    root = make_tile("DC_05_05", size=240, cls=cls, height=(cls * 1.0).astype(np.float32))
+    seen = set()
+    for sample in crops(root, kinds=True):
+        for code, kind in ((5, 0), (3, 1), (6, 2), (255, UNKNOWN)):
+            here = sample["height"] == code
+            assert (sample["kind"][here] == kind).all()
+            seen |= {code} if here.any() else set()
+    assert len(seen) == 4
+
+
+def test_a_crop_says_how_sharp_its_photo_is(make_tile):
+    fine, coarse = make_tile("DC_01_01", size=240), make_tile("NRW_1", size=240)
+    mark(coarse, "NRW_1", metres_per_pixel=1.0)
+    for i, sample in enumerate(data := crops(fine, zoom=1.0)):
+        assert float(sample["sharpness"]) == (1.0 if data.place(i) == "NRW" else 0.5)
+    blurred = [float(s["sharpness"]) for s in crops(fine, blur=1.0, coarsest=8, count=200)]
+    assert min(blurred) >= 0.6 and 5 < max(blurred) <= 8
+
+
+def test_tall_places_are_looked_up_only_once(make_tile, monkeypatch):
+    root = make_tile("DC_03_03", size=240)
+    first = crops(root, tall=1.0)
+    monkeypatch.setattr(RandomCrops, "_tallness", lambda *a: pytest.fail("read again"))
+    assert np.array_equal(crops(root, tall=1.0).tallness["DC_03_03"], first.tallness["DC_03_03"])
+    monkeypatch.undo()
+    make_tile("DC_03_03", size=240, height=np.full((240, 240), 9, np.float32))
+    assert (crops(root, tall=1.0).tallness["DC_03_03"] == 9).all()  # a new file is noticed
