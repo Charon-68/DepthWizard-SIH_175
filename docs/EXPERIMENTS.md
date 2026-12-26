@@ -130,6 +130,31 @@ with random starts 1 and 2, needed whether the extras are kept or not. If they a
 C4b is the second of the best two. If not, C2 is the second, and C8 and C9 are its repeats. C6 and C7 run to their
 end and show what chance does to the small network.
 
+**C5b to C9, finished on 27 December 2026.** Same columns as above, the numbers in brackets are the random starts:
+
+| Run | Urban | Sparse | Hilly | Forest | Atlanta | Average | GAMUS | German |
+|---|---|---|---|---|---|---|---|---|
+| C4b (0) | 7.54 | 2.02 | 6.51 | 7.34 | 10.64 | 6.81 | 4.27 | 3.07 |
+| C4b1 (1) | 7.50 | 2.01 | 6.46 | 7.32 | 10.36 | 6.73 | 4.25 | 2.99 |
+| C5b (0), with extras | 7.47 | 2.02 | 6.53 | 7.42 | 10.19 | 6.72 | 4.21 | 3.02 |
+| C5 (0), small with extras | 7.68 | 2.07 | 6.65 | 7.44 | 11.34 | 7.04 | 4.05 | 3.14 |
+| C6 (1) | 7.72 | 2.07 | 6.69 | 7.41 | 10.90 | 6.96 | 4.11 | 3.11 |
+| C7 (2) | 7.67 | 2.08 | 6.64 | 7.39 | 11.13 | 6.98 | 4.20 | 3.14 |
+| C2 (0), V1 Base | 7.72 | 2.08 | 6.58 | 7.33 | 10.88 | 6.92 | 4.20 | 3.17 |
+| C8 (1) | 7.67 | 2.09 | 6.67 | 7.37 | 10.75 | 6.91 | 4.19 | 3.12 |
+| C9 (2), failed | 9.68 | 2.81 | 8.57 | 8.48 | 16.08 | 9.12 | 8.74 | 5.30 |
+
+- **C9 died like C4:** 0 m everywhere, with the very same scores. It is the medium network, which had gone well twice. So the
+  learning rate of 5e-4 is a risk for others too, and not only for the widest network as the text on C4 suggests. C9 is
+  counted as a failed run and not as chance. It is not repeated, because V1 Base is no longer one of the best two.
+- **Chance alone moves the average by about 0.08 m** (C5 to C7: 0.08, C4b and C4b1: 0.08, C2 and C8: 0.01). The lead of the
+  largest network over the small one is larger than that. The gain of the extras in C5b (0.08) is not.
+- By the rule of C5 the extras are kept for now: the average is lower and nothing is more than 0.2 m worse.
+
+**What follows, decided before it was sent.** C5b1 and C5b2 are C5b with random starts 1 and 2. Then C4b and C5b have three
+runs each. If their means are closer than chance, the simpler one, C4b without extras, is taken for C10. Whatever is
+taken, C10 uses `--lr 1e-4`.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
