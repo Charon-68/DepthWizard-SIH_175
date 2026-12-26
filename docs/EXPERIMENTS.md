@@ -102,6 +102,17 @@ machines were faster than when C0 measured them. The steps are the planned ones.
 rule. To go on it must be at least 3% better than C1, so 6.90 or lower. In that case C5 to C9 are made again with it.
 The other three keep their rate, though a lower one might help them too. Nobody has tested that.
 
+**C5, finished on 27 December 2026.** C1 with the four extras (height steps, ground/building/tree, lean, sharpness):
+
+| Run | Urban | Sparse | Hilly | Forest | Atlanta | Average | GAMUS | German |
+|---|---|---|---|---|---|---|---|---|
+| C1 | 7.78 | 2.10 | 6.71 | 7.45 | 11.54 | 7.12 | 4.17 | 3.15 |
+| C5 | 7.68 | 2.07 | 6.65 | 7.44 | 11.34 | 7.04 | 4.05 | 3.14 |
+
+- **By the rule the extras are kept.** The gain is 1.1%, which may be chance. C6 to C9 measure how large chance is.
+- They do not cure the low guesses for tall things: 5.4 m too low from 20 m up on the Swiss scenes, C1 5.3 m.
+- C6 and C7 are C5 with two other random starts, C8 and C9 are C2 with two other random starts.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
