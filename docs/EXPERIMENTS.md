@@ -113,6 +113,23 @@ The other three keep their rate, though a lower one might help them too. Nobody 
 - They do not cure the low guesses for tall things: 5.4 m too low from 20 m up on the Swiss scenes, C1 5.3 m.
 - C6 and C7 are C5 with two other random starts, C8 and C9 are C2 with two other random starts.
 
+**C4b, finished on 27 December 2026.** The largest network with the lower learning rate:
+
+| Run | Urban | Sparse | Hilly | Forest | Atlanta | Average | GAMUS | German |
+|---|---|---|---|---|---|---|---|---|
+| C1 | 7.78 | 2.10 | 6.71 | 7.45 | 11.54 | 7.12 | 4.17 | 3.15 |
+| C4b | 7.54 | 2.02 | 6.51 | 7.34 | 10.64 | 6.81 | 4.27 | 3.07 |
+
+- **By the rule C4b goes on:** 6.81 is below the 6.90 written down before, 4.4% better than C1. It is only 1.6% better than
+  C2, and it is the only network whose learning rate was adjusted after a look at it.
+- Things of 20 m and taller are 5.8 m too low on the Swiss scenes. The larger network does not cure that either.
+- It is slower for the user: 334 million parameters instead of 25 million, a file of 671 MB instead of 50 MB.
+
+**What follows, decided before it was sent.** C5b is C4b with the four extras, kept by the rule of C5. C4b1 and C4b2 are C4b
+with random starts 1 and 2, needed whether the extras are kept or not. If they are kept, C5b is made twice more as well, and
+C4b is the second of the best two. If not, C2 is the second, and C8 and C9 are its repeats. C6 and C7 run to their
+end and show what chance does to the small network.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
