@@ -1,5 +1,5 @@
 """
-Speed, memory and a sanity check of the four networks on an NVIDIA GPU, with their published weights.
+Speed, memory and a sanity check of the four networks, with published weights, on an NVIDIA GPU.
 
     python cluster/check_gpu.py ../trial speed.json      # from code/
 
