@@ -41,7 +41,7 @@ they had hidden takes the height next to it. The published model has neither yet
 Results in metres from photos with pixels of 1 m or finer also give `buildings.geojson` for map programs and
 `buildings.csv` for tables: outline, height, area, place, and ground and roof level when the heights are absolute.
 `src/buildings.py` takes the places higher than 2.5 m and keeps those that look like roofs: brighter, less coloured and
-rougher over a few metres than crowns. The rule was fitted on 121 American training tiles
+rougher over a few metres than crowns. The rule was fitted on 60 American training tiles
 (`scripts/evaluate_buildings.py`). On the 60 American validation tiles, with S4:
 
 | | Entries that are buildings | Buildings that are found | Error of the height |
