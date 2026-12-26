@@ -34,8 +34,9 @@ from src.terrain import (
 
 COARSEST = 3.0  # metres per pixel: beyond this, houses are a few pixels and the network guesses
 OTHER_ZERO = 20.0  # metres: a steady difference this large is another zero level, not bad heights
-ABOUT_BUILDINGS = ("found by height and looks, not by a map. About 4 of 5 entries are buildings, "
-                   "some buildings are missing, and houses that touch are one entry")
+ABOUT_BUILDINGS = ("found by height and looks, not by a map. In tests on American cities, 4 of 5 "
+                   "entries were buildings and a third of all buildings was missing. Houses that "
+                   "touch are one entry")
 SAME_ZERO = 10.0  # metres: no hint about zero levels below this
 UNKNOWN_SCALE = 0.5  # metres per pixel assumed for a photo that does not say
 LEANS = 0.1  # metres sideways per metre of height, about 6 degrees: below this a photo is straight
