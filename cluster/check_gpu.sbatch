@@ -1,8 +1,8 @@
 #!/bin/bash
 # sbatch code/cluster/check_gpu.sbatch     from the folder that holds code/, venv/ and models/
 #SBATCH --job-name=dw-check
-#SBATCH --partition=debug
-#SBATCH --qos=debug
+#SBATCH --partition=a40
+#SBATCH --qos=a40
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48G
