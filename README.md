@@ -16,7 +16,7 @@ cd DepthWizard-SIH_175
 sh start.sh --model your_model.safetensors
 ```
 
-A page opens in your browser. Click one of the three samples, or drop your own photo on it. `start.bat` is meant for Windows, but nobody has run it yet.
+A page opens in your browser. Click one of the five samples (two are in India), or drop your own photo on it. `start.bat` is meant for Windows, but nobody has run it yet.
 
 | Your photo | You get |
 |---|---|

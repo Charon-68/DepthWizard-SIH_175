@@ -175,12 +175,12 @@ def test_the_page_can_follow_a_large_photo(server, photo, hill, monkeypatch):
 
 def test_the_bundled_samples_are_listed_and_run_without_internet(server):
     samples = json.loads(ask(server, "GET", "/samples")[1])["samples"]
-    assert [s["name"] for s in samples] == ["town", "valley", "picture"]  # the best one first
+    assert [s["name"] for s in samples] == ["imphal", "town", "hillside", "valley", "picture"]
     assert all(s["title"] and s["text"] for s in samples)
     status, data, headers = ask(server, "GET", "/samples/town/small.jpg")
     assert status == 200 and headers["Content-Type"] == "image/jpeg" and data[:2] == b"\xff\xd8"
     kinds = {}
-    for name in ("valley", "picture"):
+    for name in ("imphal", "valley", "picture"):
         status, data, _ = ask(server, "POST", f"/samples/{name}/start")
         assert status == 200
         job = json.loads(data)["id"]
@@ -188,6 +188,8 @@ def test_the_bundled_samples_are_listed_and_run_without_internet(server):
         title = next(s["title"] for s in samples if s["name"] == name)
         assert title.encode() in ask(server, "GET", f"/jobs/{job}/view.html")[1]
     assert kinds["valley"]["kind"] == "absolute" and kinds["valley"]["scores"]["RMSE"] > 0
+    assert kinds["imphal"]["kind"] == "absolute"
+    assert kinds["imphal"]["scores"] is None  # nobody measured there with a laser
     assert kinds["picture"]["kind"] == "relative" and kinds["picture"]["scores"] is None
     assert "relative_height.tif" in kinds["picture"]["results"]
 
@@ -217,6 +219,13 @@ def test_colour_bands_can_be_stated_in_the_page(server, photo):
     assert state["state"] == "failed" and "band" in state["error"]
     assert ask(server, "POST", "/jobs", json.dumps({"bands": ["1", 2, 3]}))[0] == 400
     assert ask(server, "POST", "/jobs", json.dumps({"bands": "321"}))[0] == 400
+
+
+def test_every_sample_is_named_with_its_source():
+    """Free photos may be passed on only when the source is named."""
+    text = (app.SAMPLES / "README.md").read_text()
+    assert all(f"`{name}`" in text for name in app.samples())
+    assert "OpenAerialMap" in text and "creativecommons.org/licenses/by/4.0" in text
 
 
 def test_the_samples_are_part_of_the_repository():
