@@ -307,7 +307,7 @@ def run(args, asked: list):
             truth = {k: v[piece].to(args.device, non_blocking=True) for k, v in batch.items()}
             with torch.autocast(args.device.type, torch.bfloat16, enabled=args.half):
                 found = network.everything(truth["image"], truth["sharpness"]) \
-                    if name in SHAPES else {"height": network(truth["image"])}
+                    if name in SHAPES else {"height": network(truth["image"]).float()}
             here, total = known({k: v[piece] for k, v in batch.items()}), 0
             for part, (value, weight) in losses(network, found, truth, args).items():
                 value = value * (here[part] / max(whole[part], 1))

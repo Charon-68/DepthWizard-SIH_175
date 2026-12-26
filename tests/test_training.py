@@ -355,3 +355,15 @@ def test_look_joins_all_answers_over_windows():
     assert torch.equal(found["height"], model.heights(image, 1.5, window=140, overlap=42))
     model.look(image, 0.1)
     assert model.network.told == 0.5  # finer detail is lost when the photo is shrunk to 0.5 m
+
+
+def test_the_loss_is_computed_in_full_precision(tiles, tmp_path, monkeypatch):
+    """Short numbers near 40 m are 0.25 m apart, which would blur the loss."""
+    real, seen = train.height_loss, set()
+
+    def watched(guess, *rest):
+        seen.add(guess.dtype)
+        return real(guess, *rest)
+    monkeypatch.setattr(train, "height_loss", watched)
+    run(tiles, tmp_path / "run", "--steps", "2", "--half")
+    assert seen == {torch.float32}
