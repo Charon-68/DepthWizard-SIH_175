@@ -174,5 +174,40 @@ Chosen on the 12 Swiss validation scenes with S2, RMSE against laser. The elevat
 30 m was the first guess and stays: the best width is less than 0.05 m better. Making the detail 25% stronger
 changes 0.02 m. Forcing the average of each cell to match the elevation model gives 7.06 and was dropped.
 
+**How much of the blurred heights to take away: open.** Copernicus was measured from space by radar, which does
+not see all of a roof or a crown. In 48 Swiss training scenes it rises by 0.91 m for each metre that the average
+height above ground rises in forest, by 0.87 m in hills, 0.79 m in open country and 0.74 m in towns. The program
+takes away the whole average. On the 12 validation scenes with S4:
+
+| Part taken away | 0.7 | 0.8 | 0.9 | 1 (now) | 1.1 |
+|---|---|---|---|---|---|
+| RMSE | 6.69 | 6.46 | 6.39 | 6.49 | 6.74 |
+
+0.9 is 0.10 m better (95% range 0.03 to 0.17), but it lifts open ground from 0.54 to 0.94 m too high, and hills
+get 0.07 m worse. Nothing is changed now. To be decided with the final model, on validation scenes.
+
 **Tried and dropped: half precision on the Mac.** 8% faster and 15% less memory (1,123 against
 1,227 ms per step, 2.09 against 2.47 GB, busy machine). Not worth the extra code.
+
+### A first check with laser in India
+
+NASA's ICESat-2 satellite measures single points on the ground by laser. One of its tracks crosses the town of
+Imphal, and OpenAerialMap has an open photo of the same place. S4 was run on 2 x 2 km there (31% of it without photo) and compared with 16
+beams from 2018 to 2021. The laser points were averaged over 10 m, 1,673 pieces in all. Nothing was chosen with
+this, and no closed test scene is involved.
+
+| Error of the surface, metres | Pieces | Elevation model alone, RMSE / MAE | S4, RMSE / MAE |
+|---|---|---|---|
+| all | 1,673 | **1.36** / 0.79 | 1.81 / 1.13 |
+| where S4 sees open ground | 848 | **0.79** / 0.43 | 1.15 / 0.65 |
+| where S4 sees something taller than 2.5 m | 103 | **2.35** / 1.65 | 4.14 / 3.42 |
+
+**Here S4 is worse than the elevation model it starts from.** A second look took pieces of 5 m, weak returns
+included, and the height that 90% of the laser points stay below, counted from the ground. Where S4 says 4 to 6 m
+this is 2.8 m in the middle piece, and where it says 6 to 8 m it is 4.1 m. So S4 probably makes the low buildings of
+this town too tall. How much is uncertain:
+
+- Most laser points go to the ground between houses, and weak returns from roofs were left out of the table. This
+  favours a smooth surface.
+- A laser spot is about 11 m wide and may lie a few metres off. The photo is from 2025, the laser is 4 to 7 years older.
+- It is one flat town. It says nothing about hills, forest or tall buildings.
