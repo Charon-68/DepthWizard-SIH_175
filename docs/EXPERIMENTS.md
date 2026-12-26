@@ -148,7 +148,8 @@ end and show what chance does to the small network.
   learning rate of 5e-4 is a risk for others too, and not only for the widest network as the text on C4 suggests. C9 is
   counted as a failed run and not as chance. It is not repeated, because V1 Base is no longer one of the best two.
 - **Chance alone moves the average by about 0.08 m** (C5 to C7: 0.08, C4b and C4b1: 0.08, C2 and C8: 0.01). The lead of the
-  largest network over the small one is larger than that. The gain of the extras in C5b (0.08) is not.
+  largest network over the small one is larger than that. The gain of the extras in C5b is about
+  as large as chance: 0.08 against C4b, 0.04 against the mean of C4b and C4b1.
 - By the rule of C5 the extras are kept for now: the average is lower and nothing is more than 0.2 m worse.
 
 **What follows, decided before it was sent.** C5b1 and C5b2 are C5b with random starts 1 and 2. Then C4b and C5b have three
