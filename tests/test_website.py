@@ -82,6 +82,17 @@ def test_patches_and_kinds_lie_where_they_were_seen():
     assert np.abs(left - right).max() > 0.8
     assert kinds[:, 500:, 0].min() > 0.9 and kinds[:, :400, 0].max() < 0.4
     assert kept > 0.99
+    # Two colours differ in one way only. The other ways must stay grey, not show rounding noise.
+    assert np.sort(np.ptp(patches, axis=(0, 1)))[1] < 0.01
+
+
+def test_a_photo_of_one_colour_gives_plain_grey_and_no_gaps():
+    model = HeightModel(Talking(), 0.5, "talking")
+    listener = Listener(model)
+    model.look(torch.full((3, 700, 900), 0.5), 0.5)
+    patches, _, kept = colours(listener, listener.places((700, 900), (0.5, 0.5)), (700, 900))
+    assert np.allclose(patches, 0.5, atol=0.01)
+    assert kept == 1
 
 
 def test_each_place_names_its_source_and_licence():

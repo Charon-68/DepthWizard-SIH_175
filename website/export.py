@@ -84,13 +84,20 @@ def colours(listener: Listener, places, shape) -> tuple[np.ndarray, np.ndarray |
     every = torch.cat([p.reshape(-1, p.shape[-1]) for p, _ in listener.windows])
     middle = every.mean(0)
     _, strength, ways = torch.pca_lowrank(every - middle, q=6, niter=4)
-    kept = float((strength[:3] ** 2).sum() / ((every - middle) ** 2).sum())
+    whole = float(((every - middle) ** 2).sum())
+    if whole <= 1e-9 * float(
+        (every**2).sum()
+    ):  # one colour everywhere: only rounding noise is left
+        ways, whole = torch.zeros_like(ways), 0.0
+    kept = float((strength[:3] ** 2).sum()) / whole if whole else 1.0
     low, high = torch.quantile((every - middle) @ ways[:, :3], torch.tensor([0.02, 0.98]), dim=0)
+    # A way in which the patches hardly differ stays grey. Stretched, it would be noise or 0 / 0.
+    spread = (high - low).clamp(min=max(1e-3 * float((high - low).max()), 1e-12))
     total = torch.zeros(6, *shape)
     weight = torch.zeros(shape)
     for (patches, kinds), (rows, columns) in zip(listener.windows, places, strict=True):
         size = (rows.stop - rows.start, columns.stop - columns.start)
-        colour = (((patches - middle) @ ways[:, :3] - low) / (high - low)).clamp(0, 1)
+        colour = (((patches - middle) @ ways[:, :3] - (low + high) / 2) / spread + 0.5).clamp(0, 1)
         down, across = (
             torch.minimum(torch.arange(1, n + 1), torch.arange(n, 0, -1)).float().clamp(max=126)
             for n in size
