@@ -104,8 +104,13 @@ Kottayam) is closed** and scored once, with the others:
 The places are squares of 1 km on the UTM grid, chosen by the laser alone: at least 20 usable pieces of 10 m
 (`src/laser_points.py`) from passes between October 2018 and March 2019, at most 5% without photo, at most 40
 squares, evenly thinned. Squares under cloud and those that are mostly water, where every surface looks right,
-are taken out by eye before thinning and before any network runs, and named. This is the only closed laser test in India. It has few points, most of them on open ground, and heights of single roofs are
-only seen where a roof is large.
+are taken out by eye before thinning and before any network runs, and named. This is the only closed laser test in
+India. It has few points, most of them on open ground, and heights of single roofs are only seen where a roof is large.
+
+**Fixed on 27 December 2026, before any network has seen a closed square.** `splits/kerala.json` names the 40 closed
+squares, the 40 open ones, and the 107 and 24 that were taken out because they are mostly water. No cloud lies over
+land. The rule for usable pieces was changed after seeing scores on the open squares (see "Checks with laser in
+India"). The closed squares were chosen with the new rule, the open ones with the first. No more changes to it.
 
 **Rules**
 
