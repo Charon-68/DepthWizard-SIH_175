@@ -14,7 +14,7 @@ cd code
 OUT=../data/training
 LIST=../data/gamus_without_test.json  # the final test tiles stay out until the final test
 python -c "import json; a = json.load(open('splits/gpu.json')); a.pop('test'); json.dump(a, open('$LIST', 'w'))"
-python -m scripts.fetch_geonrw --archive ../raw/nrw_dataset.tar.gz --out $OUT &
+python -m scripts.fetch_geonrw --archive ../raw/nrw_dataset.tar.gz --out $OUT --workers 8 &
 python -m scripts.scenes_to_tiles --scenes ../data/scenes --out $OUT &
 for i in $(seq 7); do
     python -m scripts.fetch_satellite --raw ../raw/satellite --out $OUT --workers 1 --part $i/7 &

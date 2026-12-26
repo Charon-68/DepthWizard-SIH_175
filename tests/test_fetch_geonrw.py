@@ -2,6 +2,7 @@ import io
 import tarfile
 import tracemalloc
 
+import h5py
 import numpy as np
 import pytest
 import rasterio
@@ -98,6 +99,22 @@ def test_waiting_files_are_kept_on_disk_and_not_in_memory(tmp_path):
         tracemalloc.stop()
     assert peaks[1] < peaks[0] + 2e6  # the 38 others have 6 MB of heights
     assert sorted(p.name for p in tmp_path.iterdir()) == ["2", "40", "nrw.tar.gz"]
+
+
+def test_several_processes_make_the_same_tiles_as_one(tmp_path):
+    names = [f"aachen/{x}_5628" for x in range(5)] + ["neuss/1_2"]
+    pack(tmp_path / "nrw.tar.gz", names)
+    for workers in ("1", "3"):
+        fetch_geonrw.main(["--archive", str(tmp_path / "nrw.tar.gz"), "--workers", workers,
+                           "--out", str(tmp_path / workers), "--train", "4", "--val", "1"])
+    files = sorted(p.relative_to(tmp_path / "1") for p in (tmp_path / "1").rglob("*.h5"))
+    assert len(files) == 15
+    assert files == sorted(p.relative_to(tmp_path / "3") for p in (tmp_path / "3").rglob("*.h5"))
+    for file in files:
+        with h5py.File(tmp_path / "1" / file) as one, h5py.File(tmp_path / "3" / file) as three:
+            for key in one:
+                np.testing.assert_array_equal(one[key][()], three[key][()])
+    assert not [p for p in tmp_path.iterdir() if p.is_dir() and p.name not in ("1", "3")]
 
 
 def test_a_missing_archive_is_explained(tmp_path):

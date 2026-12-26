@@ -8,11 +8,13 @@ ground around them. Where none is near, as deep inside a forest, the height stay
 """
 
 import argparse
+import multiprocessing
 import shutil
 import tarfile
 import tempfile
 import warnings
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -114,6 +116,18 @@ def tile_name(member: str) -> str:
     return f"NRW_{city}-" + "-".join(file.split("_")[:2])
 
 
+def make_tile(folder: str, name: str, out: Path, split: str) -> None:
+    """Turn the three files of one tile into a training tile and remove them."""
+    warnings.filterwarnings("ignore", category=rasterio.errors.NotGeoreferencedWarning)
+    files = [Path(folder) / f"{name}_{part}" for part in PARTS]
+    rgb, surface, classes = (read_raster(file.read_bytes()) for file in files)
+    for file in files:
+        file.unlink()
+    above = above_ground(surface[0].astype(np.float64), classes[0])
+    write_tile(out, split, name, rgb[:3].transpose(1, 2, 0), above,
+               gamus_classes(classes[0], above), 1.0)
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description="Turn GeoNRW into training tiles.")
     parser.add_argument("--archive", type=Path, default=Path("data/nrw_dataset.tar.gz"))
@@ -121,8 +135,9 @@ def main(argv=None) -> None:
     parser.add_argument("--out", type=Path, default=Path("data/training"))
     parser.add_argument("--train", type=int, default=2500, help="tiles, evenly spread")
     parser.add_argument("--val", type=int, default=20)
+    parser.add_argument("--workers", type=int, default=1,
+                        help="processes that work out the heights while the archive is read")
     args = parser.parse_args(argv)
-    warnings.filterwarnings("ignore", category=rasterio.errors.NotGeoreferencedWarning)
     if args.download and not args.archive.exists():
         from huggingface_hub import hf_hub_download
 
@@ -139,9 +154,17 @@ def main(argv=None) -> None:
     split |= dict.fromkeys(spread(held_out, args.val), "val")
     wanted = {name: part for name, part in split.items()
               if not is_complete(args.out / "images" / part / f"{name}_RGB.h5")}
-    waiting, made = defaultdict(set), len(split) - len(wanted)
+    waiting, made, jobs = defaultdict(set), len(split) - len(wanted), []
+
+    def count() -> None:
+        nonlocal made
+        made += 1
+        if made % 100 == 0 or made == len(split):
+            print(f"  {made}/{len(split)} tiles", flush=True)
+
     # The files of one tile lie far apart in the archive. They wait for each other on disk.
     with tempfile.TemporaryDirectory(dir=args.archive.parent) as folder, \
+            ProcessPoolExecutor(args.workers, multiprocessing.get_context("spawn")) as pool, \
             tarfile.open(args.archive, "r|gz") as archive:
         for member in archive:
             kind = member.name.rsplit("_", 1)[-1]
@@ -153,16 +176,15 @@ def main(argv=None) -> None:
             if len(waiting[name]) < len(PARTS):
                 continue
             del waiting[name]
-            files = [Path(folder) / f"{name}_{part}" for part in PARTS]
-            rgb, surface, classes = (read_raster(file.read_bytes()) for file in files)
-            for file in files:
-                file.unlink()
-            above = above_ground(surface[0].astype(np.float64), classes[0])
-            write_tile(args.out, wanted[name], name, rgb[:3].transpose(1, 2, 0), above,
-                       gamus_classes(classes[0], above), 1.0)
-            made += 1
-            if made % 100 == 0 or made == len(split):
-                print(f"  {made}/{len(split)} tiles", flush=True)
+            job = folder, name, args.out, wanted[name]
+            if args.workers > 1:
+                jobs.append(pool.submit(make_tile, *job))
+            else:
+                make_tile(*job)
+                count()
+        for job in jobs:
+            job.result()  # tells what went wrong, if anything did
+            count()
     if waiting:
         print(f"  {len(waiting)} tiles are incomplete in the archive and were left out")
 
