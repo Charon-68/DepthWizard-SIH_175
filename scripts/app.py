@@ -18,6 +18,7 @@ import tempfile
 import threading
 import traceback
 import webbrowser
+from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -40,21 +41,42 @@ RESULTS = {"view.html": "text/html; charset=utf-8",
            "uncertainty.tif": "image/tiff", "height_above_ground.tif": "image/tiff",
            "relative_height.tif": "image/tiff",
            "scene.glb": "model/gltf-binary",
+           "buildings.geojson": "application/geo+json",
+           "buildings.csv": "text/csv; charset=utf-8",
            "about.json": "application/json"}
 MOST_BYTES = 2 * 10**9
 KEEP_FREE = 10**9  # bytes left on the disk whatever is uploaded
 BLOCK = 1 << 20
 
 
+def is_running(process: int) -> bool:
+    if os.name == "nt":  # there os.kill with 0 is no question: it presses Control-C
+        import ctypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        may_wait, refused, ended = 0x100000, 5, 0
+        handle = kernel.OpenProcess(may_wait, False, process)
+        if not handle:
+            return ctypes.get_last_error() == refused  # it belongs to somebody else
+        handle = ctypes.c_void_p(handle)
+        answer = kernel.WaitForSingleObject(handle, 0)
+        kernel.CloseHandle(handle)
+        return answer != ended
+    try:
+        os.kill(process, 0)  # 0 only asks
+    except (ProcessLookupError, OverflowError):
+        return False
+    except OSError:
+        pass  # it belongs to somebody else
+    return True
+
+
 def clean_up(folder: Path) -> None:
     """Delete what a DepthWizard left behind that was killed before it could do so itself."""
     for owner in folder.glob("depthwizard-*/owner"):
-        try:
-            os.kill(int(owner.read_text("utf-8")), 0)  # 0 only asks whether the program still runs
-        except (ProcessLookupError, OverflowError):
-            shutil.rmtree(owner.parent, ignore_errors=True)
-        except (OSError, ValueError):
-            pass  # it runs, or cannot be asked
+        with suppress(OSError, ValueError):  # somebody else's, or half written
+            if not is_running(int(owner.read_text("utf-8"))):
+                shutil.rmtree(owner.parent, ignore_errors=True)
 
 
 def samples() -> dict[str, Path]:

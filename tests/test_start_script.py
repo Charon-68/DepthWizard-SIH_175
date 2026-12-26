@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -13,6 +14,8 @@ def start(tmp_path, *versions):
     """Run start.sh where only these Pythons exist. They only write down who was asked to work."""
     tools = tmp_path / "tools"
     tools.mkdir()
+    for name in ("dirname", "cmp", "cp"):  # not all of /usr/bin: it may hold other Pythons
+        (tools / name).symlink_to(shutil.which(name))
     for name, version in versions:
         minor = version.split(".")[1]
         python = tools / name
@@ -30,7 +33,7 @@ exit 9
     for name in ("start.sh", "requirements.txt"):
         (folder / name).write_bytes((REPO / name).read_bytes())
     done = subprocess.run(["/bin/sh", str(folder / "start.sh")], capture_output=True, text=True,
-                          env={"PATH": f"{tools}:/usr/bin:/bin"})
+                          env={"PATH": str(tools)})
     asked = tmp_path / "asked.txt"
     return done, asked.read_text("utf-8") if asked.exists() else ""
 
