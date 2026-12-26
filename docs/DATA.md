@@ -28,6 +28,11 @@ At 0.33 m, every photo from another source would be read at the wrong size.
 - In a few Washington tiles around the Capitol, the buildings were erased from the height map.
   `scripts/check_tiles.py` finds tiles where more than 40% of the building pixels are lower than 1 m.
   They are listed in `splits/bad_tiles.txt` and are never read.
+- In Philadelphia, strips of 7 to 25 m along the edges of the survey's pieces were not measured but drawn as
+  straight lines. 962 of the 2,178 training tiles have one or more, 3% of all their pixels.
+  `scripts/check_strips.py` finds them, `splits/bad_strips.txt` lists them. Washington and New York have none. 11 of the
+  20 Philadelphia validation tiles have one too. They are scored as they are, so every model has a little error
+  there that is not its own.
 - Trees differ between cities: the middle height is 12.5 m in Washington, 10.0 m in New York and only
   3.3 m in Philadelphia. That is partly the way the heights were made, not only the trees.
 

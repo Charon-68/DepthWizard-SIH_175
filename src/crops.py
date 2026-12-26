@@ -27,6 +27,15 @@ KIND_OF_CLASS = np.full(256, UNKNOWN, np.uint8)
 KIND_OF_CLASS[[1, 2, 4, 5]], KIND_OF_CLASS[3], KIND_OF_CLASS[6] = 0, 1, 2
 
 
+def read_strips(path: Path) -> dict[str, list[tuple[str, int, int]]]:
+    found = defaultdict(list)
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            name, kind, first, last = line.split()
+            found[name].append((kind, int(first), int(last)))
+    return dict(found)
+
+
 def resample(image: torch.Tensor, size: tuple[int, int]) -> torch.Tensor:
     """Resize a [C, H, W] photo. Shrinking averages pixels, so no pattern appears."""
     return F.interpolate(image[None], size=size, mode="bilinear", antialias=True)[0]
@@ -59,6 +68,7 @@ class RandomCrops(Dataset):
     shares  how often a source is drawn compared with the others, for example {"CH": 2}. The
             source is the part of a tile's name before the first underscore. Default: 1
     kinds   also tell what each pixel shows: a number of KINDS, or UNKNOWN
+    strips  a list made by scripts/check_strips.py: heights in these strips count as missing
 
     Besides the photo, its heights and their mask, every crop tells
     sharpness   the pixel size, in metres, that the photo's detail corresponds to
@@ -69,11 +79,12 @@ class RandomCrops(Dataset):
     def __init__(self, root: str | Path, size: int, pixel: float, count: int, seed: int = 0,
                  zoom: float = 1.2, tall: float = 0.0, blur: float = 0.3, recolour: bool = True,
                  split: str = "train", coarsest: float = 2.0, shares: dict | None = None,
-                 kinds: bool = False):
+                 kinds: bool = False, strips: Path | None = None):
         self.tiles = GamusHeightDataset(root, crop_size=None, split=split)
         self.size, self.pixel, self.count, self.seed = size, pixel, count, seed
         self.zoom, self.tall, self.blur, self.recolour = zoom, tall, blur, recolour
         self.coarsest, self.kinds = coarsest, kinds
+        self.strips = read_strips(strips) if strips else {}
         self.places = defaultdict(list)
         for name in self.tiles.sample_ids:
             self.places[name.split("_")[0]].append(name)
@@ -145,7 +156,11 @@ class RandomCrops(Dataset):
             turns, flip = int(rng.integers(4)), rng.random() < 0.5
             window = np.s_[top:top + side, left:left + side]
             image = torch.from_numpy(layer[window]).permute(2, 0, 1).float() / 255
-            height = torch.from_numpy(heights["image"][window].astype(np.float32))[None]
+            height = heights["image"][window].astype(np.float32)
+            for kind, first, last in self.strips.get(name, ()):
+                start, lines = (top, height) if kind == "rows" else (left, height.T)
+                lines[max(first - start, 0):max(last - start, 0)] = np.nan
+            height = torch.from_numpy(height)[None]
             down, across = (n * self.size / side * self.pixel for n in photo_lean(layer))
         kind = np.full((side, side), UNKNOWN, np.uint8)
         if self.kinds:

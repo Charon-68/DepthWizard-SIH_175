@@ -76,6 +76,12 @@ gets more steps. The steps come from speeds measured on one kind of GPU. After t
 free, since the steps are fixed and not the time. If C6 to C9 show that chance is larger than the 3% of the first rule, that rule is worthless
 and the text will say so.
 
+**The strips in Philadelphia, decided on 27 December 2026, before the first of these runs had started.** Looking at
+the tiles showed strips of invented heights ([DATA.md](DATA.md)). C1 to C9 use them as they are: all runs see the same
+tiles, so the comparison stays fair, and they were sent already. C10, the final model, is trained with
+`--strips splits/bad_strips.txt`, which counts the strips as not measured. This is repair of data and not a choice
+by score. Nobody will know how much it brings, because no run compares it.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not

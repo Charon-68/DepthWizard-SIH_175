@@ -178,6 +178,8 @@ def options(argv=None) -> argparse.Namespace:
     parser.add_argument("--no-recolour", action="store_true")
     parser.add_argument("--coarsest", type=float, default=2.0, help="see RandomCrops")
     parser.add_argument("--shares", type=shares, help="for example CH=2,OMA=0.5, see RandomCrops")
+    parser.add_argument("--strips", type=Path, metavar="FILE",
+                        help="heights that nobody measured, for example splits/bad_strips.txt")
     parser.add_argument("--bins", type=int, default=0,
                         help="this many height steps instead of one number, see src/networks.py")
     parser.add_argument("--bins-weight", type=float, default=1.0)
@@ -273,7 +275,7 @@ def run(args, asked: list):
     crops = RandomCrops(args.data, args.crop, args.pixel, args.steps * args.batch, args.seed,
                         zoom=args.zoom, tall=args.tall, blur=args.blur,
                         recolour=not args.no_recolour, coarsest=args.coarsest,
-                        shares=args.shares, kinds=args.kinds > 0)
+                        shares=args.shares, kinds=args.kinds > 0, strips=args.strips)
     val_tiles = GamusHeightDataset(args.data, crop_size=None, split="val")
     args.out.mkdir(parents=True, exist_ok=True)
     unfinished = args.out / "unfinished.pt"

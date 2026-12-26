@@ -178,3 +178,21 @@ def test_tall_places_are_looked_up_only_once(make_tile, monkeypatch):
     monkeypatch.undo()
     make_tile("DC_03_03", size=240, height=np.full((240, 240), 9, np.float32))
     assert (crops(root, tall=1.0).tallness["DC_03_03"] == 9).all()  # a new file is noticed
+
+
+def test_heights_in_a_faulty_strip_count_as_missing(make_tile, tmp_path):
+    height = np.full((240, 240), 7, np.float32)
+    height[:, 100:140] = height[30:50] = 99  # upright and sideways
+    root = make_tile("PHL_1", size=240, height=height)
+    strips = tmp_path / "strips.txt"
+    strips.write_text("# a remark\nPHL_1 columns 100 140\nPHL_1 rows 30 50\nPHL_2 rows 0 9\n")
+    faulty = [bool((s["height"][s["mask"]] == 99).any()) for s in crops(root)]
+    clean = [set(s["height"][s["mask"]].tolist()) for s in crops(root, strips=strips)]
+    assert any(faulty) and set.union(*clean) == {7.0}
+    kept = [float(s["mask"].float().mean()) for s in crops(root, strips=strips)]
+    assert 0.5 < np.mean(kept) < 0.99  # everything beside the strips still teaches
+
+
+def test_a_list_of_strips_that_is_not_there_is_an_error(tiles, tmp_path):
+    with pytest.raises(FileNotFoundError):  # or the faults would come back unnoticed
+        crops(tiles, strips=tmp_path / "none.txt")
