@@ -32,7 +32,11 @@ from src.terrain import (
     write_geotiff,
 )
 
-COARSEST = 3.0  # metres per pixel: beyond this, houses are a few pixels and the network guesses
+COARSEST = 10.0  # metres per pixel: the photo helped up to here, and nothing coarser was tested
+# The network enlarges every photo to its own pixels, so the area sets the time: about 3 seconds for
+# a square kilometre on a laptop. Coarse photos can show whole regions.
+COARSE = 3.0  # metres per pixel
+LARGEST_REGION = 100.0  # square kilometres in a photo with pixels above COARSE
 OTHER_ZERO = 20.0  # metres: a steady difference this large is another zero level, not bad heights
 ABOUT_BUILDINGS = ("found by height and looks, not by a map. In tests on American cities, 4 of 5 "
                    "entries were buildings and a third of all buildings was missing. Houses that "
@@ -139,6 +143,17 @@ def _about_the_zero_level(ours: str, reference: Elevation, result: "Result") -> 
     return (f"{away}looks like another zero level. 'RMSE without bias' leaves that difference out")
 
 
+def _why_unused(photo: Photo, pixel: tuple[float, float]) -> str | None:
+    """Why the network does not look at a photo, if it does not."""
+    if max(pixel) > COARSEST * 1.02:  # 10 m on the map can be 10.004 m on the ground
+        return f"pixels above {COARSEST:g} m do not show buildings or groups of trees"
+    region = photo.valid.size * pixel[0] * pixel[1] / 1e6
+    if max(pixel) > COARSE and region > LARGEST_REGION:
+        return (f"the photo shows {region:,.0f} square kilometres, which would take too long. Cut "
+                f"out a smaller part of at most {LARGEST_REGION:g} to add its detail")
+    return None
+
+
 def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = None, points=None,
              reference: Elevation | None = None, datum: str | None = None, upright: bool = False,
              **how) -> Result:
@@ -155,12 +170,12 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
     if photo.pixel is None:
         notes.append(f"the scale of the photo is unknown, so heights are relative: {UNKNOWN_SCALE}"
                      " m per pixel was assumed. Give the metres per pixel to get metres")
-    if max(pixel) > COARSEST:
+    unused = _why_unused(photo, pixel)
+    if unused:
         above = np.zeros(photo.valid.shape, np.float32)
-        notes.append(f"pixels above {COARSEST} m do not show single buildings, so the photo adds "
-                     "no detail and only the elevation model is used")
+        notes.append(f"{unused}, so only the elevation model is used")
         if elevation is None:
-            raise TerrainError(f"a photo with pixels above {COARSEST} m needs an elevation model")
+            raise TerrainError(f"{unused}, so an elevation model is needed")
     else:
         rgb = photo.rgb
         if not photo.valid.all():  # an empty border must not look like a building
@@ -184,7 +199,7 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
     above = np.where(photo.valid, above, np.nan).astype(np.float32)
 
     result = Result(photo, "relative" if photo.pixel is None else "above ground", above,
-                    notes=notes, estimated=max(pixel) <= COARSEST, seen=seen,
+                    notes=notes, estimated=not unused, seen=seen,
                     spread=None if spread is None else np.where(photo.valid, spread, np.nan))
     if photo.crs is None:
         if elevation or points or reference:

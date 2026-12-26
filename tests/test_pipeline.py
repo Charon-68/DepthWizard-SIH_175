@@ -102,12 +102,34 @@ def test_empty_parts_of_the_photo_stay_empty(tmp_path, model, flat):
     assert np.isnan(result.surface[:, :58]).all() and np.isfinite(result.surface[8:, 62:]).all()
 
 
-def test_very_coarse_pixels_use_the_elevation_model_alone(tmp_path, model, flat):
-    path = write_tiff(tmp_path / "a.tif", picture(60, 80).transpose(2, 0, 1),
-                      transform=rasterio.transform.from_origin(499_600, 2_000_400, 10, 10))
-    result = estimate(read_photo(path), model, elevation=flat)
+def coarse_photo(folder, pixel, shape=(60, 80)):
+    place = rasterio.transform.from_origin(499_600, 2_000_400, pixel, pixel)
+    return read_photo(write_tiff(folder / "a.tif", picture(*shape).transpose(2, 0, 1),
+                                 transform=place))
+
+
+@pytest.mark.parametrize("pixel", [5, 10])
+def test_the_photo_counts_down_to_pixels_of_ten_metres(tmp_path, model, flat, pixel):
+    result = estimate(coarse_photo(tmp_path, pixel), model, elevation=flat)
+    assert result.estimated and np.nanmax(result.above_ground) > 0
+    assert not np.allclose(result.surface, 300, atol=0.01)
+
+
+def test_even_coarser_pixels_use_the_elevation_model_alone(tmp_path, model, flat):
+    result = estimate(coarse_photo(tmp_path, 10.5), model, elevation=flat)
     assert result.kind == "absolute" and np.allclose(result.surface, 300, atol=0.01)
-    assert any(str(pipeline.COARSEST) in note for note in result.notes)
+    assert not result.estimated and any("10 m" in note for note in result.notes)
+
+
+def test_a_coarse_photo_of_a_whole_region_would_take_hours(tmp_path, model, flat, monkeypatch):
+    """The network enlarges every photo to its own pixels, so the area sets the time."""
+    monkeypatch.setattr(pipeline, "LARGEST_REGION", 0.45)
+    photo = coarse_photo(tmp_path, 10)  # 0.48 square kilometres
+    result = estimate(photo, model, elevation=flat)
+    assert np.allclose(result.surface, 300, atol=0.01) and not result.estimated
+    assert any("smaller part" in note for note in result.notes)
+    monkeypatch.setattr(pipeline, "LARGEST_REGION", 0.5)
+    assert estimate(photo, model, elevation=flat).estimated
 
 
 def test_a_coarse_reference_is_compared_on_its_own_large_cells(model, geotiff, flat):
@@ -233,7 +255,7 @@ def test_a_reference_with_cells_larger_than_the_photo_says_so(tmp_path, model, f
 
 def test_heights_that_were_not_estimated_are_not_saved(tmp_path, model, flat):
     path = write_tiff(tmp_path / "a.tif", picture(60, 80).transpose(2, 0, 1),
-                      transform=rasterio.transform.from_origin(499_600, 2_000_400, 10, 10))
+                      transform=rasterio.transform.from_origin(499_600, 2_000_400, 12, 12))
     files = save(estimate(read_photo(path), model, elevation=flat), tmp_path / "out")
     assert "large_shapes" in files and "surface" not in files and "above_ground" not in files
 

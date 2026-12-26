@@ -250,6 +250,26 @@ get 0.07 m worse. Nothing is changed now. To be decided with the final model, on
 **Tried and dropped: half precision on the Mac.** 8% faster and 15% less memory (1,123 against
 1,227 ms per step, 2.09 against 2.47 GB, busy machine). Not worth the extra code.
 
+### How coarse may the pixels be?
+
+ISRO names pixels from 0.35 to 10 m. The program used the photo only up to 3 m, a guess that nobody had tested. On 27
+December 2026 the 12 validation scenes were reduced to larger pixels, and the network was used at every size. RMSE
+against laser in metres. The laser heights are averaged to the same pixels, so compare inside a row only:
+
+| Photo | Elevation model alone | S4 | Urban | Sparse | Hilly | Forest |
+|---|---|---|---|---|---|---|
+| 0.5 m | 7.85 | **6.49** | 9.68 → 7.91 | 2.81 → 2.16 | 8.57 → 6.75 | 8.48 → 7.47 |
+| 1 m | 7.69 | **6.29** | 9.52 → 7.73 | 2.73 → 2.05 | 8.39 → 6.55 | 8.24 → 7.17 |
+| 2.5 m | 7.39 | **6.09** | 9.24 → 7.58 | 2.61 → 1.96 | 8.08 → 6.37 | 7.82 → 6.83 |
+| 4 m | 7.06 | **5.92** | 8.92 → 7.49 | 2.47 → 1.93 | 7.72 → 6.14 | 7.36 → 6.51 |
+| 5 m | 6.86 | **5.86** | 8.70 → 7.48 | 2.38 → 1.92 | 7.50 → 6.07 | 7.10 → 6.40 |
+| 7.5 m | 6.39 | **5.81** | 8.16 → 7.41 | 2.19 → 1.84 | 7.01 → 6.14 | 6.55 → 6.24 |
+| 10 m | 6.00 | **5.79** | 7.68 → 7.45 | 2.00 → 1.78 | 6.58 → 6.19 | 6.15 → 6.11 |
+
+The photo helps on each kind of land at each size, so the old guess was wrong and the limit is now 10 m. The gain gets
+smaller: 1.36 m at 0.5 m pixels, 1.00 m at 5 m, 0.21 m at 10 m. These are reduced aerial photos. A real satellite with
+such pixels has other colours, haze and noise, and was not tested.
+
 ### Checks with laser in India
 
 NASA's ICESat-2 satellite measures single points on the ground by laser, in India too. Its points are joined to

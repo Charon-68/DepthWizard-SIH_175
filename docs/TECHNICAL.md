@@ -181,9 +181,14 @@ alone 4.75 m. Correlation inside a scene: 0.95 against 0.93.
 - **Tall things come out too low.** On Swiss validation scenes, things of 20 m and taller are 7 m too low on
   average with the best model so far.
 - **From straight above only.** A photo taken at an angle gives wrong heights without a warning.
-- **Coarse pixels.** Above 3 m per pixel only the elevation model is used. That limit has not been tested
-  yet.
-- **India is measured in one valley only**, against stereo heights, not laser. That test has not been run yet.
+- **Coarse pixels add less.** On sharp photos reduced to 10 m per pixel the photo still lowers the error against laser,
+  but by 0.2 m instead of 1.4 m ([table](EXPERIMENTS.md#how-coarse-may-the-pixels-be)). Beyond 10 m only the elevation model
+  is used, and also for photos above 3 m per pixel that show more than 100 square kilometres, since the time grows with
+  the area: about 3 seconds for a square kilometre on a laptop. No photo of a real coarse sensor was tested.
+- **India: hardly measured, and no win on open ground so far.** In one flat town, Imphal, S4 is farther from laser
+  than the elevation model alone on open ground (1.34 against 0.70 m) and closer on the few large roofs and closed
+  crowns (2.65 against 3.30 m, 41 places). See [EXPERIMENTS.md](EXPERIMENTS.md#checks-with-laser-in-india). Closed laser
+  squares in Kerala and stereo scenes in Chamoli wait for the final test.
 - **The elevation model has a date.** What was built since is missing in it, and the photo's detail
   replaces only part of that.
 

@@ -16,7 +16,7 @@ cd DepthWizard-SIH_175
 sh start.sh --model your_model.safetensors
 ```
 
-A page opens in your browser. Click one of the five samples (two are in India), or drop your own photo on it. `start.bat` is meant for Windows, but nobody has run it yet.
+A page opens in your browser. Click one of the five samples (two are in India), or drop your own photo on it. On Windows, start `start.bat` instead. A Windows computer at GitHub runs it on each change, but no person has tried it on a real one yet.
 
 | Your photo | You get |
 |---|---|
@@ -62,7 +62,8 @@ A depth network, trained further on laser heights, says how far everything stand
 - **Straight from above only.** Photos taken at an angle give wrong heights, and the program does not notice.
 - **Tall things come out too low**, those of 20 m and more by about 7 m on average.
 - **A wrong pixel size makes every height wrong.** GeoTIFFs carry it, other photos do not.
-- **Not yet measured in India.** A test with six scenes around Joshimath is ready but has not been run.
+- **Coarse photos add less detail.** Up to 10 m per pixel the photo helps, tested on reduced sharp photos only.
+- **Hardly measured in India.** In one flat town (Imphal) the elevation model alone is closer to laser on open ground, and ours is closer on large roofs. The closed Indian tests have not been run yet.
 - Not for rescue, building or flying. The heights are estimates, often several metres off.
 
 ## For developers

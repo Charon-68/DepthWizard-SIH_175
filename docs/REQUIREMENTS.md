@@ -16,6 +16,7 @@ Source: problem 26175 on the [official portal](https://www.sih.gov.in/sih2026PS)
 | R9 | Heights and slopes | done | click for height, height above the ground nearby and slope. Measured line with profile. Colours by height or slope | `viewer/test/surface.test.mjs` |
 | R10 | Upload, explore, check against a reference | done | page in the browser. RMSE, mean error, bias, correlation and a map of the differences, always next to the plain elevation model | `tests/test_app.py` |
 | R11 | One application, source, documentation | done, model file not yet published | `sh start.sh`. Works without internet once installed | `start.sh`, [TECHNICAL.md](TECHNICAL.md) |
+| more | A list of buildings with heights | done, a first look only | `buildings.geojson`, `buildings.csv`. [How often it is right](TECHNICAL.md#the-list-of-buildings) | `tests/test_buildings.py` |
 
 ## What the marks are for
 
@@ -26,13 +27,16 @@ Source: problem 26175 on the [official portal](https://www.sih.gov.in/sih2026PS)
 
 ## Gaps
 
-- **India is measured in one valley only.** Six scenes around Joshimath, against a surface made from
-  satellite stereo photos, not laser. They are ready and not scored yet. We found no open laser heights of an Indian town
-  or plain. [What this test can and cannot show](DATA.md#india-a-stereo-test-around-joshimath).
+- **India is hardly measured.** We found no open laser survey of an Indian town or plain. What there is: single
+  laser points from the ICESat-2 satellite. In Imphal the best model so far is worse than the elevation model alone on
+  open ground and better on large roofs ([results](EXPERIMENTS.md#checks-with-laser-in-india)). 40 squares in Kerala and
+  six stereo scenes around Joshimath are closed until the final test
+  ([what the latter can and cannot show](DATA.md#india-a-stereo-test-around-joshimath)).
 - **Real coarse sensors.** ISRO names pixels from 0.35 to 10 m. We reduced sharp photos to larger
-  pixels. A real 2.5 m satellite has other colours, noise and shadows.
+  pixels, and there the photo helps down to 10 m ([table](EXPERIMENTS.md#how-coarse-may-the-pixels-be)). A real 2.5 m satellite has other colours, noise and shadows.
 - **Not every angle.** The network learned from photos taken from straight above. A photo taken at an
   angle gives wrong heights, and the program does not notice.
-- **Windows** has a start script that nobody has run yet.
+- **Windows** is tried by a program only: on each change, a Windows computer at GitHub runs the start script, makes heights
+  from all samples and one upload, and fetches every file. No person has used it on a real Windows computer yet.
 - **There is no published model yet.** The final training and the final test are still to be done. Until
   then the start command needs `--model FILE`.
