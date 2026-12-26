@@ -10,7 +10,7 @@ from safetensors.torch import save_file
 from torch import nn
 
 from src.crops import resample
-from src.networks import build, predict
+from src.networks import build, examine
 
 FORMAT = "depthwizard-1"
 
@@ -39,11 +39,16 @@ class HeightModel:
         self.options, self.notes = options or {}, notes or {}
 
     @torch.inference_mode()
-    def heights(self, image: torch.Tensor, metres_per_pixel: float | tuple[float, float],
-                window: int = 518, overlap: int = 126, flips: bool = False,
-                tell=lambda share: None) -> torch.Tensor:
+    def look(self, image: torch.Tensor, metres_per_pixel: float | tuple[float, float],
+             window: int = 518, overlap: int = 126, flips: bool = False,
+             tell=lambda share: None) -> dict[str, torch.Tensor]:
         """
-        Heights in metres as [H, W], for a [3, H, W] photo in 0 to 1, or in 0 to 255 as uint8.
+        Everything the network can tell about a [3, H, W] photo in 0 to 1, or 0 to 255 as uint8:
+
+        height  metres above ground, as [H, W]
+        spread  how wrong that probably is, in metres, as [H, W]. Only from some networks
+        lean    metres that a top lies down and across from its foot, per metre of height.
+                Only from some networks
 
         metres_per_pixel   one number, or two when pixels are not square: down and across
         tell               is called with the share that is done, for photos that take a while
@@ -61,7 +66,8 @@ class HeightModel:
         shared = [max(1, round(overlap / ratio)) for ratio in ratios]
         places = [(top, left) for top in _starts(shape[0], spans[0], shared[0])
                   for left in _starts(shape[1], spans[1], shared[1])]
-        total, weight = torch.zeros(shape), torch.zeros(shape)
+        sharpness = max(self.pixel, (sides[0] * sides[1]) ** 0.5)
+        totals, weight = {}, torch.zeros(shape)
         for done, (top, left) in enumerate(places, 1):
             here = (slice(top, top + spans[0]), slice(left, left + spans[1]))
             piece = image[:, here[0], here[1]]
@@ -69,17 +75,26 @@ class HeightModel:
                 piece = piece.float() / 255
             sizes = piece.shape[-2:]
             seen = [min(window, max(1, round(n * r))) for n, r in zip(sizes, ratios, strict=True)]
-            guess = predict(self.network, resample(piece, tuple(seen)), flips)
-            if tuple(seen) != tuple(sizes):
-                guess = F.interpolate(guess[None, None], size=sizes, mode="bilinear",
-                                      antialias=True)[0, 0]
+            found = examine(self.network, resample(piece, tuple(seen)), flips, sharpness)
             down, across = (torch.minimum(torch.arange(1, n + 1), torch.arange(n, 0, -1))
                             .clamp(max=edge).float() for n, edge in zip(sizes, shared, strict=True))
             fade = down[:, None] * across
-            total[here] += guess * fade
+            for name, guess in found.items():
+                if name == "lean":
+                    totals[name] = totals.get(name, 0) + guess * fade.sum()
+                    continue
+                if tuple(seen) != tuple(sizes):
+                    guess = F.interpolate(guess[None, None], size=sizes, mode="bilinear",
+                                          antialias=True)[0, 0]
+                totals.setdefault(name, torch.zeros(shape))[here] += guess * fade
             weight[here] += fade
             tell(done / len(places))
-        return total / weight
+        return {name: total / (weight.sum() if name == "lean" else weight)
+                for name, total in totals.items()}
+
+    def heights(self, *args, **options) -> torch.Tensor:
+        """Only the heights of `look`."""
+        return self.look(*args, **options)["height"]
 
     def save(self, path: Path) -> None:
         """Half precision: half the download, and the heights change by about a centimetre."""

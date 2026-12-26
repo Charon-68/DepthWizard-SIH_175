@@ -1,4 +1,6 @@
 import json
+import os
+import signal
 
 import h5py
 import numpy as np
@@ -6,6 +8,7 @@ import pytest
 import torch
 
 from scripts import train
+from src import networks
 from src.gamus_dataset import GamusHeightDataset
 from src.height_model import HeightModel
 from src.networks import build
@@ -214,3 +217,141 @@ def test_a_batch_in_two_pieces_teaches_the_same(tiles, tmp_path):
 def test_pieces_are_refused_when_the_network_mixes_photos_of_a_batch(tiles, tmp_path):
     with pytest.raises(SystemExit, match="pieces"):
         run(tiles, tmp_path / "run", "--steps", "2", "--pieces", "2", "--network", "resnet34")
+
+
+TINY = {"hidden": 24, "heads": 2, "layers": 4, "taken": (1, 2, 3, 4), "neck": (8, 12, 16, 16),
+        "fusion": 16}
+EVERYTHING = ("--network", "depth-anything-base", "--crop", "56", "--lr", "3e-3", "--bins", "32",
+              "--kinds", "0.2", "--lean", "0.5", "--sees-sharpness", "--coarsest", "4",
+              "--blur", "0.5")
+
+
+@pytest.fixture
+def tiny(monkeypatch):
+    monkeypatch.setitem(networks.SHAPES, "depth-anything-base", TINY)
+
+
+@pytest.fixture
+def leaning_tiles(tiles):
+    for path in (tiles / "images").rglob("*.h5"):
+        with h5py.File(path, "a") as file:
+            file["image"].attrs["lean"] = [0.0, 1.0]  # 0.25 m to the right for each metre
+    for path in (tiles / "classes").rglob("*.h5"):
+        with h5py.File(path, "a") as file:
+            file["image"][:] = 255
+            file["image"][:80] = 3
+    return tiles
+
+
+def test_a_model_with_all_extras_trains_and_can_be_loaded_again(leaning_tiles, tmp_path, tiny):
+    run(leaning_tiles, tmp_path / "run", *EVERYTHING, "--steps", "20")
+    model = HeightModel.load(tmp_path / "run/model.safetensors", "cpu")
+    assert model.options == {"bins": 32, "kinds": True, "lean": True, "sees_sharpness": True}
+    found = model.look(torch.rand(3, 90, 130), 0.5)
+    assert found.keys() == {"height", "lean"} and found["height"].shape == (90, 130)
+    assert found["lean"].shape == (2,)
+
+
+def test_the_history_tells_each_part_of_the_loss(leaning_tiles, tmp_path, tiny):
+    run(leaning_tiles, tmp_path / "run", *EVERYTHING, "--steps", "12", "--slope", "0.5")
+    last = json.loads((tmp_path / "run/history.json").read_text())[-1]
+    assert last["parts"].keys() == {"height", "slope", "bins", "kinds", "lean"}
+    assert all(np.isfinite(value) and value > 0 for value in last["parts"].values())
+
+
+def test_photos_without_lean_or_classes_do_not_disturb(tiles, tmp_path, tiny):
+    for path in (tiles / "classes").rglob("*.h5"):
+        with h5py.File(path, "a") as file:
+            file["image"][:] = 255
+    run(tiles, tmp_path / "run", *EVERYTHING, "--steps", "3")
+    last = json.loads((tmp_path / "run/history.json").read_text())[-1]
+    assert last["parts"]["lean"] == last["parts"]["kinds"] == 0 and np.isfinite(last["RMSE"])
+
+
+def test_step_loss_prefers_the_right_height_and_ignores_missing_pixels():
+    steps = networks.height_steps(32)
+    height, mask = torch.full((1, 1, 4, 4), 12.0), torch.ones(1, 1, 4, 4, dtype=torch.bool)
+    right = networks.steps_share(height, steps).clamp(min=1e-6).log()
+    wrong = networks.steps_share(height + 20, steps).clamp(min=1e-6).log()
+    good, bad = (train.steps_loss(s, height, mask, steps) for s in (right, wrong))
+    assert good < 1 < bad
+    height[..., 0], mask[..., 0] = 90, False
+    assert train.steps_loss(right, height, mask, steps) == pytest.approx(float(good))
+
+
+def test_the_spread_is_learned_alone_and_leaves_the_heights_as_they_were(tiles, tmp_path, tiny):
+    run(tiles, tmp_path / "first", *EVERYTHING, "--steps", "4")
+    start = tmp_path / "first/model.safetensors"
+    run(tiles, tmp_path / "second", "--start", str(start), "--only-spread", "--steps", "30",
+        "--lr", "1e-2", "--crop", "56")
+    before, after = (HeightModel.load(tmp_path / n / "model.safetensors", "cpu")
+                     for n in ("first", "second"))
+    photo = torch.rand(3, 56, 70)
+    found = after.look(photo, 0.5)
+    assert torch.equal(found["height"], before.look(photo, 0.5)["height"])
+    assert found["spread"].shape == (56, 70) and found["spread"].min() > 0
+    assert after.name == "depth-anything-base" and after.options["spread"] is True
+
+
+def test_the_best_spread_is_the_size_of_the_error():
+    truth, guess = torch.zeros(1, 1, 50, 50), torch.full((1, 1, 50, 50), 4.0)
+    mask = torch.ones_like(truth, dtype=torch.bool)
+    losses = [float(train.spread_loss(torch.full_like(truth, s), guess, truth, mask))
+              for s in (1.0, 3.0, 4.0, 5.0, 9.0)]
+    assert min(losses) == losses[2]
+
+
+def test_going_on_from_a_model_keeps_what_it_knows(tiles, tmp_path):
+    run(tiles, tmp_path / "first", "--steps", "60", "--lr", "3e-3")
+    first = json.loads((tmp_path / "first/history.json").read_text())[-1]["RMSE"]
+    run(tiles, tmp_path / "second", "--start", str(tmp_path / "first/model.safetensors"),
+        "--steps", "1", "--lr", "1e-6")
+    second = json.loads((tmp_path / "second/history.json").read_text())[-1]["RMSE"]
+    assert second == pytest.approx(first, abs=0.05)
+
+
+def test_a_cluster_that_ends_the_job_does_not_lose_the_work(tiles, tmp_path, monkeypatch):
+    """A batch system sends a warning signal before it stops a job for good."""
+    real, calls = train.height_loss, []
+
+    def interrupted(*args):
+        calls.append(1)
+        if len(calls) == 3:
+            os.kill(os.getpid(), signal.SIGTERM)
+        return real(*args)
+    monkeypatch.setattr(train, "height_loss", interrupted)
+    before = signal.getsignal(signal.SIGTERM)
+    with pytest.raises(SystemExit, match="Stopped at step 3"):
+        run(tiles, tmp_path / "run", "--steps", "50")
+    assert torch.load(tmp_path / "run/unfinished.pt", weights_only=True)["step"] == 3
+    assert signal.getsignal(signal.SIGTERM) == before
+
+
+def test_shares_are_read_and_checked(tiles, tmp_path):
+    assert train.options(["--shares", "CH=2,OMA=0.5"]).shares == {"CH": 2.0, "OMA": 0.5}
+    with pytest.raises(SystemExit):
+        train.options(["--shares", "CH:2"])
+
+
+def test_half_precision_learns_too(tiles, tmp_path, tiny):
+    """The same path that a cluster GPU uses, here on the processor."""
+    run(tiles, tmp_path / "run", *EVERYTHING, "--steps", "3", "--half")
+    assert np.isfinite(json.loads((tmp_path / "run/history.json").read_text())[-1]["RMSE"])
+
+
+def test_look_joins_all_answers_over_windows():
+    class Extra(Red):
+        sees_sharpness = True
+
+        def everything(self, image, sharpness=None):
+            self.told = float(sharpness)
+            return {"height": self(image), "spread": self(image) / 5,
+                    "lean": image.new_tensor([[0.1, -0.2]])}
+    image, model = torch.rand(3, 150, 200), HeightModel(Extra(), 0.5, "extra")
+    found = model.look(image, 1.5, window=140, overlap=42)
+    assert found["height"].shape == found["spread"].shape == (150, 200)
+    assert torch.allclose(found["spread"] * 5, found["height"], atol=1e-4)
+    assert torch.allclose(found["lean"], torch.tensor([0.1, -0.2])) and model.network.told == 1.5
+    assert torch.equal(found["height"], model.heights(image, 1.5, window=140, overlap=42))
+    model.look(image, 0.1)
+    assert model.network.told == 0.5  # finer detail is lost when the photo is shrunk to 0.5 m
