@@ -95,6 +95,16 @@ def test_a_photo_of_one_colour_gives_plain_grey_and_no_gaps():
     assert kept == 1
 
 
+def test_the_same_photo_always_gets_the_same_colours():
+    model = HeightModel(Talking(), 0.5, "talking")
+    image = torch.rand(3, 50, 65).repeat_interleave(14, 1).repeat_interleave(14, 2)
+    listener = Listener(model)
+    model.look(image, 0.5)
+    places = listener.places(image.shape[1:], (0.5, 0.5))
+    first, *others = (colours(listener, places, image.shape[1:])[0] for _ in range(6))
+    assert all(np.array_equal(first, other) for other in others)
+
+
 def test_each_place_names_its_source_and_licence():
     for name, scene in SCENES.items():
         assert "CC BY" in scene["credit"] or "swisstopo" in scene["credit"], name
