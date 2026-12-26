@@ -11,7 +11,7 @@ from PIL import Image
 from src import pipeline
 from src.height_model import HeightModel
 from src.photo import read_photo
-from src.pipeline import estimate, save, view
+from src.pipeline import Result, estimate, save, view
 from src.terrain import Elevation, TerrainError, on_photo_grid, read_elevation
 from tests.test_glb import read as glb
 from tests.test_photo import picture, write_tiff
@@ -351,3 +351,30 @@ def test_a_photo_from_straight_above_is_not_changed_by_asking(tower, flat, lean)
     plain, asked = (estimate(read_photo(tower), model, flat, upright=u) for u in (False, True))
     assert np.array_equal(plain.surface, asked.surface) and asked.notes == plain.notes
     assert not any("degrees" in note for note in asked.notes)
+
+
+def with_a_roof(photo, kind, surface=None):
+    """A result with one bright, rough roof of 20 x 20 m on dark grass."""
+    photo.rgb[:] = (70, 95, 60)
+    photo.rgb[60:93, 60:93] = 190
+    photo.rgb[60:93:5, 60:93] = 100
+    above = np.zeros(photo.valid.shape, np.float32)
+    above[60:93, 60:93] = 9
+    return Result(photo, kind, above, surface=None if surface is None else above + surface,
+                  datum="the sea")
+
+
+def test_the_buildings_are_saved_as_a_map_and_a_table(tmp_path, geotiff):
+    files = save(with_a_roof(read_photo(geotiff), "absolute", 300), tmp_path / "out")
+    shapes = json.loads(files["buildings_map"].read_text("utf-8"))["features"]
+    assert len(shapes) == 1 and shapes[0]["properties"]["top_level_m"] == pytest.approx(309, abs=1)
+    assert shapes[0]["properties"]["levels_count_from"] == "the sea"
+    assert files["buildings_table"].read_text("utf-8-sig").count("\n") == 2
+    about = json.loads(files["about"].read_text("utf-8"))
+    assert about["buildings"]["listed"] == 1 and "missing" in about["buildings"]["how"]
+
+
+def test_relative_heights_give_no_list_of_buildings(tmp_path, geotiff):
+    files = save(with_a_roof(read_photo(geotiff), "relative"), tmp_path / "out")
+    assert not [name for name in files if "buildings" in name]
+    assert json.loads(files["about"].read_text("utf-8"))["buildings"] is None

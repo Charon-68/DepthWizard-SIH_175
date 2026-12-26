@@ -174,7 +174,8 @@ li + li { margin-top: 6px; }
 
   <section id="done" hidden>
     <header>
-      <div><h2 id="title"></h2><p class="hint" id="meaning"></p></div>
+      <div><h2 id="title"></h2><p class="hint" id="meaning"></p>
+        <p class="hint" id="listed">The list of buildings comes from heights and looks, not from a map. About 4 of 5 entries are buildings, and some buildings are missing.</p></div>
       <div class="actions" id="files"></div>
     </header>
     <iframe id="view" title="3D view of the estimated heights" allow="fullscreen"></iframe>
@@ -202,6 +203,8 @@ const FILES = {
   "relative_height.tif": "Relative heights, no unit (TIFF)",
   "view.html": "3D view (one file)",
   "scene.glb": "3D model for Blender, PowerPoint and others (GLB)",
+  "buildings.geojson": "Buildings with heights, for maps (GeoJSON)",
+  "buildings.csv": "Buildings with heights, as a table (CSV)",
 };
 let photo = null;
 
@@ -331,6 +334,7 @@ function show(id, job, title) {
     "above ground": "Heights in metres above the ground",
     relative: "Relative heights: the scale of this photo is unknown",
   }[job.kind];
+  $("listed").hidden = !job.results.includes("buildings.csv");
   $("view").src = `/jobs/${id}/view.html`;
   $("files").replaceChildren(...Object.entries(FILES)
     .filter(([name]) => job.results.includes(name))

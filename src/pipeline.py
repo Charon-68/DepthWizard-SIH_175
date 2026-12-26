@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from src.buildings import find_buildings, write_buildings
 from src.datum import CODES, DATUMS, shift_on_grid
 from src.glb import write_glb
 from src.height_model import HeightModel
@@ -33,6 +34,8 @@ from src.terrain import (
 
 COARSEST = 3.0  # metres per pixel: beyond this, houses are a few pixels and the network guesses
 OTHER_ZERO = 20.0  # metres: a steady difference this large is another zero level, not bad heights
+ABOUT_BUILDINGS = ("found by height and looks, not by a map. About 4 of 5 entries are buildings, "
+                   "some buildings are missing, and houses that touch are one entry")
 SAME_ZERO = 10.0  # metres: no hint about zero levels below this
 UNKNOWN_SCALE = 0.5  # metres per pixel assumed for a photo that does not say
 LEANS = 0.1  # metres sideways per metre of height, about 6 degrees: below this a photo is straight
@@ -269,6 +272,11 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
         write_geotiff(files["uncertainty"], result.spread, result.photo,
                       "how wrong the height probably is", "")
     pixel = result.photo.pixel
+    buildings = []
+    if result.kind != "relative" and result.estimated:
+        buildings = find_buildings(result.photo, result.above_ground, result.surface, result.spread)
+    if buildings:
+        files |= write_buildings(buildings, result.photo, folder, result.datum)
     if result.kind != "relative":
         place = {"heights_above": result.datum or "ground"}
         if result.photo.crs is not None:
@@ -285,6 +293,7 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
         "coordinates": result.photo.crs and result.photo.crs.to_string(),
         "scores_against_reference": result.scores and {
             WITH_BUILDINGS: result.scores, LARGE_SHAPES: result.baseline},
+        "buildings": buildings and {"listed": len(buildings), "how": ABOUT_BUILDINGS} or None,
         "notes": result.notes, "credits": result.credits,
     }, indent=1))
     return files

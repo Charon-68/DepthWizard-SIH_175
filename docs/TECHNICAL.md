@@ -36,6 +36,24 @@ height probably is. One that was trained to see the lean of a photo says how far
 was taken. With `--upright`, roofs are then moved back over their feet (`src/lean.py`), and the ground
 they had hidden takes the height next to it. The published model has neither yet.
 
+### The list of buildings
+
+Results in metres from photos with pixels of 1 m or finer also give `buildings.geojson` for map programs and
+`buildings.csv` for tables: outline, height, area, place, and ground and roof level when the heights are absolute.
+`src/buildings.py` takes the places higher than 2.5 m and keeps those that look like roofs: brighter, less coloured and
+rougher over a few metres than crowns. The rule was fitted on 121 American training tiles
+(`scripts/evaluate_buildings.py`). On the 60 American validation tiles, with S4:
+
+| | Entries that are buildings | Buildings that are found | Error of the height |
+|---|---|---|---|
+| Photo with 0.5 m pixels | 82% of 1,161 | 68% of 1,593 | 1.8 m |
+| Photo with 1 m pixels | 85% of 1,007 | 59% of 1,593 | 1.8 m |
+
+The first version of the rule (79% and 57%) was improved once, on training tiles, after its validation score was
+seen. The list is a first look and not a register: dark and strongly coloured roofs are often missed, bright rock can be
+listed, and houses that touch are one entry. It learned from American roofs. On the sample photo from Imphal it misses many
+blue and green tin roofs. There is no true list for India here to count them.
+
 ## Reading the photo
 
 Any size, 8 to 32 bits, one to many bands, any coordinate system, turned or upside-down grids. Deeper
