@@ -2,6 +2,7 @@
 # Sends a job to the queue whose GPU is free first. Use it like sbatch:
 #   bash code/cluster/send.sh -J C1 code/cluster/train.sbatch --network ...
 # To send nothing and only see when each queue would start it: ONLY_LOOK=1 bash code/cluster/send.sh ...
+PATH=$PATH:/opt/slurm/bin  # missing when called through ssh
 best=; soonest=
 for queue in a40 l40 dgx interactive; do  # equal times: the first one named wins
     said=$(sbatch --test-only -p $queue --qos=$queue "$@" 2>&1)
