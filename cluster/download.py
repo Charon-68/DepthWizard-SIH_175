@@ -51,7 +51,7 @@ def fetch_gamus() -> None:
                             local_dir=HERE / "raw/gamus")
 
     # The final test tiles are listed too, but they are not fetched before the final test.
-    tiles = json.loads(Path("splits/gpu.json").read_text())
+    tiles = json.loads(Path("splits/gpu.json").read_text("utf-8"))
     names = [name.split("/")[-2:] for split in ("train", "val") for name in tiles[split]]
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(one, [f for split, photo in names for f in gamus.files_for(photo, split)]))

@@ -97,7 +97,8 @@ class GamusHeightDataset(Dataset):
 
         bad = set()
         if bad_tiles.exists():
-            bad = {line.split()[0] for line in bad_tiles.read_text().splitlines() if line.strip()}
+            lines = bad_tiles.read_text("utf-8").splitlines()
+            bad = {line.split()[0] for line in lines if line.strip()}
 
         self.photos = {
             tile_id(path.name): path

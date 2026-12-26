@@ -154,7 +154,7 @@ def test_a_new_network_does_not_yet_care_about_sharpness_but_can_learn_to():
 @pytest.mark.parametrize("name", ["da3-base", "da3-mono-large"])
 def test_published_da3_names_fill_every_part_of_the_network(name):
     """Uses the list of names and shapes of the real files, without their gigabytes."""
-    listed = json.loads((Path(__file__).parent / "da3_names.json").read_text())[name]
+    listed = json.loads((Path(__file__).parent / "da3_names.json").read_text("utf-8"))[name]
     published = {key: torch.empty(shape, device="meta") for key, shape in listed.items()}
     with torch.device("meta"):
         network = build(name)

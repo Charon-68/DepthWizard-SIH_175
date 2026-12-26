@@ -25,7 +25,7 @@ def test_a_scene_becomes_a_tile_with_its_own_scale(scenes, tmp_path):  # noqa: F
 
 def test_crops_mix_scenes_and_gamus_tiles_at_one_scale(scenes, tmp_path, make_tile):  # noqa: F811
     folder = scenes / "a"
-    about = json.loads((folder / "scene.json").read_text())
+    about = json.loads((folder / "scene.json").read_text("utf-8"))
     about["request"]["split"] = "train"
     (folder / "scene.json").write_text(json.dumps(about))
     root = make_tile("DC_00_00", size=256, height=np.full((256, 256), 3, np.float32))

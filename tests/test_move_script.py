@@ -30,6 +30,6 @@ def test_only_own_runs_that_would_start_sooner_move_to_a40(tmp_path, answer, mov
         (tmp_path / name).chmod(0o755)
     subprocess.run(["bash", CODE / "cluster/move.sh"], cwd=tmp_path, check=True, timeout=30,
                    env=os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}", "PAUSE": "0"})
-    lines = (tmp_path / "moved.txt").read_text().splitlines() if moved else []
+    lines = (tmp_path / "moved.txt").read_text("utf-8").splitlines() if moved else []
     assert lines == [f"update jobid={job} partition=a40 qos=a40" for job in moved]
     assert (tmp_path / "moved.txt").exists() == bool(moved)

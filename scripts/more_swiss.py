@@ -73,7 +73,7 @@ def main(argv=None) -> None:
     parser.add_argument("--out", type=Path, default=Path("splits/scenes_ch_more.json"))
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args(argv)
-    known = json.loads(KNOWN.read_text())
+    known = json.loads(KNOWN.read_text("utf-8"))
     taken = {(s["x"], s["y"]) for s in known}
     keep_out = [(s["x"], s["y"]) for s in known if s["split"] == "val"]
     candidates = [p for p in places(20 * args.count, args.seed, keep_out) if p not in taken]

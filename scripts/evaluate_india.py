@@ -59,7 +59,7 @@ def score(folders: list[Path], models: dict[str, HeightModel]) -> dict[str, dict
                                    np.where(both, truth.heights, 0), both)
 
     for i, folder in enumerate(folders):
-        about = json.loads((folder / "scene.json").read_text())
+        about = json.loads((folder / "scene.json").read_text("utf-8"))
         scene = about["request"]["name"].replace("_", " ")  # one place per scene for TileScores
         photo, elevation = (read_photo(folder / "photo.tif"),
                             read_elevation(folder / "dem.tif", "egm2008"))
@@ -114,7 +114,7 @@ def main(argv=None) -> None:
         if not args.show.exists():
             raise SystemExit(f"{args.show} does not exist: nothing has been scored yet")
         show({question: {n: TileScores.from_json(s) for n, s in part.items()}
-              for question, part in json.loads(args.show.read_text())["scores"].items()})
+              for question, part in json.loads(args.show.read_text("utf-8"))["scores"].items()})
         return
     if not args.models:
         parser.error("name at least one model file")

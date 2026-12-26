@@ -49,7 +49,7 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     made = 0
     for path in sorted(args.scenes.glob("*/scene.json")):
-        scene = json.loads(path.read_text())["request"]
+        scene = json.loads(path.read_text("utf-8"))["request"]
         if scene["split"] == "test":
             continue
         name = "CH_" + scene["name"].removeprefix("ch_")

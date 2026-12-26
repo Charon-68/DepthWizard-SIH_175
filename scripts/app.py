@@ -50,7 +50,7 @@ def clean_up(folder: Path) -> None:
     """Delete what a DepthWizard left behind that was killed before it could do so itself."""
     for owner in folder.glob("depthwizard-*/owner"):
         try:
-            os.kill(int(owner.read_text()), 0)  # 0 only asks whether the program still runs
+            os.kill(int(owner.read_text("utf-8")), 0)  # 0 only asks whether the program still runs
         except (ProcessLookupError, OverflowError):
             shutil.rmtree(owner.parent, ignore_errors=True)
         except (OSError, ValueError):
@@ -59,7 +59,8 @@ def clean_up(folder: Path) -> None:
 
 def samples() -> dict[str, Path]:
     """The photos that come with DepthWizard, by name, in the order of the page."""
-    found = {path.parent: json.loads(path.read_text()) for path in SAMPLES.glob("*/about.json")}
+    found = {path.parent: json.loads(path.read_text("utf-8"))
+             for path in SAMPLES.glob("*/about.json")}
     return {folder.name: folder for folder in
             sorted(found, key=lambda folder: found[folder]["place in the list"])}
 
@@ -99,7 +100,7 @@ class Jobs:
         return name
 
     def sample(self, folder: Path) -> str:
-        about = json.loads((folder / "about.json").read_text())
+        about = json.loads((folder / "about.json").read_text("utf-8"))
         name = self.new(about.get("settings", {}))
         self.all[name]["title"] = about["title"]
         for kind in KINDS:
@@ -231,14 +232,16 @@ class Handler(BaseHTTPRequestHandler):
     def _get(self, parts: list[str]) -> None:
         if not parts:
             nonce = secrets.token_urlsafe(16)
-            page = PAGE.read_text().replace("{{nonce}}", nonce)
+            page = PAGE.read_text("utf-8").replace("{{nonce}}", nonce)
             self._send(200, page.encode(), "text/html; charset=utf-8",
                        f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'"
                        "; img-src 'self'; connect-src 'self'; frame-src 'self'")
             return
         if parts == ["samples"]:
-            self._say(200, samples=[{"name": name, **json.loads((path / "about.json").read_text())}
-                                    for name, path in samples().items()])
+            about = {name: (path / "about.json").read_text("utf-8")
+                     for name, path in samples().items()}
+            self._say(200, samples=[{"name": name, **json.loads(text)}
+                                    for name, text in about.items()])
             return
         if len(parts) == 3 and parts[0] == "samples" and parts[2] == "small.jpg":
             self._send(200, (self._sample(parts) / "small.jpg").read_bytes(), "image/jpeg")

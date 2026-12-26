@@ -564,14 +564,14 @@ def write_tif(path, data, crs, t):
 
 def is_done(folder, scene):
     try:
-        return json.loads((folder / "scene.json").read_text())["request"] == scene
+        return json.loads((folder / "scene.json").read_text("utf-8"))["request"] == scene
     except (OSError, ValueError, KeyError):
         return False
 
 
 def write_record(folder, record):
     part = folder / ".scene.json.part"
-    part.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n")
+    part.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", "utf-8")
     os.replace(part, folder / "scene.json")
 
 
@@ -581,7 +581,7 @@ def pixel_hash(data):
 
 def add_srtm(folder, scene):
     """Add srtm.tif to a finished scene and touch no other layer. False if it was there."""
-    record = json.loads((folder / "scene.json").read_text())
+    record = json.loads((folder / "scene.json").read_text("utf-8"))
     if "srtm" in record and (folder / "srtm.tif").exists():
         return False
     with rasterio.Env(**GDAL):
@@ -678,7 +678,7 @@ def main(argv=None):
     scenes = [
         s
         for path in args.list
-        for s in json.loads(path.read_text())
+        for s in json.loads(path.read_text("utf-8"))
         if not args.only or args.only in s["name"]
     ]
     if len({s["name"] for s in scenes}) != len(scenes):

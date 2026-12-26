@@ -136,7 +136,7 @@ def main(argv=None):
 
     try:
         if args.tiles:
-            listed = json.loads(args.tiles.read_text())
+            listed = json.loads(args.tiles.read_text("utf-8"))
             wanted = [
                 (name.split("/")[1], name.split("/")[0], split)
                 for split in SPLITS for name in listed.get(split, [])

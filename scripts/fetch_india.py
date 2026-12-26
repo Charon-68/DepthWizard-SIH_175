@@ -307,7 +307,7 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     # arrays are passed with their transforms, so this rasterio warning has no meaning here
     warnings.filterwarnings("ignore", category=rasterio.errors.NotGeoreferencedWarning)
-    scenes = [s for s in json.loads(args.list.read_text()) if args.only in s["name"]]
+    scenes = [s for s in json.loads(args.list.read_text("utf-8")) if args.only in s["name"]]
     failed = 0
     for i, scene in enumerate(scenes, 1):
         try:

@@ -50,7 +50,7 @@ def run(scenes, tmp_path):
     model = model_file(tmp_path / "flat.safetensors", -9)  # says about 0 m everywhere
     evaluate_india.main([model, "--scenes", str(scenes), "--device", "cpu",
                          "--out", str(tmp_path / "india.json")])
-    return json.loads((tmp_path / "india.json").read_text())
+    return json.loads((tmp_path / "india.json").read_text("utf-8"))
 
 
 def test_heights_are_compared_on_the_cells_and_zero_level_of_the_reference(scenes, tmp_path):
@@ -203,7 +203,7 @@ def test_a_scene_keeps_the_cells_of_the_surface_and_says_where_it_comes_from(wor
         assert mine.bounds.bottom <= south and mine.bounds.top >= north
     photo = read_photo(folder / "photo.tif")
     assert photo.rgb.shape == (2000, 2000, 3) and photo.pixel == pytest.approx((0.5, 0.5), rel=0.01)
-    about = json.loads((folder / "scene.json").read_text())
+    about = json.loads((folder / "scene.json").read_text("utf-8"))
     assert about["request"] == SCENE and about["request"]["split"] == "test"
     assert all("BY-NC" in about["licence"][name] for name in ("photo", "dsm"))
     level = about["height_system"]["egm2008_minus_dsm_m"]
@@ -234,7 +234,7 @@ def test_places_outside_the_photo_or_the_surface_are_refused(world, tmp_path):
 
 
 def test_the_list_holds_a_few_separate_test_scenes():
-    scenes = json.loads(fetch_india.LIST.read_text())
+    scenes = json.loads(fetch_india.LIST.read_text("utf-8"))
     assert 3 <= len(scenes) <= 6 and len({s["name"] for s in scenes}) == len(scenes)
     assert {s["split"] for s in scenes} == {"test"}
     assert {s["landscape"] for s in scenes} == {"urban", "sparse", "forest", "hilly"}

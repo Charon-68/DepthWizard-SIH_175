@@ -26,7 +26,7 @@ def test_the_list_can_be_read_by_fetch_scenes(tmp_path, monkeypatch):
         "photo": [2021], "dsm": [2020], "dtm": [2020]} if x % 2000 == 500 else {
         "photo": [2021], "dsm": [], "dtm": [2020]})
     more_swiss.main(["--count", "5", "--out", str(tmp_path / "more.json")])
-    scenes = json.loads((tmp_path / "more.json").read_text())
+    scenes = json.loads((tmp_path / "more.json").read_text("utf-8"))
     assert len(scenes) == 5 and len({s["name"] for s in scenes}) == 5
     scene = scenes[0]
     square = f"{scene['x'] // 1000}-{scene['y'] // 1000}"

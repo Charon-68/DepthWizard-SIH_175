@@ -38,7 +38,8 @@ def main(argv=None) -> None:
     parser.add_argument("runs", type=Path, help="folder with one folder for each run")
     parser.add_argument("sent", type=Path, help="text file with the runs so far")
     args = parser.parse_args(argv)
-    sent = dict(line.split(maxsplit=1) for line in args.sent.read_text().splitlines() if line)
+    lines = args.sent.read_text("utf-8").splitlines()
+    sent = dict(line.split(maxsplit=1) for line in lines if line)
     for name, line in next_runs(args.runs, {n: s.strip() for n, s in sent.items()}).items():
         print(name, line)
 

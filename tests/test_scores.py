@@ -110,7 +110,7 @@ def test_scores_survive_a_round_trip_through_a_file(tmp_path):
         scores.add(f"DC_{seed}_0", *tile(seed, error=seed))
     path = tmp_path / "scores.json"
     path.write_text(json.dumps(scores.to_json()))
-    again = TileScores.from_json(json.loads(path.read_text()))
+    again = TileScores.from_json(json.loads(path.read_text("utf-8")))
     assert again.summary() == scores.summary()
     assert again.interval("MAE") == scores.interval("MAE")
 

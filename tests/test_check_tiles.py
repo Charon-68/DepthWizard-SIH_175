@@ -16,7 +16,7 @@ def test_tiles_with_erased_buildings_are_listed_and_then_left_out(make_tile, tmp
     root = make_tile("DC_44_37", height=erased, cls=classes)
     listed = tmp_path / "bad.txt"
     check_tiles.main(["--data", str(root), "--out", str(listed)])
-    lines = [line for line in listed.read_text().splitlines() if not line.startswith("#")]
+    lines = [line for line in listed.read_text("utf-8").splitlines() if not line.startswith("#")]
     assert len(lines) == 1 and lines[0].startswith("DC_44_37 ") and "62%" in lines[0]
     assert GamusHeightDataset(root, crop_size=None, bad_tiles=listed).sample_ids == [
         "DC_01_01", "DC_02_02"]

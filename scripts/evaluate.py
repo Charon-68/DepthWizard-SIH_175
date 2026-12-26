@@ -122,7 +122,7 @@ def main(argv=None) -> None:
     parser.add_argument("--device", type=torch.device, default=pick_device())
     args = parser.parse_args(argv)
     if args.show:
-        saved = json.loads(args.show.read_text())
+        saved = json.loads(args.show.read_text("utf-8"))
         scores, *reduced = ({name: TileScores.from_json(s) for name, s in part.items()}
                             for part in (saved["scores"], *saved["coarser"].values()))
         show(saved["split"], scores, dict(zip(saved["coarser"], reduced, strict=True)))

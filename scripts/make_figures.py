@@ -116,7 +116,7 @@ def main(argv=None) -> None:
     parser.add_argument("--device", type=torch.device, default=pick_device())
     args = parser.parse_args(argv)
 
-    saved = json.loads(args.scores.read_text())
+    saved = json.loads(args.scores.read_text("utf-8"))
     scores = TileScores.from_json(list(saved["scores"].values())[-1])
     compared = middle_tiles(scores)
     hero = args.hero or next(tile for tile in compared if tile.startswith("NYC"))

@@ -25,7 +25,7 @@ def test_spread_is_even_and_repeatable():
 
 @pytest.fixture(scope="module")
 def tiles():
-    listed = json.loads(LIST.read_text())
+    listed = json.loads(LIST.read_text("utf-8"))
     return {split: [Path(n).name.rsplit("_", 1)[0] for n in listed[split]]
             for split in ("train", "val", "test")}, listed
 

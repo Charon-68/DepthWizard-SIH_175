@@ -36,8 +36,8 @@ def run(tiles, out, *more):
 
 def test_training_learns_an_easy_scene(tiles, tmp_path):
     run(tiles, tmp_path / "run", "--steps", "60", "--lr", "3e-3")
-    history = json.loads((tmp_path / "run/history.json").read_text())
-    scores = json.loads((tmp_path / "run/val_scores.json").read_text())
+    history = json.loads((tmp_path / "run/history.json").read_text("utf-8"))
+    scores = json.loads((tmp_path / "run/val_scores.json").read_text("utf-8"))
     assert history[-1]["RMSE"] < 4  # always guessing the mean gives 5.4
     assert len(scores["tiles"]) == 4
 
@@ -254,7 +254,7 @@ def test_a_model_with_all_extras_trains_and_can_be_loaded_again(leaning_tiles, t
 
 def test_the_history_tells_each_part_of_the_loss(leaning_tiles, tmp_path, tiny):
     run(leaning_tiles, tmp_path / "run", *EVERYTHING, "--steps", "12", "--slope", "0.5")
-    last = json.loads((tmp_path / "run/history.json").read_text())[-1]
+    last = json.loads((tmp_path / "run/history.json").read_text("utf-8"))[-1]
     assert last["parts"].keys() == {"height", "slope", "bins", "kinds", "lean"}
     assert all(np.isfinite(value) and value > 0 for value in last["parts"].values())
 
@@ -264,7 +264,7 @@ def test_photos_without_lean_or_classes_do_not_disturb(tiles, tmp_path, tiny):
         with h5py.File(path, "a") as file:
             file["image"][:] = 255
     run(tiles, tmp_path / "run", *EVERYTHING, "--steps", "3")
-    last = json.loads((tmp_path / "run/history.json").read_text())[-1]
+    last = json.loads((tmp_path / "run/history.json").read_text("utf-8"))[-1]
     assert last["parts"]["lean"] == last["parts"]["kinds"] == 0 and np.isfinite(last["RMSE"])
 
 
@@ -303,10 +303,10 @@ def test_the_best_spread_is_the_size_of_the_error():
 
 def test_going_on_from_a_model_keeps_what_it_knows(tiles, tmp_path):
     run(tiles, tmp_path / "first", "--steps", "60", "--lr", "3e-3")
-    first = json.loads((tmp_path / "first/history.json").read_text())[-1]["RMSE"]
+    first = json.loads((tmp_path / "first/history.json").read_text("utf-8"))[-1]["RMSE"]
     run(tiles, tmp_path / "second", "--start", str(tmp_path / "first/model.safetensors"),
         "--steps", "1", "--lr", "1e-6")
-    second = json.loads((tmp_path / "second/history.json").read_text())[-1]["RMSE"]
+    second = json.loads((tmp_path / "second/history.json").read_text("utf-8"))[-1]["RMSE"]
     assert second == pytest.approx(first, abs=0.05)
 
 
@@ -336,7 +336,7 @@ def test_shares_are_read_and_checked(tiles, tmp_path):
 def test_half_precision_learns_too(tiles, tmp_path, tiny):
     """The same path that a cluster GPU uses, here on the processor."""
     run(tiles, tmp_path / "run", *EVERYTHING, "--steps", "3", "--half")
-    assert np.isfinite(json.loads((tmp_path / "run/history.json").read_text())[-1]["RMSE"])
+    assert np.isfinite(json.loads((tmp_path / "run/history.json").read_text("utf-8"))[-1]["RMSE"])
 
 
 def test_look_joins_all_answers_over_windows():

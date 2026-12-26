@@ -99,7 +99,7 @@ def main(argv=None):
     parser.add_argument("--train", type=int, default=TILES["train"], metavar="N",
                         help="training tiles per city. Validation and test stay the same")
     args = parser.parse_args(argv)
-    scored, used = SCORED_BEFORE.read_text().split(), USED_BEFORE.read_text().split()
+    scored, used = SCORED_BEFORE.read_text("utf-8").split(), USED_BEFORE.read_text("utf-8").split()
     chosen = choose({s: list_photos(s) for s in ("train", "val", "test")}, scored, used, args.train)
     args.out.write_text(json.dumps({"scored_before": scored, **chosen}, indent=0) + "\n")
     for split, names in chosen.items():

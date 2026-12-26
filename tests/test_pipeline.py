@@ -71,7 +71,7 @@ def test_a_geotiff_gives_absolute_heights_with_the_same_coordinates(tmp_path, mo
         assert made.crs == given.crs and made.transform == given.transform
         assert made.shape == given.shape
         assert np.allclose(made.read(1), result.surface)
-    about = json.loads(files["about"].read_text())
+    about = json.loads(files["about"].read_text("utf-8"))
     assert about["kind"] == "absolute" and about["metres_per_pixel"][0] == pytest.approx(0.6, 0.01)
 
 
@@ -204,7 +204,7 @@ def test_both_versions_of_the_surface_are_saved_under_clear_names(tmp_path, mode
         assert np.ptp(full.read(1)) > 5 and np.ptp(plain.read(1)) < 0.01
         assert plain.crs == full.crs and plain.transform == full.transform
         assert plain.tags()["heights"] == full.tags()["heights"]
-    scores = json.loads(files["about"].read_text())["scores_against_reference"]
+    scores = json.loads(files["about"].read_text("utf-8"))["scores_against_reference"]
     assert scores["surface_with_buildings_and_trees.tif"] == result.scores
     assert scores["surface_large_shapes_only.tif"] == result.baseline
 

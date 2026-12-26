@@ -262,7 +262,7 @@ def test_colour_bands_can_be_stated_in_the_page(server, photo):
 
 def test_every_sample_is_named_with_its_source():
     """Free photos may be passed on only when the source is named."""
-    text = (app.SAMPLES / "README.md").read_text()
+    text = (app.SAMPLES / "README.md").read_text("utf-8")
     assert all(f"`{name}`" in text for name in app.samples())
     assert "OpenAerialMap" in text and "creativecommons.org/licenses/by/4.0" in text
 
@@ -301,7 +301,7 @@ def test_folders_of_a_program_that_was_killed_are_cleaned_up(tmp_path):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Windows has no such signals")
-@pytest.mark.parametrize("sign", [signal.SIGTERM, signal.SIGHUP])
+@pytest.mark.parametrize("sign", ["SIGTERM", "SIGHUP"])
 def test_closing_the_window_deletes_the_uploads(tmp_path, sign):
     model = tmp_path / "m.safetensors"
     HeightModel(build("unet", width=8), 0.5, "unet", {"width": 8}).save(model)
@@ -311,6 +311,6 @@ def test_closing_the_window_deletes_the_uploads(tmp_path, sign):
         env={**os.environ, "TMPDIR": str(tmp_path)})
     assert "running at" in running.stdout.readline()
     assert list(tmp_path.glob("depthwizard-*"))
-    running.send_signal(sign)
+    running.send_signal(getattr(signal, sign))
     running.wait(20)
     assert not list(tmp_path.glob("depthwizard-*"))

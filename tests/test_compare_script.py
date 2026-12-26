@@ -51,7 +51,7 @@ cp -r "ready/$2" runs/; echo "RUN FINISHED" > "logs/$2-1.out\""""}
 
 
 def sent(folder):
-    return [line.split()[0] for line in (folder / "all_sent.txt").read_text().splitlines()]
+    return [line.split()[0] for line in (folder / "all_sent.txt").read_text("utf-8").splitlines()]
 
 
 def test_all_nine_runs_are_sent_by_the_rules(cluster):
@@ -59,7 +59,7 @@ def test_all_nine_runs_are_sent_by_the_rules(cluster):
     said = run("900", "800", "700", "600")
     assert "ALL NINE FINISHED" in said.stdout, said.stdout + said.stderr
     assert sent(folder) == [f"C{i}" for i in range(1, 10)]
-    lines = (folder / "all_sent.txt").read_text().splitlines()
+    lines = (folder / "all_sent.txt").read_text("utf-8").splitlines()
     assert lines[2].endswith("--network da3-base --pretrained ../models/da3-base --steps 700")
     assert "da3-base" in lines[4] and "--bins 64" in lines[4]
     assert "da3-mono-large" in lines[8] and lines[8].endswith("--seed 2")

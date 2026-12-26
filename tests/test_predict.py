@@ -42,7 +42,7 @@ def test_own_elevation_file_gives_absolute_heights_offline(files, tmp_path):
     made = run(files, "--dem", str(hill), "--reference", str(hill))
     with rasterio.open(made["surface"]) as file:
         assert abs(file.read(1).mean() - 512) < 1
-    about = json.loads(made["about"].read_text())
+    about = json.loads(made["about"].read_text("utf-8"))
     assert about["scores_against_reference"] is not None
 
 

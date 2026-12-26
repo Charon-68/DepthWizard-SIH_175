@@ -83,7 +83,7 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     if args.show:
         show({kind: {name: TileScores.from_json(s) for name, s in part.items()}
-              for kind, part in json.loads(args.show.read_text()).items()})
+              for kind, part in json.loads(args.show.read_text("utf-8")).items()})
         return
     if not (args.models and args.photos and args.points and args.out):
         parser.error("--photos, --points, --out and at least one model are needed")

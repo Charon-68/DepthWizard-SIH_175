@@ -35,7 +35,7 @@ def run(tiles, tmp_path, *models, more=()):
     out = tmp_path / "scores.json"
     evaluate.main(["--data", str(tiles), "--split", "test", "--out", str(out), "--device", "cpu",
                    *models, *more])
-    return json.loads(out.read_text())
+    return json.loads(out.read_text("utf-8"))
 
 
 def test_models_are_scored_next_to_two_simple_guesses(tiles, tmp_path, capsys):

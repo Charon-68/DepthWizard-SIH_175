@@ -59,7 +59,7 @@ def test_an_elevation_file_above_the_ellipsoid_becomes_heights_above_sea(tmp_pat
     with rasterio.open(files["surface"]) as file:
         assert file.tags()["vertical_datum"] == "EGM2008 geoid, EPSG:3855"
         assert file.crs == photo.crs
-    assert json.loads(files["about"].read_text())["vertical_datum"] == "EPSG:3855"
+    assert json.loads(files["about"].read_text("utf-8"))["vertical_datum"] == "EPSG:3855"
 
 
 def test_a_reference_with_another_zero_level_is_converted_before_scoring(tmp_path, photo, model):

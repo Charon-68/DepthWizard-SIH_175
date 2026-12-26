@@ -301,7 +301,7 @@ def test_whole_scene_is_written_measured_and_resumable(tmp_path, monkeypatch):
     scene = toy_world(tmp_path, monkeypatch, dem_offset=-0.5)
     out = tmp_path / "out"
     assert "MB" in f.fetch_scene(scene, out)
-    record = json.loads((out / "toy" / "scene.json").read_text())
+    record = json.loads((out / "toy" / "scene.json").read_text("utf-8"))
     with (
         rasterio.open(out / "toy" / "photo.tif") as photo,
         rasterio.open(out / "toy" / "dsm.tif") as dsm,
@@ -338,7 +338,7 @@ def test_srtm_is_added_to_a_finished_scene_and_nothing_else_changes(tmp_path, mo
     scene, out = toy_world(tmp_path, monkeypatch, 0), tmp_path / "out"
     f.fetch_scene(scene, out)
     folder = out / "toy"
-    new = json.loads((folder / "scene.json").read_text())
+    new = json.loads((folder / "scene.json").read_text("utf-8"))
     assert "EGM96" in new["srtm"]["heights"] and "NASADEM" in new["srtm"]["urls"][0]
     assert all(new["srtm"][key] for key in ("product", "voids", "attribution", "licence"))
     # a scene from before SRTM was added
@@ -353,8 +353,8 @@ def test_srtm_is_added_to_a_finished_scene_and_nothing_else_changes(tmp_path, mo
     for name in ("fetch_swiss", "fetch_dem"):
         monkeypatch.setattr(f, name, forbidden)
     assert "srtm" in f.fetch_scene(scene, out)
-    assert json.loads((folder / "scene.json").read_text()) == new
-    assert list(json.loads((folder / "scene.json").read_text()))[:-1] == list(old)
+    assert json.loads((folder / "scene.json").read_text("utf-8")) == new
+    assert list(json.loads((folder / "scene.json").read_text("utf-8")))[:-1] == list(old)
     for name, (data, changed) in before.items():
         assert (folder / name).read_bytes() == data
         assert (folder / name).stat().st_mtime_ns == changed
@@ -377,7 +377,7 @@ def test_a_failed_srtm_keeps_the_rest_and_is_tried_again(tmp_path, monkeypatch):
         for name, data in before.items():
             assert (folder / name).read_bytes() == data
     assert "srtm.tif added" in f.fetch_scene(scene, out)
-    assert "srtm" in json.loads((folder / "scene.json").read_text())
+    assert "srtm" in json.loads((folder / "scene.json").read_text("utf-8"))
 
 
 def test_a_failure_leaves_no_finished_folder(tmp_path, monkeypatch):
@@ -390,7 +390,7 @@ def test_a_failure_leaves_no_finished_folder(tmp_path, monkeypatch):
 
 def test_scene_lists_keep_training_validation_and_test_apart():
     swiss, french = (
-        json.loads(n.read_text()) for n in f.LISTS
+        json.loads(n.read_text("utf-8")) for n in f.LISTS
     )
     assert {s["source"] for s in swiss} == {"ch"} and {s["split"] for s in swiss} == {
         "train",
@@ -432,7 +432,7 @@ def test_corsica_has_its_own_height_system(tmp_path, monkeypatch):
 
 def test_swiss_surface_and_ground_come_from_the_same_flight():
     """swissALTI3D appears 1 to 3 years after the flight; older editions give false heights."""
-    for scene in json.loads(f.LISTS[0].read_text()):
+    for scene in json.loads(f.LISTS[0].read_text("utf-8")):
         photo, dsm, dtm = (int(scene["files"][k][0].split("_")[1]) for k in ("photo", "dsm", "dtm"))
         assert abs(photo - dsm) <= 3
         # Geneva: no newer edition yet; checked by eye, kept for its true orthophotos

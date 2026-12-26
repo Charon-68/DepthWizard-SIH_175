@@ -44,7 +44,7 @@ class Piece:
 def read_beams(path: Path) -> list[np.ndarray]:
     """For each beam: longitude, latitude, metres above the WGS 84 ellipsoid, 1 if sure."""
     beams = []
-    for beam in json.loads(Path(path).read_text()):
+    for beam in json.loads(Path(path).read_text("utf-8")):
         parts = [np.insert(np.asarray(part["data"], float), 3, part["name"] in SURE, axis=1)
                  for part in beam["series"] if part["data"]]
         if parts:

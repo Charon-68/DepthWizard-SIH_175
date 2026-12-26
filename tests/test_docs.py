@@ -16,8 +16,8 @@ NOTEBOOKS = sorted((ROOT / "notebooks").glob("*.ipynb"))
 
 def text_of(path: Path) -> str:
     if path.suffix != ".ipynb":
-        return path.read_text()
-    cells = json.loads(path.read_text())["cells"]
+        return path.read_text("utf-8")
+    cells = json.loads(path.read_text("utf-8"))["cells"]
     text = "\n".join("".join(cell["source"]) for cell in cells)
     settings = dict(re.findall(r"^([A-Z_]+)\s*=\s*[\"']?([^\"'#\s]+)", text, re.M))
     several = {k: v.strip() for line in re.findall(r"^([A-Z_, ]+?)=([^#\n]+)", text, re.M)
@@ -55,7 +55,7 @@ def test_every_command_exists_and_takes_these_options(page, command, monkeypatch
 
 @pytest.mark.parametrize("path", PAGES, ids=lambda p: p.name)
 def test_every_link_to_a_file_leads_somewhere(path):
-    text = path.read_text()
+    text = path.read_text("utf-8")
     links = re.findall(r"\]\((?!https?:|#)([^)#\s]+)", text)
     links += re.findall(r"(?:src|srcset)=\"(?!https?:)([^\"]+)\"", text)
     missing = [link for link in links if not (path.parent / link).exists()]

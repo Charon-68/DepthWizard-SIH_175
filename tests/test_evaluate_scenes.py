@@ -44,7 +44,7 @@ def run(scenes, tmp_path, *more):
     model = model_file(tmp_path / "flat.safetensors", -9)  # says about 0 m everywhere
     evaluate_scenes.main([model, "--scenes", str(scenes), "--split", "val", "--device", "cpu",
                           "--out", str(tmp_path / "scores.json"), *more])
-    return json.loads((tmp_path / "scores.json").read_text())
+    return json.loads((tmp_path / "scores.json").read_text("utf-8"))
 
 
 def test_scenes_are_scored_in_the_zero_level_of_the_elevation_model(scenes, tmp_path, capsys):

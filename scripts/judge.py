@@ -43,8 +43,8 @@ def _rmse(scores: TileScores, places: tuple[str, ...]) -> float | None:
 def read(folder: Path) -> Run:
     folder = Path(folder)
     try:
-        laser = json.loads((folder / "scenes.json").read_text())["against laser"]
-        tiles = TileScores.from_json(json.loads((folder / "val_scores.json").read_text()))
+        laser = json.loads((folder / "scenes.json").read_text("utf-8"))["against laser"]
+        tiles = TileScores.from_json(json.loads((folder / "val_scores.json").read_text("utf-8")))
     except FileNotFoundError as error:
         raise SystemExit(f"{folder.name} has no scores yet: {error.filename} is missing") from error
     name = next(name for name in laser if name != ALONE)

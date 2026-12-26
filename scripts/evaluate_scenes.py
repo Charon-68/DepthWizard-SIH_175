@@ -61,7 +61,7 @@ def score(folders: list[Path], models: dict[str, HeightModel],
         scores[question][name].add(tile, np.where(both, guess, 0), np.where(both, truth, 0), both)
 
     for i, folder in enumerate(folders):
-        about = json.loads((folder / "scene.json").read_text())
+        about = json.loads((folder / "scene.json").read_text("utf-8"))
         tile = f"{about['request']['landscape']}_{about['request']['name']}"
         photo, elevation = read_photo(folder / "photo.tif"), read_elevation(folder / "dem.tif")
         surface, bare = (read_elevation(folder / name) for name in ("dsm.tif", "dtm.tif"))
@@ -130,7 +130,7 @@ def main(argv=None) -> None:
     parser.add_argument("--device", type=torch.device, default=pick_device())
     args = parser.parse_args(argv)
     if args.show:
-        saved = json.loads(args.show.read_text())
+        saved = json.loads(args.show.read_text("utf-8"))
         show(saved.pop("split"), {question: {n: TileScores.from_json(s) for n, s in part.items()}
                                   for question, part in saved.items()})
         return
@@ -141,7 +141,7 @@ def main(argv=None) -> None:
         raise SystemExit(f"{out} already holds scores. Print them with --show, or delete the file "
                          "to score again. The test scenes are meant to be scored once.")
     folders = [path.parent for path in sorted(args.scenes.glob("*/scene.json"))
-               if json.loads(path.read_text())["request"]["split"] == args.split]
+               if json.loads(path.read_text("utf-8"))["request"]["split"] == args.split]
     if any(not (folder / "srtm.tif").exists() for folder in folders):
         raise SystemExit("Some scenes have no SRTM heights yet. Get them with "
                          "python -m scripts.fetch_scenes")
