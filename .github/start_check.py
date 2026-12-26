@@ -28,7 +28,7 @@ import sys, torch
 from src.height_model import HeightModel
 from src.networks import build
 torch.manual_seed(0)
-options = {"width": 4}
+options = {"width": 8}
 HeightModel(build("unet", **options), 0.5, "unet", options).save(sys.argv[1])
 """
 
