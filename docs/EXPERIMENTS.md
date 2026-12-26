@@ -90,8 +90,8 @@ Kottayam) is closed** and scored once, with the others:
 
 The places are squares of 1 km on the UTM grid, chosen by the laser alone: at least 20 usable pieces of 10 m
 (`src/laser_points.py`) from passes between October 2018 and March 2019, at most 5% without photo, at most 40
-squares, evenly thinned. Squares under cloud are taken out by eye before any network runs, and named. This is
-the only closed laser test in India. It has few points, most of them on open ground, and heights of single roofs are
+squares, evenly thinned. Squares under cloud and those that are mostly water, where every surface looks right,
+are taken out by eye before thinning and before any network runs, and named. This is the only closed laser test in India. It has few points, most of them on open ground, and heights of single roofs are
 only seen where a roof is large.
 
 **Rules**
