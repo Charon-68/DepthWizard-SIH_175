@@ -288,4 +288,5 @@ def view(result: Result, path: Path, title: str) -> Path:
     return write_viewer(
         path, result.photo.rgb, {name: h for name, h in layers.items() if h is not None},
         result.photo.pixel, title, absolute=result.kind == "absolute", datum=result.datum,
-        scores=result.scores, notes=result.notes, credits=result.credits)
+        scores=result.scores, notes=result.notes, credits=result.credits,
+        spread=None if result.kind == "relative" else result.spread)

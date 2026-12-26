@@ -9,7 +9,8 @@ import { Navigator } from "./navigate.js";
 import { View } from "./scene.js";
 
 const $ = (id) => document.getElementById(id);
-const COLOURS = { photo: "Photo", height: "Height", slope: "Slope", difference: "Difference" };
+const COLOURS = { photo: "Photo", height: "Height", slope: "Slope", difference: "Difference",
+  uncertainty: "Uncertainty" };
 const STEEPEST = 60; // degrees at the end of the slope colours
 const SMALL = matchMedia("(max-width: 860px)");
 const CALM = matchMedia("(prefers-reduced-motion: reduce)");
@@ -58,13 +59,17 @@ const heightName = () => (!known ? "Relative height, without a unit"
 
 // ---- The map: all numbers, no picture ----
 
+async function readLayer(mark, layer) {
+  const holder = $(`heights-${mark}`);
+  const numbers = await decodeLayer(holder.textContent, layer, about.shape);
+  holder.remove(); // frees the text, which is larger than the numbers
+  return numbers;
+}
+
 async function readMap() {
   const layers = [];
-  for (const [i, layer] of about.layers.entries()) {
-    const holder = $(`heights-${i}`);
-    layers.push(await decodeLayer(holder.textContent, layer, about.shape));
-    holder.remove(); // frees the text, which is larger than the numbers
-  }
+  for (const [i, layer] of about.layers.entries()) layers.push(await readLayer(i, layer));
+  const spread = about.spread && await readLayer("spread", about.spread);
   const pixel = about.pixel ?? [1, 1];
   const [rows, columns] = about.shape;
   const side = Math.max(rows * pixel[0], columns * pixel[1]);
@@ -76,23 +81,25 @@ async function readMap() {
   const lift = known ? 1 : (0.08 * side) / (high - low);
   const lowest = Math.min(...layers.map((layer) => layer.lowest));
   const reference = layers.find((layer) => layer.name === "Reference");
-  return { shape: about.shape, pixel, known, layers, lift, reference,
+  return { shape: about.shape, pixel, known, layers, lift, reference, spread,
     floor: lowest - (0.012 * side) / lift,
     // A step is a wall when it is taller than 1.5 m and steeper than about 63 degrees.
     jump: ({ down, across }) => (known ? Math.max(1.5, 2 * Math.max(down[1], across[1]))
       : Math.max(2 * down[1], 0.012 * side) / lift),
     slopeShare: (rise) => (Math.atan(rise * lift) * 180) / Math.PI / STEEPEST,
-    ranges: { height: [low, high], difference: reference ? spanOf(layers[0], reference) : 1 } };
+    ranges: { height: [low, high],
+      difference: reference ? spanOf((r, c) => layers[0].at(r, c) - reference.at(r, c)) : 1,
+      uncertainty: spread ? spanOf((r, c) => spread.at(r, c)) : 1 } };
 }
 
-// A round number that holds nearly all differences.
-function spanOf(estimate, reference) {
+// A round number that holds nearly all sizes of what `at` gives for each pixel.
+function spanOf(at) {
   const list = [];
-  const skip = Math.max(1, Math.floor(estimate.codes.length / 100000));
-  for (let i = 0; i < estimate.codes.length; i += skip) {
-    const [row, column] = [Math.floor(i / estimate.columns), i % estimate.columns];
-    const difference = Math.abs(estimate.at(row, column) - reference.at(row, column));
-    if (!Number.isNaN(difference)) list.push(difference);
+  const [rows, columns] = about.shape;
+  const skip = Math.max(1, Math.floor((rows * columns) / 100000));
+  for (let i = 0; i < rows * columns; i += skip) {
+    const size = Math.abs(at(Math.floor(i / columns), i % columns));
+    if (!Number.isNaN(size)) list.push(size);
   }
   if (!list.length) return 1;
   list.sort((a, b) => a - b);
@@ -117,7 +124,8 @@ function readAt(row, column) {
       : height - layer.groundNear(row, column, ...map.pixel, reach),
     rise: orNull(rise),
     slope: known && !Number.isNaN(rise) ? (Math.atan(rise) * 180) / Math.PI : null,
-    difference: missing(estimate) || missing(reference) ? null : estimate - reference };
+    difference: missing(estimate) || missing(reference) ? null : estimate - reference,
+    doubt: map.spread && layer.name === "Estimate" ? orNull(map.spread.at(row, column)) : null };
 }
 
 // ---- Cards ----
@@ -170,6 +178,7 @@ function showReading() {
   list.append(...pairs(flood && SMALL.matches ? depth : [
     ...(now.height === null || now.layer === "Elevation model" ? []
       : [["Above the ground nearby", heightText(now.aboveGround)]]),
+    ...(now.doubt === null ? [] : [["Probably wrong by about", heightText(now.doubt)]]),
     ...depth,
     ...(now.height === null ? [] : [["Slope", slopeText(now.rise)]]),
     ...map.layers.filter((l) => l.name !== now.layer)
@@ -332,6 +341,11 @@ function showLegend() {
     title = "Estimate minus reference";
     const unit = known ? " m" : "";
     marks = [[low, signed(`${low}`) + unit], [0, "0"], [high, `+${high}${unit}`]];
+  }
+  if (kind === "uncertainty") {
+    [low, high] = [0, map.ranges.uncertainty];
+    title = "Probable error of the estimate";
+    marks = [[0, "0"], [high / 2, `${high / 2} m`], [high, `${high} m+`]];
   }
   $("legend-title").textContent = title;
   $("legend-bar").style.background = gradient(kind);
@@ -607,7 +621,8 @@ function wire() {
   choices($("layers"), "layer", map.layers.map((layer, i) => ({ value: layer.name,
     key: map.layers.length > 1 && i + 1 })), state.layer, setLayer);
   choices($("modes"), "colours", Object.keys(COLOURS)
-    .filter((kind) => kind !== "difference" || map.reference)
+    .filter((kind) => (kind !== "difference" || map.reference)
+      && (kind !== "uncertainty" || map.spread))
     .map((value) => ({ value, swatch: value === "photo" ? thumbnail() : gradient(value) })),
   state.colours, setColours);
   $("settings").onsubmit = (event) => event.preventDefault();
@@ -790,7 +805,11 @@ function describe() {
     + `${known ? "within 30 m of it" : "around it"}. The slope comes from the eight pixels around `
     + "a point. All numbers come from the heights in this file, not from the picture, so the "
     + "height scale and the upright walls never change them. The flood covers every pixel that is "
-    + "lower than the water and connected to its source over pixels that are lower too.";
+    + "lower than the water and connected to its source over pixels that are lower too."
+    + (about.spread ? " “Probably wrong by about” is what the network itself expects its error to "
+      + "be. It is made so that about six in ten heights are closer to the truth than that"
+      + (about.absolute ? ". Errors of the elevation model or of measured points are not part of "
+        + "it." : ".") : "");
   $("water-flat").hidden = !known || about.absolute;
   $("water-limits").textContent = "An illustration, not a forecast. It ignores drains, flow, rain "
     + `and time, and the heights ${known ? "can be several metres off" : "have no unit"}.`;

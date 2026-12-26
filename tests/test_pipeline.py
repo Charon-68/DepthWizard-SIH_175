@@ -11,7 +11,7 @@ from PIL import Image
 from src import pipeline
 from src.height_model import HeightModel
 from src.photo import read_photo
-from src.pipeline import estimate, save
+from src.pipeline import estimate, save, view
 from src.terrain import Elevation, TerrainError, on_photo_grid, read_elevation
 from tests.test_photo import picture, write_tiff
 
@@ -287,6 +287,12 @@ def test_a_network_that_knows_its_errors_gives_a_map_of_them(tmp_path, tower, fl
     result = estimate(read_photo(tower), HeightModel(Telling(0.0), 0.5, "telling"), flat)
     with rasterio.open(save(result, tmp_path / "out")["uncertainty"]) as file:
         assert np.allclose(file.read(1), 3, atol=0.01) and file.units == ("metre",)
+
+
+def test_the_3d_view_shows_the_map_of_errors(tmp_path, tower, flat):
+    model = HeightModel(Telling(0.0), 0.5, "telling")
+    page = view(estimate(read_photo(tower), model, flat), tmp_path / "view.html", "A tower")
+    assert 'id="heights-spread"' in page.read_text("utf-8")
 
 
 def test_a_network_that_does_not_know_its_errors_gives_no_map(tmp_path, model, tower, flat):

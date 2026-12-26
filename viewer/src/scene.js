@@ -8,12 +8,12 @@ import {
   Scene as Group, Sphere, SRGBColorSpace, Texture, UnsignedByteType, UnsignedShortType, Vector2,
   Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from "three";
-import { colourTable, toLinear } from "./colours.js";
+import { colourTable, ROWS, toLinear } from "./colours.js";
 import { facing, outward, shadowCeiling, sunVector } from "./light.js";
 import { BACKDROP, FLOOR, SKY, TOPS, WALLS, WATER, WATER_EDGE } from "./shaders.js";
 import { Surface, sharpened, tilesOf } from "./surface.js";
 
-const MODES = ["photo", "height", "slope", "difference"];
+const MODES = ["photo", "height", "slope", "difference", "uncertainty"];
 const KEPT = 2; // surfaces in memory: enough to flick between two maps
 
 const linear = (hex) => new Vector3(...[1, 3, 5]
@@ -59,7 +59,8 @@ export class View {
     Object.assign(picture, { flipY: false, colorSpace: SRGBColorSpace, magFilter: LinearFilter,
       minFilter: LinearMipmapLinearFilter, needsUpdate: true,
       anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-    const table = new DataTexture(colourTable(), 256, 3, RGBAFormat, UnsignedByteType);
+    const table = new DataTexture(colourTable(), 256, ROWS.length, RGBAFormat,
+      UnsignedByteType);
     Object.assign(table, { colorSpace: SRGBColorSpace, needsUpdate: true });
     const photoPixel = this.size.x / photo.naturalWidth;
     // One set of values for all materials: a change here is seen by every one of them.
@@ -99,6 +100,7 @@ export class View {
       uLevel: { value: map.floor },
       uLimit: { value: 0 },
       uPass: { value: null },
+      uDoubt: { value: null },
     };
     const material = ({ vertex, fragment }, more = {}) => new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: vertex, fragmentShader: fragment, uniforms: this.values,
@@ -269,8 +271,30 @@ export class View {
     return texture;
   }
 
+  // How wrong the estimate probably is. The same for all layers, so it is made only once.
+  doubtValues() {
+    const { map, factor } = this;
+    const { rows, columns } = this.entry.tiles;
+    const data = new Uint8Array(rows * columns * 2);
+    for (let r = 0, i = 0; r < rows; r++) {
+      const row = Math.min(map.shape[0] - 1, r * factor + (factor >> 1));
+      for (let c = 0; c < columns; c++, i += 2) {
+        const doubt = map.spread.at(row, Math.min(map.shape[1] - 1, c * factor + (factor >> 1)));
+        if (Number.isNaN(doubt)) continue;
+        data[i] = 255 * Math.min(1, Math.max(0, doubt / map.ranges.uncertainty));
+        data[i + 1] = 255;
+      }
+    }
+    const texture = new DataTexture(data, columns, rows, RGFormat, UnsignedByteType);
+    texture.minFilter = texture.magFilter = LinearFilter;
+    texture.unpackAlignment = 1; // two bytes per tile: a row need not end on a multiple of four
+    texture.needsUpdate = true;
+    return texture;
+  }
+
   colourBy(mode) {
     this.values.uMode.value = MODES.indexOf(mode);
+    if (mode === "uncertainty") this.values.uDoubt.value ??= this.doubtValues();
     if (mode !== "photo") this.entry.values ??= this.scaleValues(this.entry);
     this.values.uValues.value = this.entry.values ?? null;
   }

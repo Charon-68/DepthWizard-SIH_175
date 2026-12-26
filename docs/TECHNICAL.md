@@ -27,7 +27,8 @@ scoring all call it, so they cannot give different heights.
 | a place, but no elevation model can be had | metres above ground, and the page says why | `height_above_ground.tif` |
 
 A network that was also trained to know its errors adds `uncertainty.tif`: how many metres each height
-is probably off. One that was trained to see the lean of a photo says how far from straight above it
+is probably off. The 3D view then has the colouring "Uncertainty", and a click also says how wrong the
+height probably is. One that was trained to see the lean of a photo says how far from straight above it
 was taken. With `--upright`, roofs are then moved back over their feet (`src/lean.py`), and the ground
 they had hidden takes the height next to it. The published model has neither yet.
 

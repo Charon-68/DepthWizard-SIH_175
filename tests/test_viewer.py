@@ -48,7 +48,8 @@ class Page(HTMLParser):
 
     def heights(self, index):
         """The same steps as viewer/src/data.js."""
-        about, layer = self.about, self.about["layers"][index]
+        about = self.about
+        layer = about["spread"] if index == "spread" else about["layers"][index]
         raw, shape = base64.b64decode(self.scripts[f"heights-{index}"]), about["shape"]
         if layer["packed"]:
             high, low = np.frombuffer(zlib.decompress(raw), np.uint8).reshape(2, *shape)
@@ -172,6 +173,19 @@ def test_layers_scale_and_datum(tmp_path, scene):
     assert [layer["name"] for layer in about["layers"]] == ["Estimate", "Elevation model"]
     assert about["pixel"] == [0.5, 0.3] and about["absolute"] and about["datum"] == "sea"
     assert write(tmp_path, scene, pixel=None)[1].about["pixel"] is None
+
+
+def test_the_page_knows_how_wrong_each_height_may_be(tmp_path, scene):
+    """Not one of the layers: nobody wants to fly over it or flood it."""
+    spread = np.where(np.isfinite(scene[1]), 0.5 + scene[1] / 4, np.nan)
+    _, page = write(tmp_path, scene, spread=spread)
+    assert [layer["name"] for layer in page.about["layers"]] == ["Estimate"]
+    back = page.heights("spread")
+    assert np.array_equal(np.isnan(back), np.isnan(spread))
+    assert np.nanmax(np.abs(back - spread)) <= 0.0011
+    assert write(tmp_path, scene)[1].about["spread"] is None
+    with pytest.raises(ValueError, match="uncertainty"):
+        write(tmp_path, scene, spread=spread[:5])
 
 
 @pytest.mark.parametrize("change", [

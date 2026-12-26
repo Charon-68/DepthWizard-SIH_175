@@ -1,11 +1,13 @@
 // The colour scales. The legend and the 3D view are painted from the same table.
 // Heights run from dark to light and slopes from light to dark, both without a turn in lightness,
-// so they also work for people who see few colours. Differences run blue, grey, red.
+// so they also work for people who see few colours. Differences run blue, grey, red. Uncertainty
+// runs from pale to deep violet: the darker, the less a height can be trusted.
 
 const SCALES = {
   height: ["#17324d", "#1f5a75", "#2d8386", "#6aa879", "#bcc573", "#f6e9b8"],
   slope: ["#f4efe4", "#eac49a", "#d98a5c", "#b04e4a", "#71284a", "#2f1236"],
   difference: ["#1b4f8f", "#5b8fc4", "#a9c3dc", "#dcdcda", "#e4b3a2", "#cc6a55", "#96271f"],
+  uncertainty: ["#f1eff6", "#cdc6e2", "#a596cb", "#7e65b0", "#583a8c", "#321658"],
 };
 export const ROWS = Object.keys(SCALES);
 

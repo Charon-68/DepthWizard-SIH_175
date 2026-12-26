@@ -33,7 +33,7 @@ uniform float uRaise;
 uniform vec3 uEye;       // the camera, in scene metres
 uniform vec3 uSun;       // towards the sun
 uniform float uShading;  // 0 while the scene rises, then 1
-uniform int uMode;       // 0 photo, 1 height, 2 slope, 3 difference
+uniform int uMode;       // 0 photo, 1 height, 2 slope, 3 difference, 4 uncertainty
 uniform vec2 uRange;     // map heights at the ends of the height colours
 uniform sampler2D uPhoto;
 uniform sampler2D uTable;
@@ -50,7 +50,7 @@ out vec4 colour;
 
 vec3 tableColour(float t, int row) {
   float x = (clamp(t, 0.0, 1.0) * 255.0 + 0.5) / 256.0;
-  return texture(uTable, vec2(x, (float(row) + 0.5) / 3.0)).rgb;
+  return texture(uTable, vec2(x, (float(row) + 0.5) / float(textureSize(uTable, 0).y))).rgb;
 }
 
 // Share of sunlight at a height above a point, smooth between the four tiles around it.
@@ -103,6 +103,7 @@ void main() { gl_Position = toScene(cell, level); }
   fragment: `${START}${PAINT}
 uniform sampler2D uFacing; // rise per metre to the east and to the south
 uniform sampler2D uValues; // height, slope and difference on their colour scales
+uniform sampler2D uDoubt;  // uncertainty on its scale, and whether it is known
 uniform vec4 uPick;        // the pixel that was read: its west, north, east and south border
 void main() {
   vec2 uv = vPlace.xz / uSize;
@@ -119,6 +120,10 @@ void main() {
     float t = uMode == 1 ? values.r : uMode == 2 ? values.g : values.b;
     base = tableColour(t, uMode - 1);
     if (uMode == 3 && values.a < 0.5) base = vec3(0.32);
+    if (uMode == 4) {
+      vec2 doubt = texture(uDoubt, uv).rg;
+      base = doubt.g < 0.5 ? vec3(0.32) : tableColour(doubt.r, 3);
+    }
     base *= mix(1.0, light * 1.02, 0.85 * uShading);
   }
   vec2 border = min(vPlace.xz - uPick.xy, uPick.zw - vPlace.xz) / max(fwidth(vPlace.xz), 1e-9);
@@ -177,7 +182,7 @@ void main() {
     base = tableColour((vPlace.y - uRange.x) / (uRange.y - uRange.x), 0);
   } else if (uMode == 2 && vCut < 0.5) {
     base = tableColour(1.0, 1);
-  } else if (uMode == 3 && vCut < 0.5) {
+  } else if (uMode >= 3 && vCut < 0.5) {
     base = vec3(0.42);
   }
   colour = finish(base * mix(0.8, 0.52 * sky + 0.75 * sun, uShading));

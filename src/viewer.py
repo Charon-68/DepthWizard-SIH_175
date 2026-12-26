@@ -81,7 +81,7 @@ def _plain(score):
 
 
 def write_viewer(path, rgb, layers, pixel, title, *, absolute, datum="", scores=None, notes=(),
-                 credits=()) -> Path:
+                 credits=(), spread=None) -> Path:
     """
     Write the 3D view of one photo.
 
@@ -92,6 +92,7 @@ def write_viewer(path, rgb, layers, pixel, title, *, absolute, datum="", scores=
               page shows relative heights without a unit
     absolute  True for heights above `datum`, False for heights above ground
     scores    such as {"RMSE": 3.1}, the estimate against the reference
+    spread    [H, W] how many metres each height of the estimate is probably wrong, if known
     """
     rgb = np.asarray(rgb)
     if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3:
@@ -103,6 +104,13 @@ def write_viewer(path, rgb, layers, pixel, title, *, absolute, datum="", scores=
     shape = rgb.shape[:2]
     pack = shape[0] * shape[1] > PACK_ABOVE
     described, texts = [], []
+
+    def put(name, mark, heights):
+        numbers, scale = encode_heights(heights, pixel is not None)
+        texts.append(f'<script type="text/plain" id="heights-{mark}">'
+                     f"{_as_text(numbers, pack)}</script>")
+        return {"name": name, "packed": pack, **scale}
+
     for name, heights in layers.items():
         if np.shape(heights) != shape:
             raise ValueError(f"{name} has the shape {np.shape(heights)}, but the photo {shape}")
@@ -110,14 +118,16 @@ def write_viewer(path, rgb, layers, pixel, title, *, absolute, datum="", scores=
             if name == "Estimate":
                 raise ValueError("the estimate holds no heights")
             continue  # nothing to show, for example a reference beside the photo
-        numbers, scale = encode_heights(heights, pixel is not None)
-        described.append({"name": name, "packed": pack, **scale})
-        texts.append(f'<script type="text/plain" id="heights-{len(texts)}">'
-                     f"{_as_text(numbers, pack)}</script>")
+        described.append(put(name, len(described), heights))
+    if spread is not None and np.shape(spread) != shape:
+        raise ValueError(f"the uncertainty has the shape {np.shape(spread)}, but the photo {shape}")
+    doubt = None if spread is None or not np.isfinite(spread).any() else \
+        put("Uncertainty", "spread", spread)
     about = {
         "title": str(title), "shape": list(shape),
         "pixel": None if pixel is None else [float(side) for side in pixel],
         "absolute": bool(absolute), "datum": str(datum), "layers": described,
+        "spread": doubt,
         "scores": {str(k): _plain(v) for k, v in scores.items()} if scores else None,
         "notes": [str(note) for note in notes], "credits": [str(credit) for credit in credits],
     }
