@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 import shutil
 
 import h5py
@@ -123,6 +124,19 @@ def test_no_network_is_also_explained_while_listing_tiles(tmp_path, monkeypatch)
     monkeypatch.setattr(download, "HfApi", Api)
     with pytest.raises(SystemExit, match=r"(?s)internet connection.*Run the same command again"):
         download.main(["--per-city", "1", "--out", str(tmp_path)])
+
+
+def test_the_tiles_of_the_split_that_was_asked_for_are_listed(tmp_path, monkeypatch):
+    class Api:
+        def list_repo_tree(self, repo, folder, **_):
+            return [SimpleNamespace(path=f"{folder}/DC_1_1_{folder.split('/')[1]}.h5")]
+
+    done = []
+    monkeypatch.setattr(download, "HfApi", Api)
+    monkeypatch.setattr(download, "choose_tiles", lambda photos, count: photos)
+    monkeypatch.setattr(download, "download_tile", lambda photo, *rest: done.append(photo))
+    download.main(["--split", "val", "--per-city", "1", "--out", str(tmp_path)])
+    assert done == ["DC_1_1_val.h5"]
 
 
 def test_files_that_are_already_here_are_used_without_internet(tmp_path, monkeypatch):

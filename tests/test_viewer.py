@@ -179,6 +179,15 @@ def test_photo_keeps_its_place(tmp_path, scene, monkeypatch):
     assert photo(write(tmp_path, scene)[1]).size == (35, 20)
 
 
+def test_photo_and_heights_have_the_same_left_and_top(tmp_path, scene):
+    rgb = np.zeros((40, 70, 3), np.uint8)
+    rgb[:15, :20] = 255
+    page = write(tmp_path, (rgb, scene[1]))[1]
+    address = next(a["src"] for _, a in page.elements if a.get("id") == "photo")
+    shown = np.array(Image.open(io.BytesIO(base64.b64decode(address.split(",")[1]))))
+    assert np.abs(shown.astype(int) - rgb).max() < 60  # JPEG changes a little at the edges
+
+
 def test_layers_scale_and_datum(tmp_path, scene):
     layers = {"Estimate": scene[1], "Reference": np.full((40, 70), np.nan),
               "Elevation model": scene[1] * 0}

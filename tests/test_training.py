@@ -54,6 +54,16 @@ def test_a_stopped_run_resumes_to_the_same_weights(tiles, tmp_path):
         assert torch.allclose(a, b, atol=1e-6)
 
 
+def test_the_saved_weights_are_the_averaged_ones(tiles, tmp_path):
+    """The training itself does not look at the average. Only what is saved may differ."""
+    slow, last = [], []
+    for average, found in (("0.999", slow), ("0", last)):
+        run(tiles, tmp_path / average, "--steps", "6", "--average", average)
+        found += HeightModel.load(tmp_path / average / "model.safetensors",
+                                  "cpu").network.parameters()
+    assert max(float((a - b).abs().max()) for a, b in zip(slow, last, strict=True)) > 1e-4
+
+
 def test_resuming_with_other_settings_is_refused(tiles, tmp_path):
     with pytest.raises(SystemExit):
         run(tiles, tmp_path / "run", "--steps", "8", "--save-every", "2", "--stop-after", "4")

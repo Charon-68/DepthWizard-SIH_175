@@ -50,6 +50,20 @@ def test_a_crown_as_tall_as_a_house_is_left_out():
     assert not [b for b in find_buildings(photo, above) if round(b.height) == 12]
 
 
+def test_a_tree_beside_a_house_is_not_a_part_of_it():
+    photo, above = scene()
+    photo.rgb[30:70, 100:150], above[30:70, 100:150] = CROWN, 9
+    first = find_buildings(photo, above)[0]
+    assert first.area == pytest.approx(600, rel=0.2)  # with the tree it would be 1,100
+
+
+def test_a_place_that_only_may_be_a_roof_is_left_out(monkeypatch):
+    photo, above = scene()
+    for score, count in ((0.5, 3), (-0.5, 0)):  # the two roofs and the crown, or none
+        monkeypatch.setattr("src.buildings.WEIGHTS", (0,) * 14 + (score,))
+        assert len(find_buildings(photo, above)) == count
+
+
 def test_a_finer_photo_gives_the_same_list():
     coarse, fine = (find_buildings(*scene(pixel, size=int(120 / pixel))) for pixel in (0.5, 0.25))
     assert len(coarse) == len(fine) == 2
