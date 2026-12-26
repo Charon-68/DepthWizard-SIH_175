@@ -16,7 +16,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from rasterio.transform import array_bounds
 from rasterio.warp import transform as change_coordinates
+from rasterio.warp import transform_bounds
 
 from src.datum import shift
 from src.photo import Photo
@@ -66,7 +68,15 @@ def pieces(beams: list[np.ndarray], photo: Photo) -> list[Piece]:
     """The usable pieces inside the photo, each beam from north to south."""
     found = []
     height, width = photo.valid.shape
-    for lon, lat, up, sure in (beam[::-1].T for beam in beams):
+    west, south, east, north = transform_bounds(
+        photo.crs, "EPSG:4326", *array_bounds(height, width, photo.transform))
+    for beam in beams:
+        # A quick look first: a beam has many points of noise, and turning them all takes long.
+        close = ((beam[:, 0] >= west) & (beam[:, 0] <= east)
+                 & (beam[:, 1] >= south) & (beam[:, 1] <= north))
+        if not close.any():
+            continue
+        lon, lat, up, sure = beam[close][::-1].T
         x, y = change_coordinates("EPSG:4326", photo.crs, lon, lat)
         columns, rows = ~photo.transform @ (np.asarray(x), np.asarray(y))
         rows, columns = np.floor(rows).astype(int), np.floor(columns).astype(int)

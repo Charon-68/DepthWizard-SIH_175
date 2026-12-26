@@ -219,25 +219,33 @@ get 0.07 m worse. Nothing is changed now. To be decided with the final model, on
 **Tried and dropped: half precision on the Mac.** 8% faster and 15% less memory (1,123 against
 1,227 ms per step, 2.09 against 2.47 GB, busy machine). Not worth the extra code.
 
-### A first check with laser in India
+### Checks with laser in India
 
-NASA's ICESat-2 satellite measures single points on the ground by laser. One of its tracks crosses the town of
-Imphal, and OpenAerialMap has an open photo of the same place. S4 was run on 2 x 2 km there (31% of it without photo) and compared with 16
-beams from 2018 to 2021. The laser points were averaged over 10 m, 1,673 pieces in all. Nothing was chosen with
-this, and no closed test scene is involved.
+NASA's ICESat-2 satellite measures single points on the ground by laser, in India too. Its points are joined to
+pieces of 10 m, and only pieces in which they agree are used (`src/laser_points.py`). Nothing was chosen with
+these checks, and no closed test scene is involved.
 
-| Error of the surface, metres | Pieces | Elevation model alone, RMSE / MAE | S4, RMSE / MAE |
-|---|---|---|---|
-| all | 1,673 | **1.36** / 0.79 | 1.81 / 1.13 |
-| where S4 sees open ground | 848 | **0.79** / 0.43 | 1.15 / 0.65 |
-| where S4 sees something taller than 2.5 m | 103 | **2.35** / 1.65 | 4.14 / 3.42 |
+**The first way of counting was wrong, and was changed.** It took every piece in which the sure points agree. In a
+picture of one square near Kochi, most of the places where S4 seemed wrong were coconut groves: S4 shows the
+crowns, the sure points come from the ground between them, and weak points above follow the heights of S4. Now a
+piece with more weak points above it than daylight explains is left out. This rule looks at the laser only. It
+was made after seeing scores, on the open places, before anything was run on the closed ones. Both results are given.
 
-**Here S4 is worse than the elevation model it starts from.** A second look took pieces of 5 m, weak returns
-included, and the height that 90% of the laser points stay below, counted from the ground. Where S4 says 4 to 6 m
-this is 2.8 m in the middle piece, and where it says 6 to 8 m it is 4.1 m. So S4 probably makes the low buildings of
-this town too tall. How much is uncertain:
+**Imphal**, 2 x 2 km of a town (31% without photo), photo from 2025, laser from 2018 to 2021. RMSE in metres:
 
-- Most laser points go to the ground between houses, and weak returns from roofs were left out of the table. This
-  favours a smooth surface.
-- A laser spot is about 11 m wide and may lie a few metres off. The photo is from 2025, the laser is 4 to 7 years older.
-- It is one flat town. It says nothing about hills, forest or tall buildings.
+| | Pieces | Elevation model alone | Version 1 | S4 |
+|---|---|---|---|---|
+| all, first way (other averages) | 1,673 | **1.36** | not run | 1.81 |
+| all | 1,728 | **0.86** | 2.09 | 1.39 |
+| ground | 1,687 | **0.70** | 2.05 | 1.34 |
+| raised: large roofs, closed crowns | 41 | 3.30 | 3.49 | **2.65** |
+
+On open ground S4 is **worse** than the elevation model it starts from, by 0.64 m. On the few raised pieces it is better,
+and the steady error there falls from 1.92 m too low to 0.20 m too high.
+
+What this can and cannot show:
+
+- 98% of the pieces are open ground, where a smooth surface is nearly right already. Streets between houses, single
+  roofs and trees, where the photo should help, are mostly left out, because the points disagree there.
+- A laser spot is about 11 m wide and may lie a few metres off.
+- It is one flat town.
