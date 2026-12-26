@@ -35,7 +35,7 @@ test stays closed until the model is chosen. Its rules are below, under "The fin
 
 ## Cluster runs, planned
 
-Written on 26 December 2026, before any of them. **None has been made yet.** About 10 hours on one A40.
+Written on 26 December 2026, before any of them. Only C0 has been made since. About 10 hours on one A40.
 
 **Data.** All allowed GAMUS tiles, all Swiss training scenes with 300 new ones, satellite photos of three
 cities, and GeoNRW ([DATA.md](DATA.md)). Every source is drawn equally often within its group: American
@@ -53,6 +53,19 @@ of Atlanta. The 60 GAMUS tiles and the 20 German ones are reported, and guard ag
 | C6 to C9 | The best two again, with two more random starts each | gives the difference that chance alone makes. If the two are closer than that, the smaller or simpler one is taken |
 | C10 | Final model, all data, about 2.5 hours | no choice left |
 | C11 | Spread output, everything else frozen | the heights cannot change. Checked on validation: about 63% of the errors should be smaller than the stated spread |
+
+**C0, measured on 26 December 2026.** One A40, photos of 518 pixels, 16 at a time, reading from disk included, without
+Philadelphia, which was not converted yet. All four networks fit. Steps for 40 minutes:
+
+| Run | Network | Parameters | Steps a minute | Steps |
+|---|---|---|---|---|
+| C1 | Depth Anything V2 Small | 24.7 million | 145 | 5,800 |
+| C2 | Depth Anything V1 Base | 97.2 million | 94 | 3,760 |
+| C3 | Depth Anything 3 Base | 98.3 million | 71 | 2,840 |
+| C4 | Depth Anything 3 Mono-Large | 334.1 million | 47 | 1,880 |
+
+Each speed was measured once, over 200 steps, on a shared disk. An earlier measurement of Small that included the
+start of the program gave 160, so expect errors of about 10%.
 
 "The best two" means, set before any run: the one chosen after C5 (with the extras if they are kept) and, of C1 to
 C4 without that one, the one with the lowest average. So if the extras are kept, the second may be the same network
