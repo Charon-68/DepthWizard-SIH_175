@@ -97,10 +97,16 @@ def save_compact(source: Path, target: Path) -> None:
     os.replace(unfinished, target)
 
 
-def download_tile(photo: str, split: str, save_as: str, out: Path) -> None:
-    """Fetch what is missing of one tile. `split` is GAMUS's, `save_as` is this project's."""
+def download_tile(photo: str, split: str, save_as: str, out: Path, raw: Path | None = None) -> None:
+    """
+    Fetch what is missing of one tile. `split` is GAMUS's, `save_as` is this project's. `raw` is a
+    folder that already holds the files of GAMUS.
+    """
     for name, target in zip(files_for(photo, split), files_for(photo, save_as), strict=True):
         if is_complete(out / target):
+            continue
+        if raw:
+            save_compact(raw / name, out / target)
             continue
         with tempfile.TemporaryDirectory() as folder:
             source = hf_hub_download(
@@ -114,6 +120,7 @@ def main(argv=None):
     parser.add_argument("--split", choices=SPLITS, default="train")
     parser.add_argument("--per-city", type=int, help="tiles per city, instead of the 5 defaults")
     parser.add_argument("--tiles", type=Path, help="a JSON list of tiles for each split")
+    parser.add_argument("--raw", type=Path, help="use the files in this folder, no internet")
     parser.add_argument("--out", type=Path, default=OUTPUT_DIR)
     args = parser.parse_args(argv)
 
@@ -134,7 +141,7 @@ def main(argv=None):
 
         print(f"{REPO_ID}: {len(wanted)} tiles -> {args.out}")
         with ThreadPoolExecutor(6) as pool:
-            jobs = pool.map(lambda tile: download_tile(*tile, args.out), wanted)
+            jobs = pool.map(lambda tile: download_tile(*tile, args.out, args.raw), wanted)
             for done, _ in enumerate(jobs, 1):
                 if done % max(1, len(wanted) // 20) == 0 or done == len(wanted):
                     print(f"  {done}/{len(wanted)} tiles", flush=True)

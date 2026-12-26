@@ -89,3 +89,15 @@ def test_the_pixel_size_grows_with_the_lean():
     straight, leaning = (fetch_satellite.estimate_pixel("JAX", lean) for lean in (0.0, 1.5))
     assert straight == pytest.approx(0.31, abs=0.005) and 0.35 < leaning < 0.4
     assert fetch_satellite.estimate_pixel("ATL", 0.0) == pytest.approx(0.46, abs=0.005)
+
+
+def test_files_that_are_already_here_are_used_without_internet(hub, tmp_path, monkeypatch):
+    """Computing nodes of a cluster often have no internet."""
+    for name, raw in hub.items():
+        (tmp_path / "raw" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "raw" / name).write_bytes(raw)
+    (tmp_path / "raw/.cache").mkdir()
+    for name in ("list_files", "read_file"):
+        monkeypatch.setattr(fetch_satellite, name, lambda *_: pytest.fail("asked the internet"))
+    fetch_satellite.main(["--out", str(tmp_path / "tiles"), "--raw", str(tmp_path / "raw")])
+    assert GamusHeightDataset(tmp_path / "tiles", None, split="train").sample_ids == ["JAX_a"]

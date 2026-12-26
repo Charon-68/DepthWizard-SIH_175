@@ -123,3 +123,19 @@ def test_no_network_is_also_explained_while_listing_tiles(tmp_path, monkeypatch)
     monkeypatch.setattr(download, "HfApi", Api)
     with pytest.raises(SystemExit, match=r"(?s)internet connection.*Run the same command again"):
         download.main(["--per-city", "1", "--out", str(tmp_path)])
+
+
+def test_files_that_are_already_here_are_used_without_internet(tmp_path, monkeypatch):
+    """Computing nodes of a cluster often have no internet."""
+    monkeypatch.setattr(download, "hf_hub_download", lambda *a, **k: pytest.fail("internet"))
+    raw, layer = tmp_path / "raw", np.full((8, 8), 3.21, np.float32)
+    for name in download.files_for("DC_1_1_RGB.h5", "train"):
+        (raw / name).parent.mkdir(parents=True)
+        with h5py.File(raw / name, "w") as file:
+            file["image"] = np.dstack([layer] * 3) if "images" in name else layer
+    (tmp_path / "list.json").write_text(json.dumps({"val": ["train/DC_1_1_RGB.h5"]}))
+    download.main(["--tiles", str(tmp_path / "list.json"), "--raw", str(raw),
+                   "--out", str(tmp_path / "out")])
+    with h5py.File(tmp_path / "out/heights/val/DC_1_1_AGL.h5") as file:
+        assert np.allclose(file["image"], 3.21, atol=0.006)
+    assert (raw / "images/train/DC_1_1_RGB.h5").exists()

@@ -11,6 +11,12 @@ city that was never seen is an honest test.
 The copy used here has no pixel sizes. They are estimated from the lean (see estimate_pixel), or
 read from the table of the original set with --sizes. Run the command again after a stop:
 finished photos are kept.
+
+Where the computer that does the work has no internet, download first and convert later:
+
+    hf download Zazpirine/DFC2019-ranked --repo-type dataset --local-dir raw/satellite \\
+        --revision 11626e9764f468b6ef65c9ce291f46c37830896c
+    python -m scripts.fetch_satellite --raw raw/satellite --out data/training
 """
 
 import argparse
@@ -74,11 +80,11 @@ def read_raster(raw: bytes) -> np.ndarray:
         return file.read()
 
 
-def convert(name: str, split: str, out: Path, sizes: dict[str, float]) -> None:
+def convert(name: str, split: str, out: Path, sizes: dict[str, float], read) -> None:
     tile = Path(name).name
     if is_complete(out / "images" / split / f"{tile}_RGB.h5"):
         return
-    flow = json.loads(read_file(f"{name}_VFLOW.json"))
+    flow = json.loads(read(f"{name}_VFLOW.json"))
     amount, angle = flow["scale"] * 100, flow["angle"]  # pixels per metre
     lean = None
     if math.isfinite(amount) and math.isfinite(angle):
@@ -86,9 +92,9 @@ def convert(name: str, split: str, out: Path, sizes: dict[str, float]) -> None:
         # photos with tall walls, where the height grows along the opposite way.
         lean = (-amount * math.cos(angle), -amount * math.sin(angle))
     pixel = sizes.get(tile) or estimate_pixel(tile.split("_")[0], amount if lean else 0)
-    heights = read_raster(read_file(f"{name}_AGL.tif"))[0]
+    heights = read_raster(read(f"{name}_AGL.tif"))[0]
     above = np.where(heights == MISSING, np.nan, heights / 100)
-    rgb = read_raster(read_file(f"{name}_RGB.j2k"))[:3].transpose(1, 2, 0)
+    rgb = read_raster(read(f"{name}_RGB.j2k"))[:3].transpose(1, 2, 0)
     if rgb.shape[:2] != above.shape or rgb.dtype != np.uint8:
         raise ValueError(f"photo {rgb.shape} {rgb.dtype} does not fit heights {above.shape}")
     write_tile(out, split, tile, rgb, above, np.full(above.shape, 255), pixel, lean)
@@ -100,6 +106,7 @@ def main(argv=None) -> None:
     parser.add_argument("--val", type=int, default=60, help="photos of Atlanta to keep")
     parser.add_argument("--train", type=int, default=99999, help="at most this many of the others")
     parser.add_argument("--sizes", type=Path, help="a table with the columns id, city and gsd")
+    parser.add_argument("--raw", type=Path, help="use the files in this folder, no internet")
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args(argv)
     warnings.filterwarnings("ignore", category=rasterio.errors.NotGeoreferencedWarning)
@@ -109,7 +116,11 @@ def main(argv=None) -> None:
             sizes = {f"{row['city']}_{row['id']}": float(row["gsd"])
                      for row in csv.DictReader(file)}
 
-    files = set(list_files())
+    if args.raw:
+        files = {str(path.relative_to(args.raw)) for path in args.raw.glob("*/*.*")}
+    else:
+        files = set(list_files())
+    read = (lambda name: (args.raw / name).read_bytes()) if args.raw else read_file
     photos = sorted((name.removesuffix("_RGB.j2k") for name in files if name.endswith("_RGB.j2k")
                      and {name.replace("_RGB.j2k", end) for end in ("_AGL.tif", "_VFLOW.json")}
                      <= files), key=lambda name: Path(name).name)
@@ -121,7 +132,7 @@ def main(argv=None) -> None:
 
     def run(job):
         try:
-            convert(*job, args.out, sizes)
+            convert(*job, args.out, sizes, read)
         except Exception as error:  # one broken photo must not stop thousands
             failed.append(job[0])
             print(f"  FAILED {job[0]}: {type(error).__name__}: {error}", flush=True)
