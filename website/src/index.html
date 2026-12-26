@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DepthWizard: heights from one photo</title>
+<meta name="description" content="DepthWizard turns one photo from above into a map of heights and a 3D scene. See every step on real places.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 22 16 28 29 22 16 16z' fill='%2315252d'/%3E%3Cpath d='M9 18V10l7-3 7 3v8l-7 3z' fill='%23c80f73'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#accuracy">Skip the 3D part</a>
+<header>
+  <a class="name" href="#top">DepthWizard</a>
+  <nav aria-label="Page">
+    <a href="#accuracy">Accuracy</a>
+    <a href="#get">Get it</a>
+  </nav>
+</header>
+
+<div id="stage" aria-hidden="true">
+  <canvas id="view"></canvas>
+  <div id="pins"></div>
+  <div id="sides" hidden><span id="side-ours">DepthWizard</span><span id="side-laser">Laser</span></div>
+</div>
+<nav id="scale" aria-label="Steps"></nav>
+<div id="bar">
+  <button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-icon" d="M7 4.5v15l12-7.5z"/></svg><span id="play-text">Play all steps</span></button>
+  <p id="credit"></p>
+</div>
+<p id="problem" role="alert" hidden></p>
+
+<main id="top">
+  <div id="steps"></div>
+  <noscript><section class="plain"><h1>DepthWizard</h1><p>Turns one photo from above into a map of heights.
+  This page draws it in 3D and needs JavaScript for that.</p></section></noscript>
+
+  <div id="rest">
+  <section id="accuracy">
+    <h2>How far off it is</h2>
+    <div class="columns">
+      <div>
+        <p>Twelve places in Switzerland that the network never saw in training, one square kilometre each. A plane with
+        a laser has measured them. The bars show the typical error of our heights and of the free elevation model alone.
+        Shorter is better.</p>
+        <figure id="chart-laser"></figure>
+      </div>
+      <div class="aside">
+        <h3>Where we lose</h3>
+        <p>Compared with <b>SRTM</b>, the radar map of the Space Shuttle, we are farther off than the elevation model
+        alone: <b data-score="srtm-ours"></b> against <b data-score="srtm-alone"></b>. SRTM is itself a coarse map
+        without single buildings, so sharper heights count as errors there.</p>
+        <p><b>Tall buildings</b> come out too low. What stands 20 m or higher is on average still several metres short.</p>
+        <p><b>Open ground in India</b> is not better yet. In two places with satellite laser points our previous network
+        was behind the elevation model: 2.43 against 2.07 m near Kochi, 1.34 against 0.70 m in Imphal.</p>
+        <p class="note">These are results on validation places, which we also used to choose between networks. The final
+        test on French and Indian places is run once, when the network is final. Its numbers will replace these.
+        The scenes above were picked by hand to explain the steps.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="get">
+    <h2>What comes out of one photo</h2>
+    <ul class="files">
+      <li><b>Surface</b> Height above sea level for each pixel, as GeoTIFF for QGIS and others</li>
+      <li><b>Height above ground</b> How tall each house and tree is, without the hill it stands on</li>
+      <li><b>3D view</b> One file that opens in any browser, also without internet</li>
+      <li><b>3D model</b> GLB for Blender, game engines and headsets</li>
+      <li><b>Report</b> Errors against your own reference heights, if you have some</li>
+    </ul>
+    <h3>Your own photo</h3>
+    <p>The program runs on Windows, Mac and Linux, and your photo stays on your computer. It takes PNG, JPG and GeoTIFF.
+    The page you are on only shows ready-made places.</p>
+    <p class="links"><a class="button" href="https://github.com/Charon-68/DepthWizard-SIH_175">Program and source code</a></p>
+    <h3>Whose photos these are</h3>
+    <ul id="credits"></ul>
+    <p class="note">For the pictures only, roof edges are drawn as upright walls, as in the program. The numbers are not changed by that.</p>
+  </section>
+  </div>
+</main>
+</body>
+</html>

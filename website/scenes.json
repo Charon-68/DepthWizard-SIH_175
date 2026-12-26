@@ -1,0 +1,120 @@
+{
+ "vijayawada": {
+  "title": "Vijayawada",
+  "country": "India",
+  "what": "River arm in flood, dense houses",
+  "kind": "Drone photo",
+  "text": "Brown flood water between tightly packed houses, with a railway curve and open ground in the south.",
+  "credit": "Photo: “VJWD_FLOODS”, provider listed as “Bhuvan”, on OpenAerialMap, CC BY 4.0. Cut out and made coarser. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
+  "photo": "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/68087d96cd738b2388b1e478/0/68087d96cd738b2388b1e479.tif",
+  "crs": "EPSG:32644",
+  "size_m": 560,
+  "left": 461899,
+  "top": 1827712
+ },
+ "st-gallen": {
+  "title": "St. Gallen",
+  "country": "Switzerland",
+  "what": "Old town on a hillside",
+  "kind": "Aerial photo",
+  "text": "The abbey, the old town around it, and houses climbing the slope behind.",
+  "credit": "Photo and laser heights: Federal Office of Topography swisstopo. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
+  "photo": "SWISS/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2746-1254/swissimage-dop10_2025_2746-1254_0.1_2056.tif",
+  "crs": "EPSG:2056",
+  "left": 2746060,
+  "top": 1254720,
+  "size_m": 600,
+  "laser": "ch_urban_st_gallen"
+ },
+ "bhu": {
+  "title": "IIT (BHU) Varanasi",
+  "country": "India",
+  "what": "A campus of courtyards",
+  "kind": "Drone photo",
+  "text": "Student halls around square gardens, with old trees between them.",
+  "credit": "Photo: “IIT BHU”, Manish Sahu, on OpenAerialMap, CC BY 4.0. Cut out and made coarser. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
+  "photo": "https://oin-hotosm-temp.s3.amazonaws.com/60a7a12329636900059d648f/0/60a7a12329636900059d6490.tif",
+  "crs": "EPSG:32644",
+  "left": 699832,
+  "top": 2795565,
+  "size_m": 460
+ },
+ "nesslau": {
+  "title": "Nesslau",
+  "country": "Switzerland",
+  "what": "Alpine pasture and forest",
+  "kind": "Aerial photo",
+  "text": "Pastures and spruce forest on a mountain side that drops almost 400 m.",
+  "credit": "Photo and laser heights: Federal Office of Topography swisstopo. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
+  "photo": "SWISS/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2735-1233/swissimage-dop10_2025_2735-1233_0.1_2056.tif",
+  "crs": "EPSG:2056",
+  "left": 2735100,
+  "top": 1233900,
+  "size_m": 800,
+  "laser": "ch_hilly_nesslau"
+ },
+ "imphal": {
+  "title": "Imphal, Manipur",
+  "country": "India",
+  "what": "Tin roofs, ponds and a stadium",
+  "kind": "Drone photo",
+  "text": "A dense quarter with blue, red and green tin roofs next to ponds and playing fields.",
+  "credit": "Photo: “lamphelpat”, JM, on OpenAerialMap, CC BY 4.0. Cut out and made coarser. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
+  "photo": "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/68dcc046934f90b5074604bc/0/68dcc046934f90b5074604bd.tif",
+  "crs": "EPSG:32646",
+  "left": 592490,
+  "top": 2744635,
+  "size_m": 600
+ },
+ "basel": {
+  "title": "Basel",
+  "country": "Switzerland",
+  "what": "Towers on the Rhine",
+  "kind": "Aerial photo",
+  "text": "Two towers of about 200 m stand between low blocks and the river. The hardest scene of all for a network.",
+  "credit": "Photo and laser heights: Federal Office of Topography swisstopo. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
+  "photo": "SWISS/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2612-1267/swissimage-dop10_2024_2612-1267_0.1_2056.tif",
+  "crs": "EPSG:2056",
+  "left": 2612330,
+  "top": 1267820,
+  "size_m": 600,
+  "laser": "ch_urban_basel_wettstein"
+ },
+ "toribari": {
+  "title": "Toribari, Manipur",
+  "country": "India",
+  "what": "Forest hills and a stream bed",
+  "kind": "Drone photo",
+  "text": "Steep forest, terraced fields and a dry stream bed in the hills.",
+  "credit": "Photo: “Toribari”, JM, on OpenAerialMap, CC BY 4.0. Cut out and made coarser. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
+  "photo": "https://oin-hotosm-temp.s3.amazonaws.com/5fe4c5d9eeab8e00078a5544/0/5fe4c5d9eeab8e00078a5545.tif",
+  "crs": "EPSG:32646",
+  "left": 595046,
+  "top": 2781457,
+  "size_m": 600
+ },
+ "atlanta": {
+  "title": "Atlanta",
+  "country": "USA",
+  "what": "Seen from a satellite, at an angle",
+  "kind": "Satellite photo",
+  "text": "A real satellite photo, taken from the side, with a baseball stadium.",
+  "credit": "Photo: Maxar, from Overhead Geopose (US3D), Christie et al., CC BY-SA 4.0. Laser heights from the same set.",
+  "tile": "ATL_IQHSAk",
+  "cut_m": [
+   380,
+   130,
+   600
+  ]
+ },
+ "washington": {
+  "title": "Washington",
+  "country": "USA",
+  "what": "A campus from close by",
+  "kind": "Aerial photo",
+  "text": "University buildings, paths and lawns, 256 m wide.",
+  "credit": "Photo and laser heights: GAMUS, Xiong et al., CC BY 4.0.",
+  "h5": "DC_37_41",
+  "pixel_m": 0.25
+ }
+}

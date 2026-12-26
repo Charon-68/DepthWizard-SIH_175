@@ -28,6 +28,7 @@ jobs:
           pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q
+      - run: node --test website/test/website.test.mjs
 
   # As a person does it: the start script sets everything up, then the page makes heights.
   start:

@@ -1,0 +1,16 @@
+{
+  "name": "depthwizard-website",
+  "private": true,
+  "description": "Source of the website. The built page goes to ../../website, which is not in Git.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.2.0",
+    "@fontsource/b612": "5.3.1",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
