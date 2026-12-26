@@ -26,6 +26,10 @@ scoring all call it, so they cannot give different heights.
 | a place (GeoTIFF) and an elevation model or points | metres above a named zero level | `surface_with_buildings_and_trees.tif`, `surface_large_shapes_only.tif` and `height_above_ground.tif` |
 | a place, but no elevation model can be had | metres above ground, and the page says why | `height_above_ground.tif` |
 
+Every result in metres is also saved as `scene.glb`, a 3D model with the photo on it for Blender,
+PowerPoint and others (`src/glb.py`). It has at most a million triangles, so a large photo gets a coarser
+net, and its walls are steep slopes. The file says which height its zero stands for.
+
 A network that was also trained to know its errors adds `uncertainty.tif`: how many metres each height
 is probably off. The 3D view then has the colouring "Uncertainty", and a click also says how wrong the
 height probably is. One that was trained to see the lean of a photo says how far from straight above it

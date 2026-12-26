@@ -2,6 +2,7 @@
 
 import json
 import math
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import numpy as np
 import torch
 
 from src.datum import CODES, DATUMS, shift_on_grid
+from src.glb import write_glb
 from src.height_model import HeightModel
 from src.lean import straighten
 from src.photo import Photo, ground_pixel
@@ -267,6 +269,15 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
         write_geotiff(files["uncertainty"], result.spread, result.photo,
                       "how wrong the height probably is", "")
     pixel = result.photo.pixel
+    if result.kind != "relative":
+        place = {"heights_above": result.datum or "ground"}
+        if result.photo.crs is not None:
+            rows, columns = result.heights.shape
+            place |= {"coordinates": result.photo.crs.to_string(),
+                      "middle": list(result.photo.transform * (columns / 2, rows / 2))}
+        with suppress(ValueError):  # without two known rows there is no surface
+            files["model"] = write_glb(folder / "scene.glb", result.photo.rgb, result.heights,
+                                       pixel, place)
     files["about"].write_text(json.dumps({
         "kind": result.kind, "heights_above": result.datum or "ground",
         "vertical_datum": CODES.get(result.zero),

@@ -39,6 +39,7 @@ RESULTS = {"view.html": "text/html; charset=utf-8",
            WITH_BUILDINGS: "image/tiff", LARGE_SHAPES: "image/tiff",
            "uncertainty.tif": "image/tiff", "height_above_ground.tif": "image/tiff",
            "relative_height.tif": "image/tiff",
+           "scene.glb": "model/gltf-binary",
            "about.json": "application/json"}
 MOST_BYTES = 2 * 10**9
 KEEP_FREE = 10**9  # bytes left on the disk whatever is uploaded

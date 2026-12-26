@@ -13,6 +13,7 @@ from src.height_model import HeightModel
 from src.photo import read_photo
 from src.pipeline import estimate, save, view
 from src.terrain import Elevation, TerrainError, on_photo_grid, read_elevation
+from tests.test_glb import read as glb
 from tests.test_photo import picture, write_tiff
 
 
@@ -235,6 +236,34 @@ def test_heights_that_were_not_estimated_are_not_saved(tmp_path, model, flat):
                       transform=rasterio.transform.from_origin(499_600, 2_000_400, 10, 10))
     files = save(estimate(read_photo(path), model, elevation=flat), tmp_path / "out")
     assert "large_shapes" in files and "surface" not in files and "above_ground" not in files
+
+
+def test_the_scene_is_also_a_3d_model_that_says_where_it_is(tmp_path, model, geotiff, flat):
+    result = estimate(read_photo(geotiff), model, flat)
+    path = save(result, tmp_path / "out")["model"]
+    asset = glb(path)["about"]["asset"]
+    assert path.name == "scene.glb"
+    assert asset["extras"]["coordinates"] == "EPSG:32643"
+    assert asset["extras"]["height_of_zero"] == pytest.approx(np.nanmin(result.surface), abs=0.01)
+    photo = result.photo
+    assert asset["extras"]["middle"] == pytest.approx(list(photo.transform * (120, 100)))
+    assert asset["extras"]["heights_above"] == flat.datum
+
+
+def test_no_3d_model_without_a_scale(tmp_path, model):
+    """Such a file has metres, and nobody knows them here."""
+    Image.fromarray(picture(200, 240)).save(tmp_path / "a.png")
+    assert "model" not in save(estimate(read_photo(tmp_path / "a.png"), model), tmp_path / "out")
+    known = save(estimate(read_photo(tmp_path / "a.png", 0.5), model), tmp_path / "out")
+    assert "coordinates" not in glb(known["model"])["about"]["asset"]["extras"]
+
+
+def test_a_photo_without_any_height_has_no_3d_model_but_all_the_rest(tmp_path, model):
+    Image.fromarray(picture(200, 240)).save(tmp_path / "a.png")
+    result = estimate(read_photo(tmp_path / "a.png", 0.5), model)
+    result.above_ground[:] = np.nan
+    files = save(result, tmp_path / "out")
+    assert "above_ground" in files and "model" not in files
 
 
 def test_a_photo_is_not_taken_for_an_elevation_model(geotiff):
