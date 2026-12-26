@@ -1,5 +1,6 @@
 import io
 import tarfile
+import tracemalloc
 
 import numpy as np
 import pytest
@@ -59,10 +60,11 @@ def pack(path, tiles):
                              height=data.shape[1], width=data.shape[2]) as file:
                 file.write(data)
             return memory.read()
+    field = np.full((200, 200), FIELD, np.uint8)
     with tarfile.open(path, "w:gz") as archive:
-        for name in tiles:
-            for kind, data in (("dem.tif", hill()), ("seg.tif", np.full((200, 200), FIELD, np.uint8)),
-                               ("rgb.jp2", np.full((200, 200, 3), 7, np.uint8))):
+        for kind, data in (("dem.tif", hill()), ("seg.tif", field),  # mixed up, as in the real one
+                           ("rgb.jp2", np.full((200, 200, 3), 7, np.uint8))):
+            for name in tiles:
                 raw = encode(data)
                 info = tarfile.TarInfo(f"{name}_{kind}")
                 info.size = len(raw)
@@ -81,6 +83,21 @@ def test_the_archive_becomes_tiles_of_one_metre(tmp_path):
     tile = train[0]
     assert tile["metres_per_pixel"] == 1.0 and tile["mask"].all()
     assert tile["height"].max() < 0.7 and set(tile["class"].unique().tolist()) == {1}
+
+
+def test_waiting_files_are_kept_on_disk_and_not_in_memory(tmp_path):
+    """The parts of a tile lie gigabytes apart. All that wait would not fit in memory."""
+    names = [f"aachen/{x}_5628" for x in range(40)]
+    pack(tmp_path / "nrw.tar.gz", names)
+    command = ["--archive", str(tmp_path / "nrw.tar.gz"), "--val", "0", "--train"]
+    peaks = []
+    for count in ("2", "40"):
+        tracemalloc.start()
+        fetch_geonrw.main([*command, count, "--out", str(tmp_path / count)])
+        peaks.append(tracemalloc.get_traced_memory()[1])
+        tracemalloc.stop()
+    assert peaks[1] < peaks[0] + 2e6  # the 38 others have 6 MB of heights
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["2", "40", "nrw.tar.gz"]
 
 
 def test_a_missing_archive_is_explained(tmp_path):

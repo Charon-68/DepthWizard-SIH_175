@@ -8,7 +8,9 @@ ground around them. Where none is near, as deep inside a forest, the height stay
 """
 
 import argparse
+import shutil
 import tarfile
+import tempfile
 import warnings
 from collections import defaultdict
 from pathlib import Path
@@ -137,25 +139,32 @@ def main(argv=None) -> None:
     split |= dict.fromkeys(spread(held_out, args.val), "val")
     wanted = {name: part for name, part in split.items()
               if not is_complete(args.out / "images" / part / f"{name}_RGB.h5")}
-    parts, made = defaultdict(dict), len(split) - len(wanted)
-    with tarfile.open(args.archive, "r|gz") as archive:
+    waiting, made = defaultdict(set), len(split) - len(wanted)
+    # The files of one tile lie far apart in the archive. They wait for each other on disk.
+    with tempfile.TemporaryDirectory(dir=args.archive.parent) as folder, \
+            tarfile.open(args.archive, "r|gz") as archive:
         for member in archive:
             kind = member.name.rsplit("_", 1)[-1]
             if kind not in PARTS or (name := tile_name(member.name)) not in wanted:
                 continue
-            parts[name][kind] = archive.extractfile(member).read()
-            if len(parts[name]) < len(PARTS):
+            with archive.extractfile(member) as file, open(f"{folder}/{name}_{kind}", "wb") as copy:
+                shutil.copyfileobj(file, copy)
+            waiting[name].add(kind)
+            if len(waiting[name]) < len(PARTS):
                 continue
-            rgb, surface, classes = (read_raster(parts[name][k]) for k in PARTS)
-            del parts[name]
+            del waiting[name]
+            files = [Path(folder) / f"{name}_{part}" for part in PARTS]
+            rgb, surface, classes = (read_raster(file.read_bytes()) for file in files)
+            for file in files:
+                file.unlink()
             above = above_ground(surface[0].astype(np.float64), classes[0])
             write_tile(args.out, wanted[name], name, rgb[:3].transpose(1, 2, 0), above,
                        gamus_classes(classes[0], above), 1.0)
             made += 1
             if made % 100 == 0 or made == len(split):
                 print(f"  {made}/{len(split)} tiles", flush=True)
-    if parts:
-        print(f"  {len(parts)} tiles are incomplete in the archive and were left out")
+    if waiting:
+        print(f"  {len(waiting)} tiles are incomplete in the archive and were left out")
 
 
 if __name__ == "__main__":
