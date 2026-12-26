@@ -44,6 +44,8 @@ def main(argv=None) -> dict[str, Path]:
     parser.add_argument("--datum", choices=DATUMS,
                         help="what the result shall count from: egm2008 (Copernicus), egm96 "
                              "(SRTM) or wgs84 (GPS). By default as the elevation model does")
+    parser.add_argument("--upright", action="store_true",
+                        help="in a photo taken from the side, move roofs back over their feet")
     parser.add_argument("--points", type=Path, metavar="CSV",
                         help="measured heights: x,y,height or lon,lat,height")
     parser.add_argument("--reference", type=Path, metavar="FILE",
@@ -64,7 +66,8 @@ def main(argv=None) -> dict[str, Path]:
         reference = read_elevation(args.reference, args.reference_datum, photo) if args.reference \
             else None
         model = HeightModel.load(find_model(args.model, show_download), args.device)
-        result = estimate(photo, model, elevation, points, reference, datum=args.datum)
+        result = estimate(photo, model, elevation, points, reference, datum=args.datum,
+                          upright=args.upright)
     except ValueError as error:  # every message for people in this project is one
         raise SystemExit(f"{error}") from error
 

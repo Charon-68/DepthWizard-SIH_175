@@ -1,7 +1,8 @@
 """From a photo to heights: the steps that the command, the web app and the scoring all share."""
 
 import json
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,7 @@ import torch
 
 from src.datum import CODES, DATUMS, shift_on_grid
 from src.height_model import HeightModel
+from src.lean import straighten
 from src.photo import Photo, ground_pixel
 from src.scores import TileScores
 from src.terrain import (
@@ -31,6 +33,7 @@ COARSEST = 3.0  # metres per pixel: beyond this, houses are a few pixels and the
 OTHER_ZERO = 20.0  # metres: a steady difference this large is another zero level, not bad heights
 SAME_ZERO = 10.0  # metres: no hint about zero levels below this
 UNKNOWN_SCALE = 0.5  # metres per pixel assumed for a photo that does not say
+LEANS = 0.1  # metres sideways per metre of height, about 6 degrees: below this a photo is straight
 # Both versions of the surface are always saved. Which one is closer depends on what it is compared
 # with: laser heights show buildings, coarse models such as SRTM do not.
 WITH_BUILDINGS = "surface_with_buildings_and_trees.tif"
@@ -49,6 +52,8 @@ class Result:
     reference: np.ndarray | None = None
     scores: dict | None = None  # this result against the reference
     baseline: dict | None = None  # the elevation model alone against the reference
+    spread: np.ndarray | None = None  # how wrong each height probably is, if the network can tell
+    seen: np.ndarray | None = None  # after putting upright: False where buildings hid the ground
     estimated: bool = True  # False when the pixels were too large for the network
     notes: list[str] = field(default_factory=list)
     credits: list[str] = field(default_factory=list)
@@ -73,6 +78,14 @@ def find_elevation(photo: Photo, choice: str | Path, cache: Path,
     except TerrainError as error:  # without internet the photo alone still gives heights
         photo.notes.append(f"{error}. These are heights above ground, not absolute")
         return None
+
+
+def _lean_note(lean: tuple[float, float]) -> str | None:
+    amount = math.hypot(*lean)
+    if amount < LEANS:
+        return None
+    return (f"this photo was taken about {math.degrees(math.atan(amount)):.0f} degrees away from "
+            f"straight above, so a roof 20 m high lies about {20 * amount:.0f} m beside its foot")
 
 
 def _compare(heights, reference) -> dict:
@@ -121,15 +134,18 @@ def _about_the_zero_level(ours: str, reference: Elevation, result: "Result") -> 
 
 
 def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = None, points=None,
-             reference: Elevation | None = None, datum: str | None = None, **how) -> Result:
+             reference: Elevation | None = None, datum: str | None = None, upright: bool = False,
+             **how) -> Result:
     """
     elevation   a coarse elevation model around the photo. It makes the heights absolute.
     points      measured (x, y, height) in the photo's coordinates
     reference   better heights of the same place, to score the result against
     datum       what the result shall count from, a key of DATUMS (as the elevation model does)
+    upright     in a photo taken from the side, move roofs back over their feet
     """
     notes = list(photo.notes)
     pixel = photo.pixel or (UNKNOWN_SCALE,) * 2
+    spread = seen = None
     if photo.pixel is None:
         notes.append(f"the scale of the photo is unknown, so heights are relative: {UNKNOWN_SCALE}"
                      " m per pixel was assumed. Give the metres per pixel to get metres")
@@ -144,11 +160,26 @@ def estimate(photo: Photo, model: HeightModel, elevation: Elevation | None = Non
         if not photo.valid.all():  # an empty border must not look like a building
             rgb = np.where(photo.valid[..., None], rgb, rgb[photo.valid].mean(0).astype(np.uint8))
         image = torch.from_numpy(rgb).permute(2, 0, 1)
-        above = model.heights(image, pixel, **how).numpy()
+        found = model.look(image, pixel, **how)
+        above = found["height"].numpy()
+        spread = found["spread"].numpy() if "spread" in found else None
+        lean = tuple(found["lean"].tolist()) if "lean" in found else (0.0, 0.0)
+        note = _lean_note(lean)
+        if note and upright:
+            moved = straighten(np.where(photo.valid, above, np.nan),
+                               tuple(part / side for part, side in zip(lean, pixel, strict=True)))
+            above, seen = moved.height, moved.seen
+            spread = None if spread is None else moved.take(spread)
+            photo = replace(photo, rgb=moved.take(photo.rgb),
+                            valid=moved.take(photo.valid) & np.isfinite(above))
+            note += (f". Buildings were put upright. They had hidden {1 - seen.mean():.0%} of the "
+                     "ground, which takes the height next to it")
+        notes += [note] if note else []
     above = np.where(photo.valid, above, np.nan).astype(np.float32)
 
     result = Result(photo, "relative" if photo.pixel is None else "above ground", above,
-                    notes=notes, estimated=max(pixel) <= COARSEST)
+                    notes=notes, estimated=max(pixel) <= COARSEST, seen=seen,
+                    spread=None if spread is None else np.where(photo.valid, spread, np.nan))
     if photo.crs is None:
         if elevation or points or reference:
             raise TerrainError("elevation, points and reference heights need a photo with "
@@ -231,6 +262,10 @@ def save(result: Result, folder: Path) -> dict[str, Path]:
             files["large_shapes"] = folder / LARGE_SHAPES
             write_geotiff(files["large_shapes"], result.coarse, result.photo,
                           "surface height, large shapes only", result.datum, zero=result.zero)
+    if result.spread is not None and result.kind != "relative":
+        files["uncertainty"] = folder / "uncertainty.tif"
+        write_geotiff(files["uncertainty"], result.spread, result.photo,
+                      "how wrong the height probably is", "")
     pixel = result.photo.pixel
     files["about"].write_text(json.dumps({
         "kind": result.kind, "heights_above": result.datum or "ground",

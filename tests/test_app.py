@@ -160,7 +160,7 @@ def test_an_unexpected_error_does_not_stop_the_app(server, photo, monkeypatch):
 
 def test_the_page_can_follow_a_large_photo(server, photo, hill, monkeypatch):
     seen = []
-    whole = HeightModel.heights
+    whole = HeightModel.look
 
     def followed(self, image, pixel, tell, **more):
         def note(share):
@@ -168,7 +168,7 @@ def test_the_page_can_follow_a_large_photo(server, photo, hill, monkeypatch):
             seen.extend(job.get("share") for job in server.RequestHandlerClass.jobs.all.values())
         return whole(self, image, pixel, tell=note, **more)
 
-    monkeypatch.setattr(HeightModel, "heights", followed)
+    monkeypatch.setattr(HeightModel, "look", followed)
     _, state = new_job(server, {"photo": photo, "dem": hill})
     assert state["state"] == "done" and seen[-1] == 1 and "share" not in state
 

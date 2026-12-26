@@ -256,3 +256,63 @@ def test_only_the_area_around_the_photo_is_read(tmp_path, geotiff, monkeypatch):
                      transform=rasterio.transform.from_origin(100_000, 2_006_000, 30, 30))
     with pytest.raises(TerrainError, match="does not cover"):
         read_elevation(far, around=photo)
+
+
+class Telling(Bright):
+    """Also says that every height may be 3 m wrong, and how far things lean to the right."""
+
+    sees_sharpness = False
+
+    def __init__(self, lean):
+        super().__init__()
+        self.right = lean
+
+    def everything(self, image):
+        height = self.forward(image)
+        return {"height": height, "spread": torch.full_like(height, 3.0),
+                "lean": torch.tensor([[0.0, self.right]]).expand(len(image), 2)}
+
+
+@pytest.fixture
+def tower(tmp_path):
+    """Half a metre per pixel. A red roof of 20 m, seen 10 m to the right of where it stands."""
+    bands = np.zeros((3, 160, 200), np.uint8)
+    bands[1:] = 90
+    bands[0, 60:100, 80:120] = 255
+    return write_tiff(tmp_path / "tower.tif", bands,
+                      transform=rasterio.transform.from_origin(499_900, 2_000_100, 0.5, 0.5))
+
+
+def test_a_network_that_knows_its_errors_gives_a_map_of_them(tmp_path, tower, flat):
+    result = estimate(read_photo(tower), HeightModel(Telling(0.0), 0.5, "telling"), flat)
+    with rasterio.open(save(result, tmp_path / "out")["uncertainty"]) as file:
+        assert np.allclose(file.read(1), 3, atol=0.01) and file.units == ("metre",)
+
+
+def test_a_network_that_does_not_know_its_errors_gives_no_map(tmp_path, model, tower, flat):
+    assert "uncertainty" not in save(estimate(read_photo(tower), model, flat), tmp_path / "out")
+
+
+def test_a_leaning_photo_is_reported_but_left_alone_unless_asked(tower, flat):
+    model = HeightModel(Telling(0.5), 0.5, "telling")
+    result = estimate(read_photo(tower), model, flat)
+    assert any("27 degrees" in note for note in result.notes)
+    assert result.above_ground[80, 115] > 15 and result.seen is None
+
+
+def test_a_leaning_photo_is_put_upright_when_asked(tower, flat):
+    photo = read_photo(tower)
+    result = estimate(photo, HeightModel(Telling(0.5), 0.5, "telling"), flat, upright=True)
+    assert (result.above_ground[65:95, 64:96] > 15).all()  # 20 m x 0.5 is 10 m, or 20 pixels
+    assert (result.above_ground[65:95, 105:] < 5).all()
+    assert (result.photo.rgb[65:95, 64:96, 0] > 200).all() and (photo.rgb[80, 65] < 100).all()
+    assert not result.seen[80, 105:115].any() and result.seen[:, :50].all()
+    assert any("upright" in note for note in result.notes)
+
+
+@pytest.mark.parametrize("lean", [0.0, 0.05])
+def test_a_photo_from_straight_above_is_not_changed_by_asking(tower, flat, lean):
+    model = HeightModel(Telling(lean), 0.5, "telling")
+    plain, asked = (estimate(read_photo(tower), model, flat, upright=u) for u in (False, True))
+    assert np.array_equal(plain.surface, asked.surface) and asked.notes == plain.notes
+    assert not any("degrees" in note for note in asked.notes)
