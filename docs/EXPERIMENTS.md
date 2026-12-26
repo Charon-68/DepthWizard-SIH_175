@@ -54,6 +54,10 @@ of Atlanta. The 60 GAMUS tiles and the 20 German ones are reported, and guard ag
 | C10 | Final model, all data, about 2.5 hours | no choice left |
 | C11 | Spread output, everything else frozen | the heights cannot change. Checked on validation: about 63% of the errors should be smaller than the stated spread |
 
+"The best two" means, set before any run: the one chosen after C5 (with the extras if they are kept) and, of C1 to
+C4 without that one, the one with the lowest average. So if the extras are kept, the second may be the same network
+without them. `cluster/next_runs.py` applies these rules and `cluster/compare.sh` sends the runs, both tested.
+
 Every run gives the same time and not the same number of steps, since time is what is limited. So a small network
 gets more steps. The steps come from speeds measured on one kind of GPU. After that a run may use whichever kind is
 free, since the steps are fixed and not the time. If C6 to C9 show that chance is larger than the 3% of the first rule, that rule is worthless
