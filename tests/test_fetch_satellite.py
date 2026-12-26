@@ -101,3 +101,14 @@ def test_files_that_are_already_here_are_used_without_internet(hub, tmp_path, mo
         monkeypatch.setattr(fetch_satellite, name, lambda *_: pytest.fail("asked the internet"))
     fetch_satellite.main(["--out", str(tmp_path / "tiles"), "--raw", str(tmp_path / "raw")])
     assert GamusHeightDataset(tmp_path / "tiles", None, split="train").sample_ids == ["JAX_a"]
+
+
+def test_the_work_can_be_shared_among_programs(hub, tmp_path):
+    """Writing a tile keeps all threads of a program waiting, but not other programs."""
+    for number in ("1/2", "2/2"):
+        fetch_satellite.main(["--out", str(tmp_path / number[0]), "--val", "3", "--part", number])
+    found = [{p.name for p in (tmp_path / n / "images").rglob("*.h5")} for n in "12"]
+    assert len(found[0]) == len(found[1]) == 2 and not found[0] & found[1]
+    for wrong in ("0/2", "3/2", "half"):
+        with pytest.raises(SystemExit):
+            fetch_satellite.main(["--out", str(tmp_path), "--part", wrong])

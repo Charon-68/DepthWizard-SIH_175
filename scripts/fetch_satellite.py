@@ -33,7 +33,7 @@ import rasterio
 from huggingface_hub import HfApi, hf_hub_download
 from rasterio.io import MemoryFile
 
-from scripts.download_gamus_samples import is_complete
+from scripts.download_gamus_samples import is_complete, part
 from scripts.make_splits import spread
 from scripts.scenes_to_tiles import write_tile
 
@@ -107,6 +107,8 @@ def main(argv=None) -> None:
     parser.add_argument("--train", type=int, default=99999, help="at most this many of the others")
     parser.add_argument("--sizes", type=Path, help="a table with the columns id, city and gsd")
     parser.add_argument("--raw", type=Path, help="use the files in this folder, no internet")
+    parser.add_argument("--part", type=part, default=slice(None), help="2/8: every eighth photo, "
+                        "from the second on, when 8 programs share the work")
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args(argv)
     warnings.filterwarnings("ignore", category=rasterio.errors.NotGeoreferencedWarning)
@@ -128,6 +130,7 @@ def main(argv=None) -> None:
     others = [p for p in photos if p not in set(held_out)]
     wanted = [(p, "val") for p in spread(held_out, args.val)] \
         + [(p, "train") for p in spread(others, args.train)]
+    wanted = wanted[args.part]
     failed = []
 
     def run(job):

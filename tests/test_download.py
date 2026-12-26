@@ -139,3 +139,12 @@ def test_files_that_are_already_here_are_used_without_internet(tmp_path, monkeyp
     with h5py.File(tmp_path / "out/heights/val/DC_1_1_AGL.h5") as file:
         assert np.allclose(file["image"], 3.21, atol=0.006)
     assert (raw / "images/train/DC_1_1_RGB.h5").exists()
+
+
+def test_the_work_can_be_shared_among_programs(tmp_path, monkeypatch):
+    done = []
+    monkeypatch.setattr(download, "download_tile", lambda photo, *rest: done.append(photo))
+    (tmp_path / "list.json").write_text(json.dumps({"val": [f"train/{i}.h5" for i in range(5)]}))
+    for number in ("1/3", "2/3", "3/3"):
+        download.main(["--tiles", str(tmp_path / "list.json"), "--part", number])
+    assert sorted(done) == [f"{i}.h5" for i in range(5)]

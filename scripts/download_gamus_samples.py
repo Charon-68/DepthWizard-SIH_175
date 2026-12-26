@@ -39,6 +39,14 @@ SAMPLE_IDS = [
 ]
 
 
+def part(text: str) -> slice:
+    """'2/8' -> every eighth item, from the second on. So that 8 programs can share a list."""
+    number, count = map(int, text.split("/"))
+    if not 1 <= number <= count:
+        raise ValueError
+    return slice(number - 1, None, count)
+
+
 def files_for(photo: str, split: str) -> list[str]:
     """The three layers of one tile, named after its photo file."""
     return [
@@ -121,6 +129,8 @@ def main(argv=None):
     parser.add_argument("--per-city", type=int, help="tiles per city, instead of the 5 defaults")
     parser.add_argument("--tiles", type=Path, help="a JSON list of tiles for each split")
     parser.add_argument("--raw", type=Path, help="use the files in this folder, no internet")
+    parser.add_argument("--part", type=part, default=slice(None), help="2/8: every eighth tile, "
+                        "from the second on, when 8 programs share the work")
     parser.add_argument("--out", type=Path, default=OUTPUT_DIR)
     args = parser.parse_args(argv)
 
@@ -139,6 +149,7 @@ def main(argv=None):
         else:
             parser.error(f"--split {args.split} needs --per-city")
 
+        wanted = wanted[args.part]
         print(f"{REPO_ID}: {len(wanted)} tiles -> {args.out}")
         with ThreadPoolExecutor(6) as pool:
             jobs = pool.map(lambda tile: download_tile(*tile, args.out, args.raw), wanted)
