@@ -2,8 +2,8 @@
 # Turns the downloaded files into training tiles, on many processors at once. Can be sent again.
 #   sbatch code/cluster/convert.sbatch       from the folder that holds code/, venv/ and raw/
 #SBATCH --job-name=dw-convert
-#SBATCH --partition=l40
-#SBATCH --qos=l40
+#SBATCH --partition=a40
+#SBATCH --qos=a40
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=64G
 #SBATCH --time=03:00:00
