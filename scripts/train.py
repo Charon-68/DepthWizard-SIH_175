@@ -118,7 +118,7 @@ def known(batch: dict) -> dict[str, float]:
 def asked_to_stop():
     """Batch systems send SIGTERM or SIGUSR1 shortly before they end a job for good."""
     asked = []
-    wanted = (signal.SIGTERM, signal.SIGUSR1)
+    wanted = [getattr(signal, name) for name in ("SIGTERM", "SIGUSR1") if hasattr(signal, name)]
     before = [signal.signal(s, lambda number, frame: asked.append(number)) for s in wanted]
     try:
         yield asked
@@ -129,8 +129,9 @@ def asked_to_stop():
 
 def keep_reading(worker: int) -> None:
     """The signal goes to the processes that read photos too. The last step still needs them."""
-    signal.signal(signal.SIGTERM, signal.SIG_IGN)
-    signal.signal(signal.SIGUSR1, signal.SIG_IGN)
+    for name in ("SIGTERM", "SIGUSR1"):
+        if hasattr(signal, name):  # Windows has no SIGUSR1
+            signal.signal(getattr(signal, name), signal.SIG_IGN)
 
 
 def learning_rate(step: int, steps: int, warmup: float = 0.05) -> float:

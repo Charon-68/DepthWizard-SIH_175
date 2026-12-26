@@ -1,5 +1,4 @@
 import json
-import os
 import signal
 
 import h5py
@@ -327,7 +326,7 @@ def test_a_cluster_that_ends_the_job_does_not_lose_the_work(tiles, tmp_path, mon
     def interrupted(*args):
         calls.append(1)
         if len(calls) == 3:
-            os.kill(os.getpid(), signal.SIGTERM)
+            signal.raise_signal(signal.SIGTERM)  # os.kill would end the tests on Windows
         return real(*args)
     monkeypatch.setattr(train, "height_loss", interrupted)
     before = signal.getsignal(signal.SIGTERM)
