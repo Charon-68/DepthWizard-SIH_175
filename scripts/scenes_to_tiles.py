@@ -18,14 +18,28 @@ import rasterio
 UNMEASURED = -5.0  # the mark that GAMUS uses
 
 
-def write_layer(path: Path, data: np.ndarray, pixel: float) -> None:
+def write_layer(path: Path, data: np.ndarray, pixel: float, lean=None) -> None:
+    """`lean`: see photo_lean in src/gamus_dataset.py. Leave it out if it is not known."""
     path.parent.mkdir(parents=True, exist_ok=True)
     unfinished = path.with_suffix(".part")
     with h5py.File(unfinished, "w") as file:
         layer = file.create_dataset("image", data=data, compression="gzip", compression_opts=4,
                                     shuffle=True, chunks=tuple(min(n, 256) for n in data.shape))
         layer.attrs["metres_per_pixel"] = pixel
+        if lean is not None:
+            layer.attrs["lean"] = lean
     unfinished.replace(path)
+
+
+def write_tile(out: Path, split: str, name: str, rgb, above, classes, pixel, lean=None) -> None:
+    """
+    One tile as GAMUS has them. `above` is the height above ground, NaN where it is not known.
+    The photo comes last: a tile whose photo is there is complete.
+    """
+    heights = np.where(np.isfinite(above), above, UNMEASURED).astype(np.float32)
+    write_layer(out / "heights" / split / f"{name}_AGL.h5", heights, pixel)
+    write_layer(out / "classes" / split / f"{name}_CLS.h5", classes.astype(np.uint8), pixel)
+    write_layer(out / "images" / split / f"{name}_RGB.h5", rgb, pixel, lean)
 
 
 def main(argv=None) -> None:
@@ -47,11 +61,8 @@ def main(argv=None) -> None:
                 if file.transform != grid:
                     raise SystemExit(f"{path.parent / layer} is not on the grid of its photo")
                 heights.append(file.read(1, masked=True).filled(np.nan))
-        above = np.nan_to_num(np.maximum(heights[0] - heights[1], 0), nan=UNMEASURED)
-        for folder, suffix, data in (("images", "RGB", rgb),
-                                     ("heights", "AGL", above.astype(np.float32)),
-                                     ("classes", "CLS", np.full(above.shape, 255, np.uint8))):
-            write_layer(args.out / folder / scene["split"] / f"{name}_{suffix}.h5", data, pixel)
+        write_tile(args.out, scene["split"], name, rgb, np.maximum(heights[0] - heights[1], 0),
+                   np.full(rgb.shape[:2], 255), pixel)
         made += 1
     print(f"{made} scenes became tiles in {args.out}")
 
