@@ -24,7 +24,7 @@ A page opens in your browser. Click one of the three samples, or drop your own p
 | PNG or JPG, and you state how large a pixel is | metres above ground |
 | GeoTIFF | metres above sea level, on the same grid as the photo |
 
-Every result has a GeoTIFF for QGIS or ArcGIS and a 3D view in one file that opens by a double click. In the 3D view you can orbit, fly, take a tour, read the height and slope of any point, measure along a line, compare with a reference, and see where water would stand at a chosen level (an illustration, not a forecast).
+Every result has a GeoTIFF for QGIS or ArcGIS and a 3D view in one file that opens by a double click. In the 3D view you can orbit, fly, take a tour, read the height and slope of any point, measure along a line, compare with a reference, see where water would stand at a chosen level (an illustration, not a forecast), and find level ground that is wide enough to land or to put up tents (a first look, not a clearance).
 
 Without a browser:
 

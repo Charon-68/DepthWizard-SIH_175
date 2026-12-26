@@ -5,6 +5,7 @@ import { drawProfile, profileTable, ticks } from "./chart.js";
 import { gradient } from "./colours.js";
 import { decodeLayer } from "./data.js";
 import { Flood, lowestEdge } from "./flood.js";
+import { Landing } from "./landing.js";
 import { Navigator } from "./navigate.js";
 import { View } from "./scene.js";
 
@@ -22,9 +23,12 @@ const about = JSON.parse($("data").textContent);
 const known = about.pixel !== null;
 const state = { layer: "Estimate", colours: "photo", mode: "orbit", exaggeration: 1, sun: 315,
   sharp: true, theme: null, reading: null, measuring: false, line: [], along: null, tabbed: false,
-  flooding: false, water: null };
+  flooding: false, water: null, landing: false,
+  wanted: { width: 30, slope: 5 }, leftOut: [] };
 let map = null;
 let flood = null; // where the water gets to, on the layer that is shown
+let landing = null; // where something could land, on the layer that is shown
+let found = null; // the places that are wide enough
 let view = null;
 let camera = null; // the navigator, which owns every movement
 let changed = true; // the picture has to be drawn again
@@ -180,12 +184,20 @@ function showReading() {
       : [["Above the ground nearby", heightText(now.aboveGround)]]),
     ...(now.doubt === null ? [] : [["Probably wrong by about", heightText(now.doubt)]]),
     ...depth,
+    ...(now.height === null || !landing ? []
+      : [["Level circle around it", circleText(landing.widestAt(now.row, now.column))]]),
     ...(now.height === null ? [] : [["Slope", slopeText(now.rise)]]),
     ...map.layers.filter((l) => l.name !== now.layer)
       .map((l) => [l.name, heightText(now.heights[l.name])]),
     ...(now.difference === null ? [] : [["Estimate minus reference", changeText(now.difference)]]),
     ["Pixel", `row ${now.row}, column ${now.column}`]]));
   box.append(list);
+  if (found && landing.isPlace(found, now.row, now.column)) {
+    const out = element("button", "Leave this place out, for example water", "link");
+    out.type = "button";
+    out.onclick = () => leaveOut(now.row, now.column);
+    box.append(out);
+  }
   if (reading.wall && now.height !== null) {
     box.append(element("p", "This is a wall. The numbers are for the edge above it.", "remark"));
   }
@@ -293,6 +305,7 @@ function setWaterSource(row, column) {
 
 function setFlooding(on) {
   if (on && state.measuring) setMeasuring(false);
+  if (on && state.landing) setLanding(false);
   state.flooding = on;
   $("flood").setAttribute("aria-pressed", on);
   $("water").hidden = !on;
@@ -308,6 +321,69 @@ function setFlooding(on) {
     showReading();
   }
   hint(on ? `${CLICK} where the water should come from.` : "", 7);
+}
+
+// ---- Landing places ----
+
+const circleText = (v) => (v > 0 ? `${v.toFixed(0)} m wide` : "none");
+
+function showPlaces() {
+  const { width, slope } = state.wanted;
+  if (landing?.layer !== layerNow()) {
+    landing = new Landing(layerNow(), map.pixel, { aboveGround: !about.absolute });
+  }
+  if (landing.slope !== slope) landing.allow(landing.slope = slope);
+  found = landing.at(width, state.leftOut);
+  view.setPlaces(landing, found.covered);
+  $("landing-title").textContent = `Level places on the ${state.layer.toLowerCase()}`;
+  $("landing-width").value = width;
+  $("landing-width-text").textContent = `${width} m`;
+  $("landing-slope").value = slope;
+  $("landing-slope-text").textContent = `${slope}°`;
+  const count = found.places.length;
+  $("landing-numbers").replaceChildren(...pairs([
+    ["Places wide enough", `${count || "none"}`],
+    ["Share of the scene", shareText(found.share)],
+    ["Widest level circle", circleText(found.widest)]]));
+  $("landing-back").hidden = !state.leftOut.length;
+  changed = true;
+  clearTimeout(restTimer);
+  restTimer = setTimeout(() => {
+    if (!state.landing) return;
+    $("landing-said").textContent = `${count || "No"} place${count === 1 ? "" : "s"} for a circle `
+      + `of ${width} m. The widest level circle: ${circleText(found.widest)}.`;
+    if (state.reading) showReading();
+  }, 400);
+}
+
+function leaveOut(row, column) {
+  state.leftOut.push({ row, column });
+  clearReading();
+  showPlaces();
+}
+
+function setWanted(change) {
+  Object.assign(state.wanted, change);
+  if (state.landing) showPlaces();
+}
+
+function setLanding(on) {
+  if (on && !known) return; // without a scale nobody knows how wide anything is
+  if (on && state.measuring) setMeasuring(false);
+  if (on && state.flooding) setFlooding(false);
+  state.landing = on;
+  $("land").setAttribute("aria-pressed", on);
+  $("landing").hidden = !on;
+  if (on) {
+    clearReading();
+    showPlaces();
+  } else {
+    landing = found = null;
+    view.setPlaces(null);
+    showReading();
+  }
+  hint(on ? `Green stripes mark level ground that is wide enough. ${CLICK} water to leave it out.`
+    : "", 9);
 }
 
 function save(address, name) {
@@ -382,6 +458,7 @@ function setLayer(name) {
   $("sharp").closest("label").hidden = $("sharp-note").hidden = !sharpen;
   view.show(name, sharpen && state.sharp);
   if (state.flooding) showWater();
+  if (state.landing) showPlaces();
   showReading();
   showLine();
   changed = true;
@@ -429,6 +506,7 @@ function setMode(mode, options) {
 
 function setMeasuring(on) {
   if (on && state.flooding) setFlooding(false);
+  if (on && state.landing) setLanding(false);
   state.measuring = on;
   $("measure").setAttribute("aria-pressed", on);
   $("view").classList.toggle("measuring", on);
@@ -489,6 +567,7 @@ function movePins() {
     const { row, column } = state.water.source;
     wanted.set("source", [{ row, column }, `Source ${heightText(layerNow().at(row, column))}`]);
   }
+  found?.places.slice(0, 5).forEach((place, i) => wanted.set(`place ${i}`, [place, circleText(place.width)]));
   const stop = camera.stopNow;
   if (stop) wanted.set("stop", [stop.pixel, heightText(stop.above)]);
   for (const [key, node] of pins) {
@@ -498,6 +577,7 @@ function movePins() {
     if (!pins.has(key)) {
       pins.set(key, element("i"));
       pins.get(key).append(element("span"));
+      pins.get(key).classList.toggle("found", key.startsWith("place"));
       $("pins").append(pins.get(key));
     }
     const node = pins.get(key);
@@ -553,7 +633,7 @@ function relight() {
 function makeRoom(passed) {
   let goal = 0;
   if (SMALL.matches) {
-    for (const id of ["reading", "section", "water"]) {
+    for (const id of ["reading", "section", "water", "landing"]) {
       const { bottom, width } = $(id).getBoundingClientRect(); // 0 when hidden
       if (width < 0.6 * $("stage").clientWidth) continue; // the scene shows beside it
       goal = Math.max(goal, (0.42 * bottom) / $("stage").clientHeight);
@@ -637,6 +717,12 @@ function wire() {
   $("section-save").onclick = saveLine;
   $("flood").onclick = () => setFlooding(!state.flooding);
   $("water-close").onclick = () => setFlooding(false);
+  $("land").hidden = !known;
+  $("land").onclick = () => setLanding(!state.landing);
+  $("landing-close").onclick = () => setLanding(false);
+  $("landing-back").onclick = () => { state.leftOut = []; showPlaces(); };
+  $("landing-width").oninput = (event) => setWanted({ width: Number(event.target.value) });
+  $("landing-slope").oninput = (event) => setWanted({ slope: Number(event.target.value) });
   $("water-level").oninput = (event) => setWaterLevel(event.target.value);
   $("water-move").onchange = (event) => {
     $("view").classList.toggle("placing", event.target.checked);
@@ -733,6 +819,7 @@ function keyPressed(event) {
     KeyT: () => setMode("tour"),
     KeyM: () => setMeasuring(!state.measuring),
     KeyL: () => setFlooding(!state.flooding),
+    KeyG: () => setLanding(!state.landing),
     KeyR: reset,
     KeyP: () => state.mode === "tour" && playPause(),
     KeyC: () => {
@@ -741,7 +828,8 @@ function keyPressed(event) {
     },
     Enter: () => touchPixel(view.pick(0, 0)),
     Escape: () => (state.measuring ? setMeasuring(false)
-      : state.flooding && !state.reading ? setFlooding(false) : clearReading()),
+      : state.flooding && !state.reading ? setFlooding(false)
+      : state.landing && !state.reading ? setLanding(false) : clearReading()),
   };
   map.layers.forEach((layer, i) => { actions[`Digit${i + 1}`] = () => setLayer(layer.name); });
   actions[key]?.();
@@ -823,7 +911,7 @@ function showStill(text) {
   $("still").hidden = false;
   $("view").hidden = true;
   $("still-text").textContent = text;
-  for (const id of [...CONTROLS, "legend", "section", "water"]) $(id).hidden = true;
+  for (const id of [...CONTROLS, "legend", "section", "water", "landing"]) $(id).hidden = true;
   if (!map) return;
   // The numbers do not need a graphics card.
   $("photo").style.cursor = "crosshair";
@@ -844,6 +932,7 @@ function hideStill() {
   for (const id of CONTROLS) $(id).hidden = false;
   $("section").hidden = state.line.length < 2;
   $("water").hidden = !state.flooding;
+  $("landing").hidden = !state.landing;
   showLegend();
   changed = true;
 }
@@ -921,7 +1010,8 @@ window.depthwizard = {
   },
   set: { layer: setLayer, colours: setColours, exaggeration: setExaggeration, sun: setSun,
     mode: setMode, measuring: setMeasuring, theme: setTheme, flooding: setFlooding,
-    waterLevel: setWaterLevel, waterSource: setWaterSource },
-  get parts() { return { map, view, camera, flood }; },
+    waterLevel: setWaterLevel, waterSource: setWaterSource, landing: setLanding,
+    wanted: setWanted },
+  get parts() { return { map, view, camera, flood, landing, found }; },
   ready: start(),
 };

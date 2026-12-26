@@ -35,6 +35,21 @@
       <label class="switch"><input type="checkbox" id="water-move" checked><span id="water-move-text"></span></label>
       <p class="unseen" id="water-said" role="status"></p>
     </section>
+    <section id="landing" class="card" aria-labelledby="landing-title" hidden>
+      <div class="card-top"><h2 id="landing-title"></h2><button type="button" class="quiet" id="landing-close" aria-label="Remove the places"><svg><use href="#i-close"/></svg></button></div>
+      <div class="slider">
+        <label for="landing-width">Width needed</label><output id="landing-width-text" for="landing-width" aria-live="off"></output>
+        <input type="range" id="landing-width" min="5" max="100" step="1" aria-describedby="landing-limits">
+      </div>
+      <div class="slider">
+        <label for="landing-slope">Steepest slope allowed</label><output id="landing-slope-text" for="landing-slope" aria-live="off"></output>
+        <input type="range" id="landing-slope" min="1" max="20" step="1" aria-describedby="landing-limits">
+      </div>
+      <dl id="landing-numbers"></dl>
+      <p class="note" id="landing-limits">A first look, not a clearance to land. Water looks level too: click it to leave it out. Wires, soft ground and small things do not show in the heights. Compare with the photo.</p>
+      <button type="button" class="link" id="landing-back" hidden>Bring back the places left out</button>
+      <p class="unseen" id="landing-said" role="status"></p>
+    </section>
     <section id="reading" class="card" aria-live="polite" aria-label="Height at the chosen point" hidden></section>
     <section id="section" class="card" aria-label="Measured line" hidden>
       <div class="card-top"><h2>Measured line</h2><button type="button" class="quiet" id="section-close" aria-label="Remove the line"><svg><use href="#i-close"/></svg></button></div>
@@ -81,6 +96,7 @@
       <span class="gap"></span>
       <button type="button" id="measure" aria-pressed="false"><svg><use href="#i-measure"/></svg>Measure</button>
       <button type="button" id="flood" aria-pressed="false"><svg><use href="#i-flood"/></svg>Flood</button>
+      <button type="button" id="land" aria-pressed="false"><svg><use href="#i-land"/></svg>Land</button>
       <button type="button" id="reset"><svg><use href="#i-reset"/></svg>Reset</button>
       <button type="button" id="picture"><svg><use href="#i-picture"/></svg>Picture</button>
     </nav>
@@ -145,7 +161,8 @@
       <dt><kbd>Enter</kbd></dt><dd>the same, in the middle of the view</dd>
       <dt><kbd>M</kbd></dt><dd>measure between two points</dd>
       <dt><kbd>L</kbd></dt><dd>flood: set a water level, and click where the water comes from</dd>
-      <dt><kbd>Esc</kbd></dt><dd>remove the line, the reading or the water</dd>
+      <dt><kbd>G</kbd></dt><dd>find level ground, wide enough to land or to put up tents</dd>
+      <dt><kbd>Esc</kbd></dt><dd>remove the line, the reading, the water or the places</dd>
     </dl></section>
     <section><h3>Switch</h3><dl>
       <dt><kbd>O</kbd> <kbd>F</kbd> <kbd>T</kbd></dt><dd>orbit, fly, tour</dd>
@@ -163,6 +180,7 @@
   <symbol id="i-fly" viewBox="0 0 24 24"><path d="M3 11.5 21 4l-6 17-3.5-7z M11.5 14 21 4"/></symbol>
   <symbol id="i-tour" viewBox="0 0 24 24"><path d="M5 19c8 0 1-8 7-8s2-6 7-6"/><circle cx="4.5" cy="19" r="1.5"/><circle cx="19.5" cy="5" r="1.5"/></symbol>
   <symbol id="i-measure" viewBox="0 0 24 24"><path d="M4 16 16 4l4 4L8 20z M8 12l2 2 M11 9l2 2 M14 6l2 2"/></symbol>
+  <symbol id="i-land" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 7.5v9M15 7.5v9M9 12h6"/></symbol>
   <symbol id="i-flood" viewBox="0 0 24 24"><path d="M6 12.5V9l6-5 6 5v3.5M3 16.5q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0M3 20.5q2.25-2 4.5 0t4.5 0 4.5 0 4.5 0"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></symbol>
   <symbol id="i-picture" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19.5h14"/></symbol>

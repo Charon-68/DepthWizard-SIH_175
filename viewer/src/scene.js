@@ -101,6 +101,10 @@ export class View {
       uLimit: { value: 0 },
       uPass: { value: null },
       uDoubt: { value: null },
+      uPlaces: { value: null },
+      uPlacesScale: { value: new Vector2(1, 1) },
+      uHasPlaces: { value: 0 },
+      uPlace: { value: linear("#0f9d63") },
     };
     const material = ({ vertex, fragment }, more = {}) => new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: vertex, fragmentShader: fragment, uniforms: this.values,
@@ -366,6 +370,23 @@ export class View {
     this.waterEdge.geometry = this.entry.cut;
     values.uLevel.value = level;
     values.uLimit.value = flood.limit(level);
+  }
+
+  // Marks the places of a `Landing` where something could land, or none without it.
+  setPlaces(landing, covered) {
+    const { values, size } = this;
+    values.uPlaces.value?.dispose();
+    values.uPlaces.value = null;
+    values.uHasPlaces.value = landing ? 1 : 0;
+    if (!landing) return;
+    const { rows, columns, cell: [down, across] } = landing;
+    const texture = new DataTexture(covered.map((v) => 255 * v), columns, rows, RedFormat,
+      UnsignedByteType);
+    texture.minFilter = texture.magFilter = LinearFilter;
+    texture.unpackAlignment = 1;
+    texture.needsUpdate = true;
+    values.uPlaces.value = texture;
+    values.uPlacesScale.value.set(size.x / (columns * across), size.z / (rows * down));
   }
 
   setPick(pixel) {

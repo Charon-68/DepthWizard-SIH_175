@@ -156,6 +156,19 @@ def test_flood_tool_has_names_and_a_warning(tmp_path, scene):
     assert "An illustration, not a forecast." in page.scripts["main"]
 
 
+def test_landing_tool_has_names_and_a_warning(tmp_path, scene):
+    _, page = write(tmp_path, scene)
+    named = {a["id"]: (tag, a) for tag, a in page.elements if "id" in a}
+    assert named["land"][0] == "button" and named["land"][1]["aria-pressed"] == "false"
+    assert "hidden" in named["landing"][1]
+    labels = [a.get("for") for tag, a in page.elements if tag == "label"]
+    for slider in ("landing-width", "landing-slope"):
+        assert named[slider][1]["type"] == "range" and slider in labels
+        assert named[slider][1]["aria-describedby"] == "landing-limits"
+    assert named["landing-said"][1]["role"] == "status"
+    assert "not a clearance to land" in viewer.TEMPLATE.read_text("utf-8")
+
+
 def test_photo_keeps_its_place(tmp_path, scene, monkeypatch):
     def photo(page):
         address = next(a["src"] for _, a in page.elements if a.get("id") == "photo")

@@ -76,6 +76,7 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   padding: 2px 7px; border-radius: 4px; background: var(--paper); color: var(--ink);
   font-style: normal; font-size: 13px; white-space: nowrap; box-shadow: var(--shadow); }
 #pins i.behind { opacity: .45; }
+#pins i.found::before { background: #0f9d63; } /* found by the page, not placed by the person */
 
 .card { background: var(--paper); border-radius: 8px; box-shadow: var(--shadow); padding: 12px 14px; }
 .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -100,11 +101,11 @@ dd { text-align: right; font-variant-numeric: tabular-nums; }
 .remark, .note { color: var(--soft); font-size: 13px; }
 #reading .remark { margin-top: 8px; }
 #section dl { margin-top: 8px; }
-#water { display: flex; flex-direction: column; gap: 8px; }
+#water, #landing { display: flex; flex-direction: column; gap: 8px; }
 /* In a low window a reading goes beside the water, so that the remark on it stays in sight. */
 @media (min-width: 861px), (max-height: 560px) {
-  #cards:has(#water:not([hidden])) { flex-wrap: wrap; align-content: flex-start; }
-  #cards:has(#water:not([hidden])) > section { width: min(340px, 46vw); }
+  #cards:has(:is(#water, #landing):not([hidden])) { flex-wrap: wrap; align-content: flex-start; }
+  #cards:has(:is(#water, #landing):not([hidden])) > section { width: min(340px, 46vw); }
 }
 #water .switch { font-weight: 400; }
 #chart { margin: 10px 0 6px; position: relative; }
@@ -124,6 +125,7 @@ dd { text-align: right; font-variant-numeric: tabular-nums; }
 .link { border: 0; background: none; padding: 4px 0; text-decoration: underline;
   text-underline-offset: 3px; text-decoration-color: var(--rule); }
 .round:hover, .quiet:hover, #dock button:hover, .pad button:hover { background: var(--paper-low); }
+#landing .link { text-align: left; }
 .link:hover { text-decoration-color: currentColor; }
 #corner { position: absolute; right: 16px; top: 16px; display: flex; gap: 8px; }
 #bottom { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; flex-direction: column;
@@ -219,7 +221,7 @@ dialog h2 { font-size: 19px; }
   #legend { margin-top: 0; order: -1; padding: 8px 12px; width: 236px; }
   #place { order: -2; }
   #reading { padding: 10px 12px; }
-  #water:not([hidden]) ~ #reading:not([hidden]) ~ #legend { display: none; }
+  #cards > :is(#water, #landing):not([hidden]) ~ #reading:not([hidden]) ~ #legend { display: none; }
   #bottom { bottom: calc(10px + env(safe-area-inset-bottom)); }
   #dock { width: calc(100vw - 20px); justify-content: space-between; gap: 0; }
   #dock button { flex-direction: column; justify-content: center; gap: 1px; padding: 0 4px;
@@ -231,11 +233,14 @@ dialog h2 { font-size: 19px; }
 }
 @media (max-width: 860px) and (max-height: 560px) {
   #legend, #place { display: none; }
-  #water:not([hidden]) ~ #reading { margin-top: 48px; } /* below the buttons in the corner */
+  #cards > :is(#water, #landing):not([hidden]) ~ #reading { margin-top: 48px; } /* below the buttons in the corner */
 }
-@media (max-width: 345px) { #dock button { min-width: 36px; padding: 0; } }
+@media (max-width: 400px) { #dock button { flex: 1 1 auto; min-width: 0; padding: 0 1px; } }
 @media (min-width: 861px) { body.wide #panel { display: none; } }
-@media (min-width: 861px) and (max-width: 1010px) { #dock button { gap: 5px; padding: 0 6px; } }
+@media (min-width: 861px) and (max-width: 1140px) { #dock button { gap: 5px; padding: 0 7px; } }
+@media (min-width: 861px) and (max-width: 1010px) {
+  #dock button { flex-direction: column; justify-content: center; gap: 1px; font-size: 12px; }
+}
 @media (forced-colors: active) {
   .choice:has(:checked), #dock button[aria-pressed="true"] { outline: 3px solid Highlight; }
 }

@@ -112,6 +112,11 @@ internet. The heights are stored in steps of 2 mm next to the photo.
 - **Honest numbers.** A click reads the stored heights, not the drawing. Changing the height scale or the
   light never changes a number. "Upright walls" straightens soft roof edges in the picture only.
 - **Flight.** The camera stops above the ground. Slow computers get a coarser picture while it moves.
+- **Level ground.** "Land" marks where a circle of a chosen width fits on ground no steeper than a chosen
+  slope. The heights are averaged over cells of about 1 m first, a step of more than 0.3 m inside a cell
+  counts as an obstacle, and level pieces that stand more than 2 m above most of their surroundings are
+  taken for roofs. Water looks level too, so the person leaves it out with a click. Wires, soft ground and
+  small things are not in the heights: it is a first look, not a clearance to land.
 - The source is in `viewer/`. `npm run build` there makes `viewer/template.html`, which `src/viewer.py` fills.
 
 Measured on an M1 MacBook Air with Chrome, in a window of 2256 x 1800 pixels: 60 pictures per second in

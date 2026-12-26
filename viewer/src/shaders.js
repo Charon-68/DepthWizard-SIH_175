@@ -104,6 +104,10 @@ void main() { gl_Position = toScene(cell, level); }
 uniform sampler2D uFacing; // rise per metre to the east and to the south
 uniform sampler2D uValues; // height, slope and difference on their colour scales
 uniform sampler2D uDoubt;  // uncertainty on its scale, and whether it is known
+uniform sampler2D uPlaces; // 1 where something could land
+uniform vec2 uPlacesScale; // the places leave out what is left of a cell at the end of the map
+uniform float uHasPlaces;
+uniform vec3 uPlace;       // their colour
 uniform vec4 uPick;        // the pixel that was read: its west, north, east and south border
 void main() {
   vec2 uv = vPlace.xz / uSize;
@@ -125,6 +129,14 @@ void main() {
       base = doubt.g < 0.5 ? vec3(0.32) : tableColour(doubt.r, 3);
     }
     base *= mix(1.0, light * 1.02, 0.85 * uShading);
+  }
+  if (uHasPlaces > 0.5) {
+    vec2 at = uv * uPlacesScale;
+    float place = max(at.x, at.y) < 1.0 ? texture(uPlaces, at).r : 0.0;
+    // Stripes and a white rim, so that nobody has to tell the green from a lawn.
+    float stripe = abs(fract((vPlace.x + vPlace.z) / (0.018 * max(uSize.x, uSize.y))) * 2.0 - 1.0);
+    base = mix(base, uPlace, smoothstep(0.4, 0.6, place) * (stripe > 0.5 ? 0.78 : 0.42));
+    base = mix(base, vec3(0.95), smoothstep(0.1, 0.3, place) * (1.0 - smoothstep(0.5, 0.7, place)));
   }
   vec2 border = min(vPlace.xz - uPick.xy, uPick.zw - vPlace.xz) / max(fwidth(vPlace.xz), 1e-9);
   float inside = min(border.x, border.y);
