@@ -31,8 +31,7 @@ An inconclusive change is not kept. Two more ideas, a slope term in the loss and
 more often, were cut after review: their expected effect is smaller than this validation can show.
 
 After that, the winner is trained on all tiles. **This final run has not been made yet.** The final
-test stays closed until the rules for it are written down here: which files are scored, with which
-commands, at which pixel sizes, and what the one main question is.
+test stays closed until the model is chosen. Its rules are below, under "The final test".
 
 ## Cluster runs, planned
 
@@ -59,6 +58,37 @@ Every run gives the same time and not the same number of steps, since time is wh
 gets more steps. The steps come from speeds measured on one kind of GPU. After that a run may use whichever kind is
 free, since the steps are fixed and not the time. If C6 to C9 show that chance is larger than the 3% of the first rule, that rule is worthless
 and the text will say so.
+
+## The final test
+
+Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
+been run.**
+
+**The one main question.** On the 24 French scenes, is the surface of the final model closer to laser than the
+elevation model alone (Copernicus, which is also its input)? Measured as RMSE over all pixels, with the range
+that holds 95% of the redraws. The answer is yes only if the whole range of the difference lies on one side.
+
+**What is scored.** The final model C10 (with the spread of C11, which cannot change a height), S4 and version 1.
+Nothing else, and nothing is chosen afterwards.
+
+| Files | Command, from the folder of the repository | What it answers |
+|---|---|---|
+| 24 French scenes: urban, sparse, hilly, forest | `python -m scripts.evaluate_scenes --split test --also-at 0.6 1 2.5 5 10 --out scores/scenes_test.json v1 S4 final` | the main question, each landscape, coarser photos, height above ground, agreement with SRTM |
+| 6 Indian scenes in Chamoli | `python -m scripts.evaluate_india --out scores/india.json v1 S4 final` | mountains in India. The reference comes from stereo photos and is itself metres off, so this is no proof of accuracy |
+| 150 GAMUS tiles: Washington, New York, Philadelphia | `python -m scripts.evaluate --split test --out scores/test.json v1 S4 final` | height above ground in American cities |
+
+**Rules**
+
+1. Before the run, the SHA-256 checksums of the three model files, the commit of the code and the settings that
+   were still open (how photo and elevation model are joined, from which pixel size on the photo adds nothing,
+   and whether leaning photos are put upright) are
+   written here and committed. They are decided on validation scenes only.
+2. Each command runs once. Only a crash before any score is shown may be repeated, and that is reported.
+3. Everything is published whatever the result: all rows, the worst scene too, and where the elevation model
+   alone is better.
+4. After the run the model does not change. If a mistake in the scoring is found later, both numbers are shown and
+   the mistake is explained.
+5. RMSE, MAE and correlation are given for each landscape. A median or "without bias" never stands alone.
 
 ## Results
 
