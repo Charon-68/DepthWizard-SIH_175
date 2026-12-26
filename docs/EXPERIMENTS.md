@@ -81,6 +81,19 @@ Nothing else, and nothing is chosen afterwards.
 | 6 Indian scenes in Chamoli | `python -m scripts.evaluate_india --out scores/india.json v1 S4 final` | mountains in India. The reference comes from stereo photos and is itself metres off, so this is no proof of accuracy |
 | 150 GAMUS tiles: Washington, New York, Philadelphia | `python -m scripts.evaluate --split test --out scores/test.json v1 S4 final` | height above ground in American cities |
 
+**Added on 26 December 2026, still before any network has seen the files: satellite photos of Kerala.** Four open
+satellite photos (0.5 m, February to April 2018) are crossed by the lines of the laser satellite ICESat-2. They
+are split by latitude. North of 9.877 degrees (Kochi, Aluva) is open and may be looked at. **South of it (Vembanad,
+Kottayam) is closed** and scored once, with the others:
+
+`python -m scripts.evaluate_laser_points --photos data/kerala/closed --points data/kerala/closed --out scores/kerala.json v1 S4 final`
+
+The places are squares of 1 km on the UTM grid, chosen by the laser alone: at least 20 usable pieces of 10 m
+(`src/laser_points.py`) from passes between October 2018 and March 2019, at most 5% without photo, at most 40
+squares, evenly thinned. Squares under cloud are taken out by eye before any network runs, and named. This is
+the only closed laser test in India. It has few points, most of them on open ground, and heights of single roofs are
+only seen where a roof is large.
+
 **Rules**
 
 1. Before the run, the SHA-256 checksums of the three model files, the commit of the code and the settings that
