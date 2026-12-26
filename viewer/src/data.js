@@ -158,3 +158,10 @@ function planeAt(points) {
 export function doubtOfDifference(a, b) {
   return Number.isFinite(a) && Number.isFinite(b) ? Math.hypot(a, b) : null;
 }
+
+export function scoreText(name, value, known) {
+  if (typeof value !== "number") return value ?? "not known";
+  if (name === "pixels") return value.toLocaleString("en");
+  return value.toFixed(2) + (known && ["RMSE", "MAE", "bias", "RMSE without bias"].includes(name)
+    ? " m" : "");
+}

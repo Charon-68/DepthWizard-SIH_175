@@ -3,7 +3,7 @@
 
 import { drawProfile, profileTable, ticks } from "./chart.js";
 import { gradient } from "./colours.js";
-import { decodeLayer, doubtOfDifference } from "./data.js";
+import { decodeLayer, doubtOfDifference, scoreText } from "./data.js";
 import { Flood, lowestEdge } from "./flood.js";
 import { Landing } from "./landing.js";
 import { Navigator } from "./navigate.js";
@@ -886,10 +886,8 @@ function describe() {
       + "say how large its pixels are, so its heights have no unit.";
   }
   if (about.scores) {
-    const metres = known ? ["RMSE", "MAE", "bias"] : [];
-    $("scores").append(...pairs(Object.entries(about.scores).map(([name, value]) => [name,
-      typeof value !== "number" ? value ?? "not known"
-        : signed(value.toFixed(2)) + (metres.includes(name) ? " m" : "")])));
+    $("scores").append(...pairs(Object.entries(about.scores)
+      .map(([name, value]) => [name, signed(scoreText(name, value, known))])));
     $("accuracy").hidden = false;
   }
   $("notes").hidden = !about.notes.length;
