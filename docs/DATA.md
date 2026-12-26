@@ -133,11 +133,45 @@ python -m scripts.evaluate_india runs/v2/model.safetensors    # once
 
 The path of the disaster of 7 February 2021 (the river beds) is not in any scene.
 
+## More training data, for the cluster
+
+The commands below exist and were tried on a few real files. **The full sets have not been downloaded
+and no model has learned from them yet.** Each command writes the same kind of tile as GAMUS, so one reader
+serves all, and each can be stopped and started again.
+
+| Source | Tiles named | Command | Download | Training | Validation |
+|---|---|---|---:|---|---|
+| Satellite photos, Overhead Geopose (US3D) | `ARG_ JAX_ OMA_ ATL_` | `python -m scripts.fetch_satellite` | 43 GB | Buenos Aires, Jacksonville, Omaha | 60 photos of Atlanta |
+| GeoNRW, Germany | `NRW_` | `python -m scripts.fetch_geonrw --download` | 32 GB | 2,500 tiles | 20 tiles of Düsseldorf, Herne and Neuss |
+| 300 more Swiss scenes | `CH_` | `python -m scripts.fetch_scenes --list splits/scenes_ch_more.json`, then `python -m scripts.scenes_to_tiles` | about 3.3 GB | all | none |
+
+**Satellite photos**
+
+- **Tall things lean**, because the satellites looked from the side. The set gives the amount and the
+  direction for each photo, and the tiles keep both. In three photos the walls
+  were clear enough to check the direction: heights grow the opposite way to the angle in the files.
+- **The heights are drawn into the leaning photo**, so a roof has its height where the roof is seen, not
+  where the house stands.
+- **The pixel sizes are estimates.** The copy that can be downloaded without an account leaves them out.
+  They are worked out from the lean and the orbit of the satellite: 0.31 to 0.40 m for WorldView-3, and
+  0.46 to 0.6 m for Atlanta. With the table of the original set, `--sizes` uses the true ones.
+- Most places appear in several photos. So a whole city is held out, not single photos.
+
+**GeoNRW** gives heights above the sea. The ground under houses and trees is worked out from the open ground
+around them, up to about 50 m away. Deeper inside a forest the height stays unknown. This makes its
+heights less exact than the others. Its class "residential" covers houses and gardens together, so tall pixels there
+get no class.
+
+**Swiss scenes.** Random squares, not chosen by eye, each at least 3 km from every validation scene. Photo and
+laser are at most two years apart.
+
 ## Licences
 
 | What | Licence | Credit |
 |---|---|---|
 | GAMUS | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Xiong et al., [paper](https://arxiv.org/abs/2305.14914) |
+| Overhead Geopose (US3D) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the photos of Atlanta CC BY-SA | Christie et al., [paper](https://arxiv.org/abs/2007.00729). Photos: Maxar |
+| GeoNRW | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Baier et al., [data](https://doi.org/10.21227/s5xq-b822). Photos and heights: Geobasis NRW |
 | Swiss data | [free use, source must be named](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | Source: Federal Office of Topography swisstopo |
 | French data | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) | IGN |
 | Copernicus DEM GLO-30 | free use, credit required | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
@@ -145,6 +179,8 @@ The path of the disaster of 7 February 2021 (the river beds) is not in any scene
 | Stereo surface of Joshimath | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **not commercial, not shipped with this project** | Shean et al. (2021), [Chamoli Post-event 2-m DEM Composite](https://doi.org/10.5281/zenodo.4558692), and [their paper](https://doi.org/10.1126/science.abh4455); Pléiades © CNES 2021 and Airbus DS |
 | NASADEM (SRTM) | [no restrictions](https://earthdata.nasa.gov/earth-observation-data/data-use-policy) | NASA JPL (2020), [NASADEM Merged DEM Global 1 arc second V001](https://doi.org/10.5067/MEASURES/NASADEM/NASADEM_HGT.001), NASA LP DAAC |
 | Depth Anything V2 **Small** | Apache 2.0, code and weights | Yang et al., [paper](https://arxiv.org/abs/2406.09414) |
+| Depth Anything V1 **Base** | Apache 2.0, code and weights | Yang et al., [paper](https://arxiv.org/abs/2401.10891) |
+| Depth Anything 3 **Base** and **Mono-Large** | Apache 2.0, code and weights | Lin et al., [paper](https://arxiv.org/abs/2511.10647). `src/da3.py` is our own code after theirs |
 | ResNet-34 weights (`resnet34.a1_in1k`) | Apache 2.0 | [timm](https://github.com/huggingface/pytorch-image-models) |
 | Three.js | MIT | its authors |
 

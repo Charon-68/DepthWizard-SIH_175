@@ -34,6 +34,31 @@ After that, the winner is trained on all tiles. **This final run has not been ma
 test stays closed until the rules for it are written down here: which files are scored, with which
 commands, at which pixel sizes, and what the one main question is.
 
+## Cluster runs, planned
+
+Written on 26 December 2026, before any of them. **None has been made yet.** About 10 hours on one A40.
+
+**Data.** All allowed GAMUS tiles, all Swiss training scenes with 300 new ones, satellite photos of three
+cities, and GeoNRW ([DATA.md](DATA.md)). Every source is drawn equally often within its group: American
+aerial, Swiss, satellite, German.
+
+**Judge.** Five RMSE values against laser, and their plain average decides: the surface on the Swiss
+validation scenes for urban, sparse, hilly and forest, and the height above ground on 60 satellite photos
+of Atlanta. The 60 GAMUS tiles and the 20 German ones are reported, and guard against harm.
+
+| Run | Question | Rule |
+|---|---|---|
+| C0 | How fast are the networks, and which picture and batch size fits? | sets the steps, so that every run below takes the same time |
+| C1 to C4 | Small, V1 Base, DA3 Base or DA3 Mono-Large? Same data, 40 minutes each | the lowest average goes on. A larger network must be at least 3% better than the next smaller one, because it is slower for the user |
+| C5 | The winner with 64 height steps, ground/building/tree, lean and sharpness, against the winner without | kept if the average is lower and no landscape is more than 0.2 m worse |
+| C6 to C9 | The best two again, with two more random starts each | gives the difference that chance alone makes. If the two are closer than that, the smaller or simpler one is taken |
+| C10 | Final model, all data, about 2.5 hours | no choice left |
+| C11 | Spread output, everything else frozen | the heights cannot change. Checked on validation: about 63% of the errors should be smaller than the stated spread |
+
+Every run gives the same time and not the same number of steps, since time is what is limited. So a small network
+gets more steps. If C6 to C9 show that chance is larger than the 3% of the first rule, that rule is worthless
+and the text will say so.
+
 ## Results
 
 Screening on the 60 validation tiles, RMSE in metres, with the range that holds 95% of the redraws.
