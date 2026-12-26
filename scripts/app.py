@@ -70,6 +70,10 @@ class Refused(Exception):
         self.code = code
 
 
+class Cancelled(Exception):
+    """The person at the page no longer wants this photo."""
+
+
 class Jobs:
     """Photos wait in line, because two at once would not fit in a small computer's memory."""
 
@@ -112,14 +116,24 @@ class Jobs:
         job["state"], job["step"] = "waiting", "Waiting for the photo before this one"
         threading.Thread(target=self._run, args=(name,), daemon=True).start()
 
+    def cancel(self, name: str) -> None:
+        """It stops at its next step or window. A photo that is done stays."""
+        self.all[name]["cancel"] = True
+
     def _run(self, name: str) -> None:
         job = self.all[name]
         files, folder = job["files"], self.folder / name
+
+        def tell(**news) -> None:
+            if job.get("cancel"):
+                raise Cancelled
+            job.update(news)
+
         with self.turn:
             try:
-                job.update(state="working", step="Reading the photo")
+                tell(state="working", step="Reading the photo")
                 photo = read_photo(files["photo"], job["scale"], bands=job["bands"])
-                job["step"] = "Finding the elevation around the photo"
+                tell(step="Finding the elevation around the photo")
                 source = files.get("dem", job["elevation"])
                 elevation = find_elevation(photo, source, CACHE, job["dem_datum"])
                 points = files.get("points")
@@ -127,17 +141,21 @@ class Jobs:
                 reference = files.get("reference")
                 reference = reference and read_elevation(reference, job["reference_datum"],
                                                        photo)
-                job["step"] = "Estimating heights"
+                tell(step="Estimating heights")
                 result = estimate(photo, self.model, elevation, points, reference,
                                   datum=job["datum"],
-                                  tell=lambda share: job.update(share=share))
+                                  tell=lambda share: tell(share=share))
                 job.pop("share", None)
-                job["step"] = "Building the 3D view"
+                tell(step="Building the 3D view")
                 save(result, folder)
                 view(result, folder / "view.html", job.get("title", files["photo"].name))
                 job.update(state="done", step="", kind=result.kind, datum=result.datum,
                            scores=result.scores, baseline=result.baseline, notes=result.notes,
                            results=[f for f in RESULTS if (folder / f).exists()])
+            except Cancelled:
+                shutil.rmtree(folder, ignore_errors=True)
+                job.pop("share", None)
+                job.update(state="cancelled", step="")
             except ValueError as error:  # every message for people in this project is one
                 job.update(state="failed", error=str(error))
             except Exception:
@@ -146,7 +164,7 @@ class Jobs:
                            "terminal window shows the details")
 
     def about(self, name: str) -> dict:
-        return {k: v for k, v in self.all[name].items() if k not in ("files", "scale")}
+        return {k: v for k, v in self.all[name].items() if k not in ("files", "scale", "cancel")}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -255,6 +273,9 @@ class Handler(BaseHTTPRequestHandler):
             self._say(200, id=name)
         elif len(parts) == 3 and parts[2] == "start":
             self.jobs.start(self._job(parts))
+            self._say(200)
+        elif len(parts) == 3 and parts[2] == "cancel":
+            self.jobs.cancel(self._job(parts))
             self._say(200)
         else:
             raise Refused(404, "there is nothing here")

@@ -169,6 +169,7 @@ li + li { margin-top: 6px; }
     <h2 id="step">Sending the photo</h2>
     <p class="hint" id="clock"></p>
     <progress id="share" aria-label="Progress"></progress>
+    <div class="actions"><button id="cancel" type="button" class="quiet">Cancel</button></div>
   </section>
 
   <section id="done" hidden>
@@ -233,17 +234,28 @@ async function ask(method, path, body, headers) {
   return data;
 }
 
+function goBack() {
+  $("busy").hidden = true;
+  $("start").hidden = $("samples").hidden = false;
+}
+
 function fail(message) {
   $("error").textContent = message;
   $("error").hidden = false;
-  $("busy").hidden = true;
-  $("start").hidden = $("samples").hidden = false;
+  goBack();
 }
 
 async function run(begin, title) {
   $("error").hidden = $("done").hidden = $("start").hidden = $("samples").hidden = true;
   $("busy").hidden = false;
   $("step").textContent = "Sending the photo";
+  $("share").removeAttribute("value");
+  let cancelled = false;
+  $("cancel").disabled = false;
+  $("cancel").onclick = () => {
+    cancelled = $("cancel").disabled = true;
+    $("step").textContent = "Stopping";
+  };
   const began = Date.now();
   const clock = setInterval(() => {
     $("clock").textContent = `${Math.round((Date.now() - began) / 1000)} s`;
@@ -251,10 +263,16 @@ async function run(begin, title) {
   try {
     const id = await begin();
     for (;;) {
+      if (cancelled) {
+        await ask("POST", `/jobs/${id}/cancel`);
+        goBack();
+        $("photo").focus();
+        break;
+      }
       const job = await ask("GET", `/jobs/${id}`);
       if (job.state === "failed") throw new Error(job.error);
       if (job.state === "done") { show(id, job, title); break; }
-      $("step").textContent = job.step;
+      if (!cancelled) $("step").textContent = job.step;
       if (job.share === undefined) $("share").removeAttribute("value");
       else $("share").value = job.share;
       await new Promise(next => setTimeout(next, 400));

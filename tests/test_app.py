@@ -59,7 +59,7 @@ def new_job(server, files, **settings):
 def finished(server, job):
     for _ in range(600):
         state = json.loads(ask(server, "GET", f"/jobs/{job}")[1])
-        if state["state"] in ("done", "failed"):
+        if state["state"] in ("done", "failed", "cancelled"):
             return state
         time.sleep(0.1)
     raise AssertionError(state)
@@ -171,6 +171,45 @@ def test_the_page_can_follow_a_large_photo(server, photo, hill, monkeypatch):
     monkeypatch.setattr(HeightModel, "look", followed)
     _, state = new_job(server, {"photo": photo, "dem": hill})
     assert state["state"] == "done" and seen[-1] == 1 and "share" not in state
+
+
+def test_a_photo_can_be_cancelled_and_so_can_one_that_waits(server, photo, hill, monkeypatch):
+    jobs = server.RequestHandlerClass.jobs
+    begun, go_on, windows = threading.Event(), threading.Event(), []
+
+    def slow(self, image, pixel, tell, **more):
+        for window in range(3):
+            windows.append(window)
+            begun.set()
+            assert go_on.wait(20)
+            tell((window + 1) / 3)
+
+    monkeypatch.setattr(HeightModel, "look", slow)
+    names = []
+    for _ in range(2):  # the second one waits for the first
+        name = json.loads(ask(server, "POST", "/jobs", "{}")[1])["id"]
+        for kind, path in {"photo": photo, "dem": hill}.items():
+            ask(server, "PUT", f"/jobs/{name}/{kind}", path.read_bytes(), {"X-Name": path.name})
+        ask(server, "POST", f"/jobs/{name}/start")
+        assert begun.wait(20)
+        names.append(name)
+    for name in reversed(names):
+        assert ask(server, "POST", f"/jobs/{name}/cancel")[0] == 200
+    go_on.set()
+    for name in names:
+        assert finished(server, name)["state"] == "cancelled"
+    assert windows == [0], "it stops after the window it is in"
+    monkeypatch.undo()
+    assert new_job(server, {"photo": photo})[1]["state"] == "done"
+    assert not any((jobs.folder / name).exists() for name in names), "the uploads are deleted"
+
+
+def test_cancelling_late_or_twice_changes_nothing(server, photo):
+    name, state = new_job(server, {"photo": photo})
+    assert state["state"] == "done"
+    assert ask(server, "POST", f"/jobs/{name}/cancel")[0] == 200
+    assert ask(server, "GET", f"/jobs/{name}/view.html")[0] == 200
+    assert ask(server, "POST", "/jobs/unknown/cancel")[0] == 404
 
 
 def test_the_bundled_samples_are_listed_and_run_without_internet(server):
