@@ -3,7 +3,7 @@
 
 import { drawProfile, profileTable, ticks } from "./chart.js";
 import { gradient } from "./colours.js";
-import { decodeLayer } from "./data.js";
+import { decodeLayer, doubtOfDifference } from "./data.js";
 import { Flood, lowestEdge } from "./flood.js";
 import { Landing } from "./landing.js";
 import { Navigator } from "./navigate.js";
@@ -208,7 +208,9 @@ function lineNumbers() {
   const [down, across] = [(b.row - a.row) * map.pixel[0], (b.column - a.column) * map.pixel[1]];
   const distance = Math.hypot(down, across);
   const climb = layerNow().at(b.row, b.column) - layerNow().at(a.row, a.column);
-  return { distance, climb, straight: Math.hypot(distance, climb) };
+  const doubt = map.spread && state.layer === "Estimate" && !Number.isNaN(climb)
+    ? doubtOfDifference(map.spread.at(a.row, a.column), map.spread.at(b.row, b.column)) : null;
+  return { distance, climb, doubt, straight: Math.hypot(distance, climb) };
 }
 
 const colourOf = (name) => getComputedStyle(document.documentElement).getPropertyValue(
@@ -226,10 +228,11 @@ function showLine() {
   view.setLine(a && view.pointOf(a.row, a.column), b && view.pointOf(b.row, b.column));
   changed = true;
   if (!b) return;
-  const { distance, climb, straight } = lineNumbers();
+  const { distance, climb, doubt, straight } = lineNumbers();
   $("section-numbers").replaceChildren(...pairs([
     ["Distance on the map", distanceText(distance)],
     [`Height difference, ${state.layer.toLowerCase()}`, changeText(climb)],
+    ...(doubt === null ? [] : [["Probably wrong by about", heightText(doubt)]]),
     ...(known && !Number.isNaN(straight) ? [["Straight line", distanceText(straight)]] : [])]));
   drawProfile($("chart"), { series: profiles(), length: distance, unit: known,
     text: { height: heightText, distance: distanceText },
@@ -394,7 +397,12 @@ function save(address, name) {
 }
 
 function saveLine() {
-  const text = profileTable(profiles(), lineNumbers().distance, known);
+  const series = profiles();
+  if (map.spread) {
+    const [a, b] = state.line.map((p) => [p.row + 0.5, p.column + 0.5]);
+    series.push({ name: "Probable error of the estimate", values: map.spread.profile(a, b) });
+  }
+  const text = profileTable(series, lineNumbers().distance, known);
   save(URL.createObjectURL(new Blob([text], { type: "text/csv" })), "profile.csv");
 }
 
@@ -897,7 +905,7 @@ function describe() {
     + (about.spread ? " “Probably wrong by about” is what the network itself expects its error to "
       + "be. It is made so that about six in ten heights are closer to the truth than that"
       + (about.absolute ? ". Errors of the elevation model or of measured points are not part of "
-        + "it." : ".") : "");
+        + "it." : ".") + " On a measured line it takes the errors of both ends as independent." : "");
   $("water-flat").hidden = !known || about.absolute;
   $("water-limits").textContent = "An illustration, not a forecast. It ignores drains, flow, rain "
     + `and time, and the heights ${known ? "can be several metres off" : "have no unit"}.`;

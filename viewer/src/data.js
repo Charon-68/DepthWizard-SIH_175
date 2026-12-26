@@ -152,3 +152,9 @@ function planeAt(points) {
   if (Math.abs(whole) < 1e-6) return Math.min(...points.map((p) => p[0]));
   return determinant(3, 1, 2) / whole;
 }
+
+// How wrong the difference of two heights probably is, when the errors of the two have nothing to do
+// with each other. Neighbours tend to be wrong in the same way, and then it is less.
+export function doubtOfDifference(a, b) {
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.hypot(a, b) : null;
+}
