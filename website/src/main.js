@@ -35,7 +35,7 @@ function hero(list) {
     <label class="slide"><span>Flat</span><input id="rise" type="range" min="0" max="100" value="100"
       aria-label="Pull the photo up into 3D"><span>Heights</span></label>
     <div id="scenes" role="group" aria-label="Places">${list.map((s) => `<button type="button" data-scene="${s.name}">
-      <img src="scenes/${s.name}/small.webp" alt="" width="480" height="360" loading="lazy">${s.title.replace(/, .*/, "")}</button>`).join("")}</div>`;
+      <img src="scenes/${s.name}/small.webp" alt="" width="480" height="360" loading="lazy">${s.short ?? s.title}</button>`).join("")}</div>`;
 }
 
 function writeSteps(list) {

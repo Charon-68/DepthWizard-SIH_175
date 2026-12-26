@@ -111,7 +111,7 @@ input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height:
   border-radius: 3px; background: var(--mark); border: 0; }
 input[type=range]::-moz-range-thumb { width: 14px; height: 30px; border-radius: 3px; background: var(--mark); border: 0; }
 
-#scenes { display: flex; flex-wrap: wrap; gap: .55rem; }
+#scenes { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .7rem .55rem; max-width: 28.2rem; }
 #scenes button { position: relative; width: 6.6rem; padding: 0; border: 0; background: none; text-align: left;
   font-size: .84rem; line-height: 1.25; }
 #scenes img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; margin-bottom: .32rem; }
@@ -165,7 +165,7 @@ figure { margin-top: 1.8rem; }
   .step > div > section, .step > div > div.text { background: var(--paper); }
   .text { background: rgb(247 249 249 / .95); padding: 1.3rem var(--edge) 5.4rem; display: grid; gap: .85rem; }
   .step:first-child .text { background: none; padding-bottom: 5.4rem; }
-  #scenes { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--edge)); padding: .3rem var(--edge); scrollbar-width: none; }
+  #scenes { flex-wrap: nowrap; max-width: none; overflow-x: auto; margin: 0 calc(-1 * var(--edge)); padding: .3rem var(--edge); scrollbar-width: none; }
   #scenes button { flex: none; width: 5.6rem; }
   #scale { top: 4.2rem; right: auto; left: var(--edge); transform: none; padding: 0; width: calc(100vw - 2 * var(--edge)); }
   #scale ol { display: flex; }

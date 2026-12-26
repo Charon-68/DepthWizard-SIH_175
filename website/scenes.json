@@ -37,14 +37,15 @@
   "crs": "EPSG:32644",
   "left": 699832,
   "top": 2795565,
-  "size_m": 460
+  "size_m": 460,
+  "short": "Varanasi"
  },
  "nesslau": {
   "title": "Nesslau",
   "country": "Switzerland",
   "what": "Alpine pasture and forest",
   "kind": "Aerial photo",
-  "text": "Pastures and spruce forest on a mountain side that drops almost 400 m.",
+  "text": "Pastures and spruce forest on a mountain side that drops more than 300 m.",
   "credit": "Photo and laser heights: Federal Office of Topography swisstopo. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
   "photo": "SWISS/ch.swisstopo.swissimage-dop10/swissimage-dop10_2025_2735-1233/swissimage-dop10_2025_2735-1233_0.1_2056.tif",
   "crs": "EPSG:2056",
@@ -64,21 +65,8 @@
   "crs": "EPSG:32646",
   "left": 592490,
   "top": 2744635,
-  "size_m": 600
- },
- "basel": {
-  "title": "Basel",
-  "country": "Switzerland",
-  "what": "Towers on the Rhine",
-  "kind": "Aerial photo",
-  "text": "Two towers of about 200 m stand between low blocks and the river. The hardest scene of all for a network.",
-  "credit": "Photo and laser heights: Federal Office of Topography swisstopo. Elevation model: Copernicus GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under Copernicus by the European Union and ESA.",
-  "photo": "SWISS/ch.swisstopo.swissimage-dop10/swissimage-dop10_2024_2612-1267/swissimage-dop10_2024_2612-1267_0.1_2056.tif",
-  "crs": "EPSG:2056",
-  "left": 2612330,
-  "top": 1267820,
   "size_m": 600,
-  "laser": "ch_urban_basel_wettstein"
+  "short": "Imphal"
  },
  "toribari": {
   "title": "Toribari, Manipur",
@@ -91,7 +79,8 @@
   "crs": "EPSG:32646",
   "left": 595046,
   "top": 2781457,
-  "size_m": 600
+  "size_m": 600,
+  "short": "Toribari"
  },
  "atlanta": {
   "title": "Atlanta",

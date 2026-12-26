@@ -350,6 +350,7 @@ def main(argv=None) -> None:
                     k: json.loads((OUT / name / "scene.json").read_text("utf-8"))[k]
                     for k in ("title", "country", "what", "kind")
                 }
+                | {"short": scenes[name].get("short", scenes[name]["title"])}
                 for name in done
             ]
         ),

@@ -15,7 +15,7 @@
 <header>
   <a class="name" href="#top">DepthWizard</a>
   <nav aria-label="Page">
-    <a href="#accuracy">Accuracy</a>
+    <a href="film.mp4">Film</a> <a href="#accuracy">Accuracy</a>
     <a href="#get">Get it</a>
   </nav>
 </header>
@@ -52,12 +52,14 @@
         <p>Compared with <b>SRTM</b>, the radar map of the Space Shuttle, we are farther off than the elevation model
         alone: <b data-score="srtm-ours"></b> against <b data-score="srtm-alone"></b>. SRTM is itself a coarse map
         without single buildings, so sharper heights count as errors there.</p>
-        <p><b>Tall buildings</b> come out too low. What stands 20 m or higher is on average still several metres short.</p>
+        <p><b>Tall buildings</b> come out too low. What stands 20 m or higher is on average still several metres short. The worst case we know is a
+        tower in Basel: 217&nbsp;m high, and our small network says 44&nbsp;m.</p>
         <p><b>Open ground in India</b> is not better yet. In two places with satellite laser points our previous network
         was behind the elevation model: 2.43 against 2.07 m near Kochi, 1.34 against 0.70 m in Imphal.</p>
         <p class="note">These are results on validation places, which we also used to choose between networks. The final
         test on French and Indian places is run once, when the network is final. Its numbers will replace these.
-        The scenes above were picked by hand to explain the steps.</p>
+        The scenes above were picked by hand to explain the steps, and computed with our smaller network
+        (C5).</p>
       </div>
     </div>
   </section>

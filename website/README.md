@@ -12,5 +12,7 @@ python -m http.server 8123 --directory ../../website      # look at it
 ```
 
 - `scenes.json` lists the places with source and licence. None was used for training, none belongs to the final test.
-- `film/` makes the video from the same page: `voice.py` speaks (Kokoro-82M, Apache 2.0), `record.mjs` takes the pictures.
+- `export.sbatch` does the export on the cluster, for the largest network.
+- `film/` makes the video from the same page: `voice.py` speaks (Kokoro-82M, Apache 2.0), `record.mjs` takes the pictures,
+  `make.sh` puts both together.
 - `node --test test/website.test.mjs` needs no installation.

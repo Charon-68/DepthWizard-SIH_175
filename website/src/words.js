@@ -59,7 +59,7 @@ export function words(name, about) {
       <div class="versus"><b>${metres(scores.RMSE)}</b><span>${alone ? "our error" : "our error, heights above ground"}</span><span></span>
       ${alone ? `<b>${metres(alone.RMSE)}</b><span>elevation model alone</span><span></span>` : ""}</div>
       <p class="small">Error means RMSE, which counts large misses more. In the differences, red is too high, blue too
-      low, and full colour is 10 m.</p>`;
+      low, and full colour is 10&nbsp;m.</p>`;
     }
     default: return "";
   }
