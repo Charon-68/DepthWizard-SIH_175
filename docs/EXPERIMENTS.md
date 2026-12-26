@@ -152,6 +152,26 @@ These tiles chose the network, so they are not a final result.
   average, New York (0.45 m lower) and Philadelphia (0.01 m lower) are not clearly better: both
   ranges include zero. That average knows the true class of every pixel, which a photo does not say.
 
+### What is the training worth? Two simple methods
+
+Made on 27 December 2026 with `scripts/evaluate_simple.py`, on the same 60 American and 12 Swiss validation tiles
+and the 12 Swiss validation scenes. Both methods were fitted on every eighth training tile (126), each at the pixel
+size that fitted those best. RMSE in metres:
+
+| | Height above ground, 72 tiles | Mean error | 20 m and taller | Surface against laser, 12 scenes |
+|---|---|---|---|---|
+| Elevation model alone | | | | 7.85 |
+| Colours and roughness, a weighted sum, no network | 8.09 | 5.48 | 19.20 | 7.74 |
+| Depth Anything V2 Small untouched, one scale for all | 8.77 | 6.46 | 21.02 | 7.66 |
+| The same, scale fitted to the true heights of each tile | 6.73 | 4.60 | 13.15 | not possible |
+| S4, our training | **5.24** | **2.72** | **10.84** | **6.49** |
+
+- The published network says little about heights from straight above: inside a tile its answer hardly follows the
+  true height (correlation 0.21, S4: 0.73). Even with a perfect scale for each tile, which nobody has for a new photo, it is
+  1.49 m worse than S4 (range 1.25 to 1.77).
+- Added to the elevation model it helps by 0.19 m. S4 helps by 1.36 m.
+- Colours alone are better than the untouched network on tiles, and worse on scenes.
+
 ### S4, Swiss scenes in training
 
 48 Swiss scenes joined the 319 American tiles. The 12 Swiss validation scenes lie in other cantons. RMSE
