@@ -56,7 +56,8 @@ of Atlanta. The 60 GAMUS tiles and the 20 German ones are reported, and guard ag
 | C11 | Spread output, everything else frozen | the heights cannot change. Checked on validation: about 63% of the errors should be smaller than the stated spread |
 
 Every run gives the same time and not the same number of steps, since time is what is limited. So a small network
-gets more steps. If C6 to C9 show that chance is larger than the 3% of the first rule, that rule is worthless
+gets more steps. The steps come from speeds measured on one kind of GPU. After that a run may use whichever kind is
+free, since the steps are fixed and not the time. If C6 to C9 show that chance is larger than the 3% of the first rule, that rule is worthless
 and the text will say so.
 
 ## Results

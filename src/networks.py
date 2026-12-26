@@ -138,7 +138,8 @@ class DepthAnythingHeight(nn.Module):
         if pretrained and not name.startswith("da3-"):
             from transformers import DepthAnythingForDepthEstimation
 
-            self.network = DepthAnythingForDepthEstimation.from_pretrained(pretrained)
+            self.network = DepthAnythingForDepthEstimation.from_pretrained(
+                pretrained, use_kernels=False)  # or the library fetches code to run
         else:  # the weights come from a trained file, or from below
             self.network = self._empty()
         if pretrained and name.startswith("da3-"):

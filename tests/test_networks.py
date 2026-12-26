@@ -224,3 +224,10 @@ def test_the_sharpness_reaches_the_network():
     network = Leaning()
     examine(network, torch.rand(3, 28, 28), sharpness=3.0)
     assert network.told[0].tolist() == [3.0]
+
+
+def test_no_code_is_fetched_from_the_internet_when_training_begins(tmp_path):
+    """The library would swap in downloaded parts, and compute nodes are offline."""
+    build("depth-anything").network.save_pretrained(tmp_path)
+    network = build("depth-anything", tmp_path)
+    assert not network.network.use_kernels
