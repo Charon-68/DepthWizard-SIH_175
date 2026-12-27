@@ -1,0 +1,136 @@
+{
+ "against laser": {
+  "ours": {
+   "urban": {
+    "RMSE": 7.466,
+    "MAE": 3.698,
+    "bias": -1.271,
+    "correlation": 1.0
+   },
+   "sparse": {
+    "RMSE": 2.022,
+    "MAE": 0.942,
+    "bias": -0.402,
+    "correlation": 1.0
+   },
+   "hilly": {
+    "RMSE": 6.527,
+    "MAE": 4.247,
+    "bias": -0.563,
+    "correlation": 0.999
+   },
+   "forest": {
+    "RMSE": 7.417,
+    "MAE": 5.34,
+    "bias": -1.926,
+    "correlation": 0.999
+   },
+   "all": {
+    "RMSE": 6.274,
+    "MAE": 3.557,
+    "bias": -1.04,
+    "correlation": 1.0
+   }
+  },
+  "alone": {
+   "urban": {
+    "RMSE": 9.677,
+    "MAE": 6.068,
+    "bias": -1.272,
+    "correlation": 1.0
+   },
+   "sparse": {
+    "RMSE": 2.811,
+    "MAE": 1.172,
+    "bias": -0.407,
+    "correlation": 1.0
+   },
+   "hilly": {
+    "RMSE": 8.565,
+    "MAE": 5.42,
+    "bias": -0.552,
+    "correlation": 0.999
+   },
+   "forest": {
+    "RMSE": 8.476,
+    "MAE": 6.337,
+    "bias": -1.92,
+    "correlation": 0.999
+   },
+   "all": {
+    "RMSE": 7.854,
+    "MAE": 4.749,
+    "bias": -1.038,
+    "correlation": 1.0
+   }
+  }
+ },
+ "against SRTM": {
+  "ours": {
+   "urban": {
+    "RMSE": 4.523,
+    "MAE": 3.317,
+    "bias": 0.099,
+    "correlation": 1.0
+   },
+   "sparse": {
+    "RMSE": 2.762,
+    "MAE": 1.947,
+    "bias": 1.132,
+    "correlation": 1.0
+   },
+   "hilly": {
+    "RMSE": 7.8,
+    "MAE": 6.034,
+    "bias": -0.811,
+    "correlation": 0.999
+   },
+   "forest": {
+    "RMSE": 7.03,
+    "MAE": 5.515,
+    "bias": 1.359,
+    "correlation": 0.999
+   },
+   "all": {
+    "RMSE": 5.889,
+    "MAE": 4.211,
+    "bias": 0.444,
+    "correlation": 1.0
+   }
+  },
+  "alone": {
+   "urban": {
+    "RMSE": 3.338,
+    "MAE": 2.456,
+    "bias": 0.109,
+    "correlation": 1.0
+   },
+   "sparse": {
+    "RMSE": 2.304,
+    "MAE": 1.722,
+    "bias": 1.135,
+    "correlation": 1.0
+   },
+   "hilly": {
+    "RMSE": 5.28,
+    "MAE": 3.972,
+    "bias": -0.796,
+    "correlation": 1.0
+   },
+   "forest": {
+    "RMSE": 5.371,
+    "MAE": 4.072,
+    "bias": 1.365,
+    "correlation": 1.0
+   },
+   "all": {
+    "RMSE": 4.283,
+    "MAE": 3.06,
+    "bias": 0.453,
+    "correlation": 1.0
+   }
+  }
+ },
+ "network": "C5b",
+ "split": "val"
+}
