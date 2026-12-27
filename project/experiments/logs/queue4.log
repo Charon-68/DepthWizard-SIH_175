@@ -1,0 +1,11 @@
+== S5 18:54
+depth-anything, 24.7M parameters, mps. 367 training and 72 validation tiles
+  step   500  loss 16.377  RMSE 5.73 m on every 4th validation tile  11.2 min
+  step  1000  loss 11.010  RMSE 4.97 m on every 4th validation tile  19.7 min
+  all    all 5.27  buildings 4.29  trees 6.44  ground and road 2.69  under 3 m 3.17  3 to 10 m 4.43  10 to 20 m 5.97  20 m and taller 11.12
+  CH     all 6.28  under 3 m 3.17  3 to 10 m 5.84  10 to 20 m 5.96  20 m and taller 12.21
+  DC     all 4.94  buildings 5.34  trees 6.50  ground and road 3.61  under 3 m 3.24  3 to 10 m 4.20  10 to 20 m 5.91  20 m and taller 8.77
+  NYC    all 4.99  buildings 3.62  trees 7.14  ground and road 2.57  under 3 m 3.97  3 to 10 m 4.22  10 to 20 m 6.09  20 m and taller 8.85
+  PHL    all 2.70  buildings 2.52  trees 4.76  ground and road 1.67  under 3 m 2.39  3 to 10 m 2.90  10 to 20 m 5.57  20 m and taller 17.09
+RMSE 5.27 m, MAE 2.92 m on 72 validation tiles after 30 min. Saved to ~/overnight/_exp/runs/S5/model.safetensors
+queue 4 done 19:26

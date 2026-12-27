@@ -1,0 +1,43 @@
+1/12 scenes2/12 scenes3/12 scenes4/12 scenes5/12 scenes6/12 scenes7/12 scenes8/12 scenes9/12 scenes10/12 scenes11/12 scenes12/12 scenesval: 12 scenes. RMSE / mean error in metres / correlation (the average of the scenes)
+
+against laser                                 all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   7.85 / 4.75 / 0.93      8.48 / 6.34 / 0.99      8.57 / 5.42 / 0.99      2.81 / 1.17 / 0.89      9.68 / 6.07 / 0.83
+S4                                      6.49 / 3.64 / 0.95      7.47 / 5.36 / 0.99      6.75 / 4.32 / 0.99      2.16 / 1.00 / 0.93      7.91 / 3.90 / 0.88
+
+against SRTM                                  all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   4.28 / 3.06 / 0.95      5.37 / 4.07 / 1.00      5.28 / 3.97 / 1.00      2.30 / 1.72 / 0.87      3.34 / 2.46 / 0.94
+S4                                      5.60 / 4.03 / 0.93      6.63 / 5.19 / 0.99      7.35 / 5.68 / 0.99      2.73 / 1.93 / 0.84      4.41 / 3.29 / 0.90
+
+against laser, photo at 4 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   7.06 / 4.16 / 0.93      7.36 / 5.51 / 0.99      7.72 / 4.86 / 0.99      2.47 / 1.04 / 0.90      8.92 / 5.24 / 0.84
+S4                                      5.92 / 3.32 / 0.95      6.51 / 4.71 / 0.99      6.14 / 3.96 / 0.99      1.93 / 0.89 / 0.94      7.49 / 3.71 / 0.89
+
+against laser, photo at 5 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   6.86 / 4.01 / 0.94      7.10 / 5.30 / 0.99      7.50 / 4.72 / 0.99      2.38 / 1.00 / 0.91      8.70 / 5.03 / 0.85
+S4                                      5.86 / 3.29 / 0.95      6.40 / 4.65 / 1.00      6.07 / 3.92 / 0.99      1.92 / 0.89 / 0.93      7.48 / 3.72 / 0.89
+
+against laser, photo at 7.5 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   6.39 / 3.69 / 0.94      6.55 / 4.88 / 0.99      7.01 / 4.39 / 0.99      2.19 / 0.94 / 0.92      8.16 / 4.54 / 0.86
+S4                                      5.81 / 3.27 / 0.95      6.24 / 4.54 / 1.00      6.14 / 3.93 / 0.99      1.84 / 0.84 / 0.94      7.41 / 3.78 / 0.88
+
+against laser, photo at 10 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   6.00 / 3.42 / 0.95      6.15 / 4.57 / 1.00      6.58 / 4.10 / 0.99      2.00 / 0.88 / 0.93      7.68 / 4.12 / 0.87
+S4                                      5.79 / 3.26 / 0.95      6.11 / 4.50 / 1.00      6.19 / 3.89 / 0.99      1.78 / 0.82 / 0.94      7.45 / 3.85 / 0.87
+
+above ground                                  all scenes                forest                 hilly                sparse                 urban
+S4                                      6.27 / 3.09 / 0.79      7.50 / 5.26 / 0.73      6.00 / 3.23 / 0.89      2.18 / 0.62 / 0.81      7.76 / 3.26 / 0.71
+
+against the elevation model (consistency, not accuracy)            all scenes                forest                 hilly                sparse                 urban
+S4                                      2.57 / 1.74 / 0.98      2.79 / 2.09 / 1.00      3.42 / 2.52 / 1.00      1.11 / 0.55 / 0.96      2.39 / 1.79 / 0.98
+
+steady error by true height above ground (below zero: guessed too low)
+S4                                under 3 m: +0.8, 3 to 10 m: +1.9, 10 to 20 m: +0.2, 20 m and taller: -7.0
+
+S4 against elevation model alone, laser: change in RMSE (below zero is better)
+  all scenes  -1.36  (-1.63 to -1.14)
+  forest      -1.01  (-1.38 to -0.65)
+  hilly       -1.82  (-2.64 to -1.24)
+  sparse      -0.65  (-0.82 to -0.54)
+  urban       -1.77  (-2.37 to -1.41)
+
+Saved to ../experiments/scores/coarsest_S4_val.json

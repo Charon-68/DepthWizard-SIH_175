@@ -1,0 +1,91 @@
+
+== ../experiments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b swiss imphal kerala
+ch_forest_blauen {'kinds': (2000, 2000, 3)}
+ch_forest_chaumont {'kinds': (2000, 2000, 3)}
+ch_forest_tannenberg {'kinds': (2000, 2000, 3)}
+ch_hilly_nesslau {'kinds': (2000, 2000, 3)}
+ch_hilly_reigoldswil {'kinds': (2000, 2000, 3)}
+ch_hilly_wattwil {'kinds': (2000, 2000, 3)}
+ch_sparse_diepoldsau {'kinds': (2000, 2000, 3)}
+ch_sparse_fontaines {'kinds': (2000, 2000, 3)}
+ch_sparse_therwil {'kinds': (2000, 2000, 3)}
+ch_urban_basel_wettstein {'kinds': (2000, 2000, 3)}
+ch_urban_la_chaux_de_fonds {'kinds': (2000, 2000, 3)}
+ch_urban_st_gallen {'kinds': (2000, 2000, 3)}
+imphal {'kinds': (4012, 4012, 3)}
+kerala_aluva_656-1100 {'kinds': (2000, 2000, 3)}
+kerala_aluva_656-1101 {'kinds': (2000, 2000, 3)}
+kerala_aluva_657-1110 {'kinds': (2000, 2000, 3)}
+kerala_aluva_658-1105 {'kinds': (2000, 2000, 3)}
+kerala_aluva_658-1106 {'kinds': (2000, 2000, 3)}
+kerala_aluva_658-1108 {'kinds': (2000, 2000, 3)}
+kerala_aluva_658-1109 {'kinds': (2000, 2000, 3)}
+kerala_aluva_658-1110 {'kinds': (2000, 2000, 3)}
+kerala_aluva_659-1096 {'kinds': (2000, 2000, 3)}
+kerala_aluva_659-1098 {'kinds': (2000, 2000, 3)}
+kerala_aluva_659-1099 {'kinds': (2000, 2000, 3)}
+kerala_aluva_659-1100 {'kinds': (2000, 2000, 3)}
+kerala_aluva_659-1101 {'kinds': (2000, 2000, 3)}
+kerala_aluva_659-1103 {'kinds': (2000, 2000, 3)}
+kerala_aluva_660-1107 {'kinds': (2000, 2000, 3)}
+kerala_kochi_632-1109 {'kinds': (2000, 2000, 3)}
+kerala_kochi_632-1110 {'kinds': (2000, 2000, 3)}
+kerala_kochi_632-1111 {'kinds': (2000, 2000, 3)}
+kerala_kochi_633-1105 {'kinds': (2000, 2000, 3)}
+kerala_kochi_633-1106 {'kinds': (2000, 2000, 3)}
+kerala_kochi_633-1107 {'kinds': (2000, 2000, 3)}
+kerala_kochi_634-1111 {'kinds': (2000, 2000, 3)}
+kerala_kochi_634-1112 {'kinds': (2000, 2000, 3)}
+kerala_kochi_635-1105 {'kinds': (2000, 2000, 3)}
+kerala_kochi_635-1106 {'kinds': (2000, 2000, 3)}
+kerala_kochi_635-1108 {'kinds': (2000, 2000, 3)}
+kerala_kochi_635-1109 {'kinds': (2000, 2000, 3)}
+kerala_kochi_636-1099 {'kinds': (2000, 2000, 3)}
+kerala_kochi_636-1101 {'kinds': (2000, 2000, 3)}
+kerala_kochi_636-1105 {'kinds': (2000, 2000, 3)}
+kerala_kochi_636-1106 {'kinds': (2000, 2000, 3)}
+kerala_kochi_638-1110 {'kinds': (2000, 2000, 3)}
+kerala_kochi_638-1111 {'kinds': (2000, 2000, 3)}
+kerala_kochi_638-1112 {'kinds': (2000, 2000, 3)}
+kerala_kochi_639-1101 {'kinds': (2000, 2000, 3)}
+kerala_kochi_639-1105 {'kinds': (2000, 2000, 3)}
+kerala_kochi_639-1107 {'kinds': (2000, 2000, 3)}
+kerala_kochi_639-1108 {'kinds': (2000, 2000, 3)}
+kerala_kochi_639-1109 {'kinds': (2000, 2000, 3)}
+kerala_kochi_639-1110 {'kinds': (2000, 2000, 3)}
+
+== ../experiments/scripts/join_fit.py C5b
+                          Swiss  urban sparse  hilly forest worse/12 | Imphal | Kerala (ground, raised)
+now                        5.65   6.86   1.96   6.50   7.28     0   | 1.01 2.46 | 2.02 6.61   
+alone                      7.22   9.29   2.74   8.55   8.30    12   | 0.70 3.30 | 2.07 7.09   
+a h - b blur               5.55   6.93   1.91   6.55   6.81     4   | 0.93 2.40 | 2.06 6.85   h=0.85 h~=-0.74
+gate: a f - b blur         5.55   6.92   1.92   6.55   6.81     4   | 0.94 2.50 | 2.04 6.81   f=0.83 f~=-0.73
+b, t: detail + share       5.53   6.85   1.90   6.59   6.77     3   | 1.06 3.13 | 2.08 6.71   b-=1.20 t-=0.89 b~=0.59 t~=0.03
+b, t, g all free           5.50   6.71   1.87   6.61   6.80     2   | 1.21 3.10 | 2.21 7.01   b=1.20 t=0.72 g=0.86 b~=-0.90 t~=-0.87 g~=0.13
+b, t free                  5.53   6.85   1.90   6.59   6.77     3   | 1.06 3.13 | 2.08 6.71   b=1.20 t=0.89 b~=-0.61 t~=-0.87
+b, t free, tall            5.58   7.03   1.91   6.58   6.80     5   | 1.04 3.06 | 1.99 6.68   b=1.20 t=0.84 b~=-0.60 t~=-1.04 q=0.75 q~=3.23
+
+== ../experiments/scripts/join_try.py C5b
+                        Swiss  urban sparse  hilly forest   MAE   open | Imphal ground raised | Kerala ground raised
+alone                    7.22   9.29   2.74   8.55   8.30  4.75  +3.29 |          0.70   3.30 |          2.07   7.09
+now                      5.65   6.86   1.96   6.50   7.28  3.54  +0.22 |          1.01   2.46 |          2.02   6.61
+take away 0.7            5.92   6.59   1.95   7.31   7.85  3.67  +1.50 |          1.08   2.73 |          2.25   7.57
+take away 0.8            5.66   6.63   1.92   6.87   7.21  3.46  +1.07 |          1.04   2.61 |          2.16   7.21
+take away 0.9            5.56   6.72   1.93   6.60   7.00  3.41  +0.65 |          1.02   2.52 |          2.08   6.89
+detail x 0.7             5.70   7.29   2.00   6.52   7.00  3.56  +1.14 |          0.83   2.37 |          1.96   6.55
+detail x 0.8             5.64   7.11   1.96   6.45   7.03  3.52  +0.83 |          0.89   2.36 |          1.97   6.55
+detail x 0.9             5.62   6.97   1.95   6.44   7.13  3.51  +0.52 |          0.94   2.39 |          1.99   6.57
+blur 20 m                5.64   6.98   1.97   6.41   7.22  3.45  +0.73 |          0.94   2.36 |          1.99   6.54
+blur 45 m                5.82   6.80   2.03   6.98   7.47  3.77  -0.35 |          1.08   2.59 |          2.11   6.83
+blur 60 m                6.02   6.78   2.12   7.51   7.68  3.99  -0.77 |          1.12   2.68 |          2.22   7.03
+heights minus 0.5 m      5.65   6.88   1.97   6.49   7.28  3.53  +0.27 |          0.99   2.47 |          1.99   6.61
+heights minus 1 m        5.66   6.91   1.97   6.47   7.27  3.53  +0.35 |          0.94   2.48 |          1.97   6.60
+heights minus 2 m        5.68   7.01   2.00   6.45   7.25  3.53  +0.52 |          0.86   2.55 |          1.93   6.63
+under 1 m is 0           5.65   6.84   1.97   6.50   7.29  3.55  +0.18 |          1.08   2.48 |          2.03   6.63
+under 2 m is 0           5.66   6.85   1.98   6.51   7.31  3.55  +0.16 |          1.08   2.67 |          2.02   6.59
+x share of things        5.64   7.04   1.96   6.46   7.10  3.49  +0.65 |          0.93   2.60 |          1.96   6.42
+only on things           5.67   6.87   1.99   6.51   7.31  3.55  +0.17 |          1.03   2.94 |          2.04   6.60
+things, take 0.8         5.58   6.85   1.90   6.68   6.88  3.33  +1.35 |          0.95   2.69 |          2.07   6.88
+trust from 1 m           5.65   6.86   1.97   6.50   7.28  3.54  +0.25 |          0.99   2.46 |          2.00   6.61
+trust from 2 m           5.66   6.86   1.99   6.50   7.28  3.53  +0.30 |          0.95   2.53 |          1.98   6.68
+trust from 4 m           5.70   6.91   2.11   6.50   7.27  3.53  +0.47 |          0.82   2.55 |          1.96   6.75

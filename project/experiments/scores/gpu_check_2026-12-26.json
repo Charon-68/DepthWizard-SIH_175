@@ -1,0 +1,100 @@
+{
+ "gpu": "NVIDIA A40",
+ "torch": "2.14.0+cu126",
+ "depth-anything-base": {
+  "untrained": [
+   {
+    "right": 0.508,
+    "alike": 1.0
+   },
+   {
+    "right": -0.155,
+    "alike": 1.0
+   }
+  ],
+  "392 x 16": {
+   "photos_per_second": 55.9,
+   "gigabytes": 11.9
+  },
+  "518 x 8": {
+   "photos_per_second": 30.2,
+   "gigabytes": 10.6
+  },
+  "518 x 16": {
+   "photos_per_second": 32.0,
+   "gigabytes": 19.8
+  }
+ },
+ "depth-anything": {
+  "untrained": [
+   {
+    "right": 0.346,
+    "alike": 0.487
+   },
+   {
+    "right": -0.1,
+    "alike": 0.809
+   }
+  ],
+  "392 x 16": {
+   "photos_per_second": 107.5,
+   "gigabytes": 7.7
+  },
+  "518 x 8": {
+   "photos_per_second": 53.6,
+   "gigabytes": 6.8
+  },
+  "518 x 16": {
+   "photos_per_second": 60.6,
+   "gigabytes": 13.1
+  }
+ },
+ "da3-base": {
+  "untrained": [
+   {
+    "right": 0.036,
+    "alike": 0.011
+   },
+   {
+    "right": 0.318,
+    "alike": -0.697
+   }
+  ],
+  "392 x 16": {
+   "photos_per_second": 45.2,
+   "gigabytes": 13.0
+  },
+  "518 x 8": {
+   "photos_per_second": 24.5,
+   "gigabytes": 11.5
+  },
+  "518 x 16": {
+   "photos_per_second": 25.9,
+   "gigabytes": 21.6
+  }
+ },
+ "da3-mono-large": {
+  "untrained": [
+   {
+    "right": 0.271,
+    "alike": 0.597
+   },
+   {
+    "right": 0.196,
+    "alike": 0.639
+   }
+  ],
+  "392 x 16": {
+   "photos_per_second": 22.4,
+   "gigabytes": 25.1
+  },
+  "518 x 8": {
+   "photos_per_second": 12.0,
+   "gigabytes": 22.6
+  },
+  "518 x 16": {
+   "photos_per_second": 12.9,
+   "gigabytes": 40.3
+  }
+ }
+}

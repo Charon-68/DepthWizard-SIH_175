@@ -11,7 +11,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["notebooks"]  # shell cells. tests/test_docs.py checks their commands
+extend-exclude = ["notebooks", "project"]  # lab scripts, and shell cells. tests/test_docs.py checks their commands
 
 [tool.ruff.lint]
 select = ["E", "F", "B"]

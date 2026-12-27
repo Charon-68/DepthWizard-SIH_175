@@ -1,0 +1,68 @@
+........................................................................ [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 93%]
+................                                                         [100%]
+=============================== warnings summary ===============================
+../tools/python/lib/python3.11/site-packages/rasterio/transform.py:178: 1 warning
+tests/test_app.py: 11 warnings
+tests/test_evaluate_laser_points.py: 3 warnings
+tests/test_pipeline.py: 53 warnings
+tests/test_zero_levels.py: 9 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/transform.py:178: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(west, north) * Affine.scale(xsize, -ysize)
+
+tests/test_app.py: 9 warnings
+tests/test_pipeline.py: 2 warnings
+tests/test_zero_levels.py: 13 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:360: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    x, y = transform * (window.col_off or 0.0, window.row_off or 0.0)
+
+tests/test_app.py: 9 warnings
+tests/test_pipeline.py: 2 warnings
+tests/test_zero_levels.py: 13 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:361: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(
+
+tests/test_app.py: 8 warnings
+tests/test_pipeline.py: 13 warnings
+tests/test_zero_levels.py: 1 warning
+  ~/Downloads/DepthWizard-SIH2026/code/src/pipeline.py:277: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    "middle": list(result.photo.transform * (columns / 2, rows / 2))}
+
+tests/test_app.py::test_an_unknown_scale_can_be_given
+tests/test_app.py::test_an_unknown_scale_can_be_given
+tests/test_app.py::test_the_bundled_samples_are_listed_and_run_without_internet
+tests/test_pipeline.py::test_relative_heights_never_claim_metres
+tests/test_pipeline.py::test_relative_heights_never_claim_metres
+tests/test_pipeline.py::test_no_3d_model_without_a_scale
+tests/test_pipeline.py::test_no_3d_model_without_a_scale
+tests/test_pipeline.py::test_a_photo_without_any_height_has_no_3d_model_but_all_the_rest
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    dataset = writer(
+
+tests/test_fetch_satellite.py::test_photos_become_tiles_in_metres_with_their_lean
+tests/test_fetch_satellite.py::test_atlanta_is_kept_for_validation_and_only_a_few_photos_of_it
+tests/test_fetch_satellite.py::test_a_finished_photo_is_not_fetched_again
+tests/test_fetch_satellite.py::test_one_broken_photo_is_reported_and_does_not_stop_the_others
+tests/test_fetch_satellite.py::test_a_photo_without_a_known_lean_is_kept_without_one
+tests/test_fetch_satellite.py::test_known_pixel_sizes_replace_the_estimate
+tests/test_fetch_satellite.py::test_files_that_are_already_here_are_used_without_internet
+tests/test_fetch_satellite.py::test_the_work_can_be_shared_among_programs
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/io.py:143: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    rd = writer(
+
+tests/test_inspect_tile.py::test_a_tile_is_described_and_drawn
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/matplotlib/cbook.py:713: DeprecationWarning: __array__ implementation doesn't accept a copy keyword, so passing copy=False failed. __array__ must implement 'dtype' and 'copy' keyword arguments. To learn more, see the migration guide https://numpy.org/devdocs/numpy_2_0_migration_guide.html#adapting-to-changes-in-the-copy-keyword
+    x = np.array(x, subok=True, copy=copy)
+
+tests/test_pipeline.py::test_relative_heights_never_claim_metres
+tests/test_pipeline.py::test_relative_heights_never_claim_metres
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+
+tests/test_pipeline.py::test_the_scene_is_also_a_3d_model_that_says_where_it_is
+  ~/Downloads/DepthWizard-SIH2026/code/tests/test_pipeline.py:249: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    assert asset["extras"]["middle"] == pytest.approx(list(photo.transform * (120, 100)))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+232 passed, 167 warnings in 50.91s

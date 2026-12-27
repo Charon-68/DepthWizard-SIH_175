@@ -4,6 +4,8 @@
 
 Built for Smart India Hackathon 2026, problem 26175 of ISRO, *Single-View Height Estimation and 3D Flythrough*. [What was asked, and where to see it](docs/REQUIREMENTS.md).
 
+**[See it work on eight places, in your browser](https://charon-68.github.io/DepthWizard-SIH_175/)**. How far the work is: [project/START_HERE.md](project/START_HERE.md).
+
 ![A photo of an old town from above, the estimated heights in colours, and the same heights with the photo on them](docs/assets/photo_heights_scene.jpg)
 
 *Left the photo, then the heights the program estimated from it, then the photo on those heights. St. Gallen, Switzerland, best model so far. Against laser it is 5.5 m off here (RMSE), the elevation model alone 8.2 m. Photo: swisstopo.*

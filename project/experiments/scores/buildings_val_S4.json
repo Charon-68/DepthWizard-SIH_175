@@ -1,0 +1,38 @@
+{
+ "all": {
+  "tiles": 60,
+  "listed": 1161,
+  "of these buildings": 0.8242894056847545,
+  "true": 1593,
+  "of these found": 0.67984934086629,
+  "height MAE": 1.7746057891546745,
+  "height bias": -0.07224305545523872
+ },
+ "DC": {
+  "tiles": 20,
+  "listed": 476,
+  "of these buildings": 0.8298319327731093,
+  "true": 513,
+  "of these found": 0.6413255360623782,
+  "height MAE": 1.9196457736099823,
+  "height bias": -0.6313738503033601
+ },
+ "NYC": {
+  "tiles": 20,
+  "listed": 284,
+  "of these buildings": 0.75,
+  "true": 538,
+  "of these found": 0.7732342007434945,
+  "height MAE": 1.8364950009914631,
+  "height bias": -1.0062172065878139
+ },
+ "PHL": {
+  "tiles": 20,
+  "listed": 401,
+  "of these buildings": 0.8703241895261845,
+  "true": 542,
+  "of these found": 0.6236162361623616,
+  "height MAE": 1.5726768608421173,
+  "height bias": 1.1306026699208256
+ }
+}

@@ -1,0 +1,13 @@
+ 1 caught  photo not scaled to 0..1 in training  (2 s)  FAILED tests/test_crops.py::test_photo_and_height_stay_aligned_through_zoom_turns_and_flips
+ 2 caught  red and blue swapped in GeoTIFFs  (1 s)  FAILED tests/test_photo.py::test_ordinary_pictures_have_no_scale[a.tif] - ass...
+ 3 caught  --metres-per-pixel ignored  (2 s)  FAILED tests/test_predict.py::test_mistakes_are_answered_in_one_line[arguments1-metres per pixel]
+ 4 caught  downloader always takes the train list  (3 s)  FAILED tests/test_download.py::test_the_tiles_of_the_split_that_was_asked_for_are_listed
+ 5 caught  only the photo is mirrored, not the heights  (2 s)  FAILED tests/test_crops.py::test_photo_and_height_stay_aligned_through_zoom_turns_and_flips
+ 6 caught  windows are added without their fade  (5 s)  FAILED tests/test_training.py::test_training_learns_an_easy_scene - assert 4....
+ 7 caught  scale upside down in prediction  (8 s)  FAILED tests/test_training.py::test_a_coarse_photo_is_enlarged_window_by_window
+ 8 caught  building heights counted twice in the DSM  (3 s)  FAILED tests/test_terrain.py::test_the_large_shape_stays_that_of_the_elevation_model
+ 9 caught  bias with the wrong sign  (1 s)  FAILED tests/test_scores.py::test_metrics_match_numpy_over_all_pixels_of_all_tiles
+10 caught  neighbouring tiles allowed in two splits  (2 s)  FAILED tests/test_splits.py::test_near_means_touching_on_the_grid_even_across_a_corner
+11 caught  missing heights take part in the loss  (9 s)  FAILED tests/test_training.py::test_a_batch_in_two_pieces_teaches_the_same - ...
+12 caught  zero level shifted the wrong way  (3 s)  FAILED tests/test_evaluate_scenes.py::test_scenes_are_scored_in_the_zero_level_of_the_elevation_model
+12 caught

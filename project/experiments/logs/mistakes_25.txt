@@ -1,0 +1,12 @@
+25 caught  list: ground level is the roof level  (2 s)  FAILED tests/test_buildings.py::test_each_roof_is_one_entry_with_its_height_area_and_place
+26 caught  list: metres claimed for a photo without a scale  (5 s)  FAILED tests/test_pipeline.py::test_relative_heights_give_no_list_of_buildings
+27 caught  list: score counts wrong entries as right  (2 s)  FAILED tests/test_evaluate_buildings.py::test_a_listed_building_is_right_when_half_of_it_is_one
+28 caught  faulty strips: rows taken for columns  (2 s)  FAILED tests/test_crops.py::test_heights_in_a_faulty_strip_count_as_missing
+29 caught  faulty strips never found  (2 s)  FAILED tests/test_check_strips.py::test_an_upright_strip_is_found_where_it_is[False]
+30 caught  start with a Python that is too new  (3 s)  FAILED tests/test_start_script.py::test_a_python_that_is_too_new_is_refused_in_plain_words
+31 caught  comparison: scale of the untouched network ignored  (2 s)  FAILED tests/test_evaluate_simple.py::test_the_fit_finds_scale_and_offset - N...
+32 caught  results of a running program are deleted  (28 s)  FAILED tests/test_app.py::test_folders_of_a_program_that_was_killed_are_cleaned_up
+33 caught  coarse photos are ignored again  (2 s)  FAILED tests/test_pipeline.py::test_the_photo_counts_down_to_pixels_of_ten_metres[5]
+34 caught  a dead training run goes on to the end  (20 s)  FAILED tests/test_training.py::test_a_network_that_no_longer_learns_is_not_trained_to_the_end
+35 caught  3D view: photo mirrored  (1 s)  FAILED tests/test_viewer.py::test_photo_and_heights_have_the_same_left_and_top
+11 caught

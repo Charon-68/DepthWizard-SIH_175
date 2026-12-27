@@ -1,0 +1,29 @@
+== S2 13:58
+[heavy] waited 317 s for another job
+Going on from step 500
+depth-anything, 24.7M parameters, mps. 319 training and 60 validation tiles
+  step  1000  loss 2.149  RMSE 4.17 m on every 4th validation tile  33.3 min
+  all    all 4.35  buildings 4.53  trees 6.56  ground and road 2.43  under 3 m 3.04  3 to 10 m 4.31  10 to 20 m 6.42  20 m and taller 8.14
+  DC     all 4.94  buildings 5.82  trees 6.45  ground and road 3.36  under 3 m 2.90  3 to 10 m 4.64  10 to 20 m 6.38  20 m and taller 8.50
+  NYC    all 5.15  buildings 3.46  trees 7.52  ground and road 2.44  under 3 m 4.22  3 to 10 m 5.06  10 to 20 m 6.54  20 m and taller 7.34
+  PHL    all 2.41  buildings 2.40  trees 4.46  ground and road 1.21  under 3 m 1.93  3 to 10 m 2.84  10 to 20 m 5.95  20 m and taller 17.45
+RMSE 4.35 m, MAE 2.39 m on 60 validation tiles after 43 min. Saved to ~/overnight/_exp/runs/S2/model.safetensors
+== S1 14:35
+resnet34, 23.7M parameters, mps. 319 training and 60 validation tiles
+  step   500  loss 3.534  RMSE 5.00 m on every 4th validation tile  4.7 min
+  step  1000  loss 3.045  RMSE 4.99 m on every 4th validation tile  9.7 min
+  all    all 5.06  buildings 5.66  trees 7.48  ground and road 2.87  under 3 m 3.39  3 to 10 m 4.81  10 to 20 m 7.66  20 m and taller 10.03
+  DC     all 5.87  buildings 7.00  trees 7.75  ground and road 3.84  under 3 m 3.38  3 to 10 m 4.77  10 to 20 m 7.29  20 m and taller 10.99
+  NYC    all 5.91  buildings 4.59  trees 8.42  ground and road 3.14  under 3 m 4.76  3 to 10 m 5.81  10 to 20 m 7.87  20 m and taller 8.16
+  PHL    all 2.75  buildings 3.69  trees 4.76  ground and road 1.36  under 3 m 1.91  3 to 10 m 3.52  10 to 20 m 8.35  20 m and taller 19.14
+RMSE 5.06 m, MAE 2.90 m on 60 validation tiles after 15 min. Saved to ~/overnight/_exp/runs/S1/model.safetensors
+== S0 14:51
+unet, 1.2M parameters, mps. 319 training and 60 validation tiles
+  step   500  loss 4.149  RMSE 6.28 m on every 4th validation tile  2.3 min
+  step  1000  loss 3.685  RMSE 5.95 m on every 4th validation tile  4.7 min
+  all    all 6.86  buildings 6.93  trees 11.07  ground and road 2.76  under 3 m 2.45  3 to 10 m 4.16  10 to 20 m 9.61  20 m and taller 20.20
+  DC     all 9.13  buildings 8.79  trees 14.59  ground and road 3.91  under 3 m 2.71  3 to 10 m 4.03  10 to 20 m 9.25  20 m and taller 22.02
+  NYC    all 7.07  buildings 5.26  trees 10.58  ground and road 2.53  under 3 m 3.03  3 to 10 m 4.50  10 to 20 m 9.92  20 m and taller 17.11
+  PHL    all 2.88  buildings 4.20  trees 4.81  ground and road 1.41  under 3 m 1.69  3 to 10 m 3.91  10 to 20 m 9.71  20 m and taller 20.80
+RMSE 6.86 m, MAE 3.84 m on 60 validation tiles after 7 min. Saved to ~/overnight/_exp/runs/S0/model.safetensors
+queue 1 done 14:59

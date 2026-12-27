@@ -108,3 +108,7 @@ node_modules/
 # ============================================================
 
 *.log
+
+# Reports, lab scripts and their small logs, copied from the project folder
+!project/**/logs/
+!project/**/*.log

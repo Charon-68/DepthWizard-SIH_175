@@ -1,0 +1,4 @@
+forest   12 scenes: Copernicus above the ground = 0.91 x average height -0.28 m;  middle scene 0.90; averages 14.45 m and 12.85 m
+hilly    12 scenes: Copernicus above the ground = 0.87 x average height -0.42 m;  middle scene 0.85; averages 5.33 m and 4.24 m
+sparse   12 scenes: Copernicus above the ground = 0.79 x average height -0.16 m;  middle scene 0.65; averages 1.35 m and 0.91 m
+urban    12 scenes: Copernicus above the ground = 0.74 x average height -0.18 m;  middle scene 0.67; averages 6.11 m and 4.37 m

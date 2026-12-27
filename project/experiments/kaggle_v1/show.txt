@@ -1,0 +1,67 @@
+
+== -m website.export --model /tmp/work/runs/C5b/model.safetensors
+vijayawada: 19 s, 9 windows, grid (560, 560), 2.4 MB, 98 buildings, None, alone None
+st-gallen: 13 s, 9 windows, grid (600, 600), 3.5 MB, 94 buildings, {'MAE': 4.053, 'RMSE': 5.306, 'bias': -1.368, 'correlation': 0.961, 'pixels': 1440000.0, 'RMSE without bias': 5.126}, alone {'MAE': 6.817, 'RMSE': 8.176, 'bias': -1.378, 'correlation': 0.899, 'pixels': 1440000.0, 'RMSE without bias': 8.059}
+bhu: 10 s, 9 windows, grid (512, 512), 2.0 MB, 18 buildings, None, alone None
+nesslau: 25 s, 16 windows, grid (800, 800), 5.4 MB, 13 buildings, {'MAE': 4.428, 'RMSE': 6.213, 'bias': -2.176, 'correlation': 0.997, 'pixels': 2560000.0, 'RMSE without bias': 5.82}, alone {'MAE': 6.175, 'RMSE': 9.089, 'bias': -2.203, 'correlation': 0.993, 'pixels': 2560000.0, 'RMSE without bias': 8.817}
+imphal: 13 s, 9 windows, grid (600, 600), 2.7 MB, 132 buildings, None, alone None
+toribari: 13 s, 9 windows, grid (600, 600), 2.6 MB, 7 buildings, None, alone None
+atlanta: 10 s, 9 windows, grid (600, 600), 2.2 MB, 28 buildings, {'MAE': 2.226, 'RMSE': 4.395, 'bias': -1.251, 'correlation': 0.886, 'pixels': 1517757.0, 'RMSE without bias': 4.213}, alone None
+washington: 3 s, 1 windows, grid (512, 512), 1.4 MB, 19 buildings, {'MAE': 2.125, 'RMSE': 3.857, 'bias': -1.09, 'correlation': 0.86, 'pixels': 1048576.0, 'RMSE without bias': 3.7}, alone None
+
+== -m scripts.train --data /tmp/work/data/training --workers 2 --minutes 12 --shares DC=1,NYC=1,PHL=1,CH=3,ARG=1,JAX=1,OMA=1,NRW=3 --coarsest 8 --start /tmp/work/runs/C5b/model.safetensors --lr 1e-4 --bins 64 --kinds 0.2 --lean 0.5 --sees-sharpness --steps 60 --validate-every 1000 --save-every 1000 --no-half --pieces 2 --out /tmp/work/runs/speed_long_numbers
+da3-mono-large, 334.1M parameters, cuda. 24 training and 12 validation tiles
+  all    all 5.38  buildings 3.19  trees 6.28  ground and road 2.69  under 3 m 3.13  3 to 10 m 3.98  10 to 20 m 6.05  20 m and taller 10.66
+  ATL    all 5.76  under 3 m 2.96  3 to 10 m 3.69  10 to 20 m 6.98  20 m and taller 13.17
+  CH     all 6.41  under 3 m 4.09  3 to 10 m 5.27  10 to 20 m 5.06  20 m and taller 9.76
+  DC     all 4.77  buildings 2.90  trees 7.00  ground and road 4.17  under 3 m 3.43  3 to 10 m 3.73  10 to 20 m 7.39  20 m and taller 8.22
+  NRW    all 3.90  buildings 4.54  trees 7.41  ground and road 3.13  under 3 m 3.37  3 to 10 m 3.52  10 to 20 m 5.63  20 m and taller 18.32
+  NYC    all 3.28  buildings 1.91  trees 5.87  ground and road 1.80  under 3 m 2.62  3 to 10 m 3.59  10 to 20 m 5.33  20 m and taller 10.39
+  PHL    all 1.81  buildings 2.29  trees 3.77  ground and road 1.33  under 3 m 1.55  3 to 10 m 2.51  10 to 20 m 5.48  20 m and taller 42.82
+RMSE 5.38 m, MAE 3.36 m on 12 validation tiles after 2 min. Saved to /tmp/work/runs/speed_long_numbers/model.safetensors
+
+== -m scripts.train --data /tmp/work/data/training --workers 2 --minutes 12 --shares DC=1,NYC=1,PHL=1,CH=3,ARG=1,JAX=1,OMA=1,NRW=3 --coarsest 8 --start /tmp/work/runs/C5b/model.safetensors --lr 1e-4 --bins 64 --kinds 0.2 --lean 0.5 --sees-sharpness --steps 60 --validate-every 1000 --save-every 1000 --half --pieces 2 --out /tmp/work/runs/speed_short_numbers
+da3-mono-large, 334.1M parameters, cuda. 24 training and 12 validation tiles
+  all    all 5.40  buildings 3.20  trees 6.28  ground and road 2.70  under 3 m 3.16  3 to 10 m 4.03  10 to 20 m 6.10  20 m and taller 10.61
+  ATL    all 5.73  under 3 m 2.99  3 to 10 m 3.68  10 to 20 m 6.92  20 m and taller 13.05
+  CH     all 6.48  under 3 m 4.16  3 to 10 m 5.47  10 to 20 m 5.25  20 m and taller 9.74
+  DC     all 4.82  buildings 2.92  trees 7.05  ground and road 4.24  under 3 m 3.50  3 to 10 m 3.77  10 to 20 m 7.46  20 m and taller 8.23
+  NRW    all 3.87  buildings 4.53  trees 7.31  ground and road 3.10  under 3 m 3.33  3 to 10 m 3.48  10 to 20 m 5.61  20 m and taller 18.25
+  NYC    all 3.26  buildings 1.86  trees 5.82  ground and road 1.79  under 3 m 2.62  3 to 10 m 3.53  10 to 20 m 5.27  20 m and taller 10.40
+  PHL    all 1.81  buildings 2.30  trees 3.82  ground and road 1.32  under 3 m 1.55  3 to 10 m 2.52  10 to 20 m 5.43  20 m and taller 42.79
+RMSE 5.40 m, MAE 3.37 m on 12 validation tiles after 4 min. Saved to /tmp/work/runs/speed_short_numbers/model.safetensors
+
+== ../experiments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_flips swiss imphal kerala --flips
+ch_forest_blauen {}
+ch_forest_chaumont {}
+ch_forest_tannenberg {}
+ch_hilly_nesslau {}
+ch_hilly_reigoldswil {}
+ch_hilly_wattwil {}
+ch_sparse_diepoldsau {}
+ch_sparse_fontaines {}
+ch_sparse_therwil {}
+ch_urban_basel_wettstein {}
+ch_urban_la_chaux_de_fonds {}
+
+== ../experiments/scripts/join_try.py C5b_flips
+                        Swiss  urban sparse  hilly forest   MAE   open | Imphal ground raised | Kerala ground raised
+alone                    7.43  10.13   2.74   8.55   8.30  4.63  +3.18 |           nan    nan |           nan    nan
+now                      5.86   7.78   1.96   6.47   7.25  3.53  +0.14 |           nan    nan |           nan    nan
+take away 0.7            6.12   7.45   1.94   7.29   7.83  3.67  +1.42 |           nan    nan |           nan    nan
+take away 0.8            5.86   7.52   1.91   6.84   7.17  3.44  +0.99 |           nan    nan |           nan    nan
+take away 0.9            5.77   7.63   1.92   6.56   6.96  3.38  +0.56 |           nan    nan |           nan    nan
+detail x 0.7             5.92   8.22   2.00   6.51   6.98  3.51  +1.05 |           nan    nan |           nan    nan
+detail x 0.8             5.86   8.04   1.96   6.43   7.01  3.48  +0.75 |           nan    nan |           nan    nan
+detail x 0.9             5.84   7.90   1.95   6.42   7.10  3.48  +0.44 |           nan    nan |           nan    nan
+blur 20 m                5.87   7.93   1.96   6.39   7.19  3.43  +0.67 |           nan    nan |           nan    nan
+blur 45 m                6.02   7.69   2.02   6.95   7.43  3.76  -0.47 |           nan    nan |           nan    nan
+blur 60 m                6.22   7.64   2.11   7.48   7.64  4.00  -0.92 |           nan    nan |           nan    nan
+heights minus 0.5 m      5.86   7.80   1.96   6.45   7.24  3.51  +0.18 |           nan    nan |           nan    nan
+heights minus 1 m        5.87   7.83   1.97   6.44   7.23  3.50  +0.26 |           nan    nan |           nan    nan
+heights minus 2 m        5.89   7.92   1.99   6.42   7.21  3.50  +0.42 |           nan    nan |           nan    nan
+under 1 m is 0           5.87   7.77   1.96   6.47   7.26  3.53  +0.10 |           nan    nan |           nan    nan
+under 2 m is 0           5.87   7.77   1.97   6.47   7.27  3.53  +0.09 |           nan    nan |           nan    nan
+trust from 1 m           5.87   7.79   1.96   6.47   7.25  3.52  +0.17 |           nan    nan |           nan    nan
+trust from 2 m           5.87   7.79   1.99   6.47   7.25  3.51  +0.22 |           nan    nan |           nan    nan
+trust from 4 m           5.91   7.85   2.10   6.47   7.24  3.50  +0.39 |           nan    nan |           nan    nan

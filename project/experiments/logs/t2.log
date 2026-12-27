@@ -1,0 +1,45 @@
+........................................................................ [ 70%]
+..............................                                           [100%]
+=============================== warnings summary ===============================
+tests/test_evaluate_scenes.py: 60 warnings
+tests/test_fetch_scenes.py: 38 warnings
+tests/test_predict.py: 6 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/transform.py:178: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(west, north) * Affine.scale(xsize, -ysize)
+
+tests/test_evaluate_scenes.py: 32 warnings
+tests/test_fetch_scenes.py: 40 warnings
+tests/test_predict.py: 2 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:360: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    x, y = transform * (window.col_off or 0.0, window.row_off or 0.0)
+
+tests/test_evaluate_scenes.py: 32 warnings
+tests/test_fetch_scenes.py: 40 warnings
+tests/test_predict.py: 2 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:361: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(
+
+tests/test_fetch_scenes.py::test_ign_request_lands_on_native_pixels
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/io.py:143: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    rd = writer(
+
+tests/test_fetch_scenes.py::test_ign_request_lands_on_native_pixels
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/io.py:140: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    rd = DatasetReader(mempath, driver=driver, sharing=sharing, **kwargs)
+
+tests/test_fetch_scenes.py: 14 warnings
+  ~/Downloads/DepthWizard-SIH2026/code/scripts/fetch_scenes.py:431: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    grid = t * Affine.translation(c0, r0), r1 - r0, c1 - c0
+
+tests/test_fetch_scenes.py::test_corsica_has_its_own_height_system
+tests/test_fetch_scenes.py::test_corsica_has_its_own_height_system
+  ~/Downloads/DepthWizard-SIH2026/code/scripts/fetch_scenes.py:459: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    col, row = ~src.transform * (lon, lat)
+
+tests/test_predict.py::test_without_network_a_geotiff_still_gives_heights_above_ground
+tests/test_predict.py::test_own_elevation_file_gives_absolute_heights_offline
+  ~/Downloads/DepthWizard-SIH2026/code/src/pipeline.py:277: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    "middle": list(result.photo.transform * (columns / 2, rows / 2))}
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+102 passed, 272 warnings in 7.23s

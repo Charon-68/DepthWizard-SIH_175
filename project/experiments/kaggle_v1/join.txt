@@ -1,0 +1,197 @@
+
+== ../experiments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b swiss imphal kerala
+ch_forest_blauen {'kinds': (2000, 2000, 3)}
+ch_forest_chaumont {'kinds': (2000, 2000, 3)}
+ch_forest_tannenberg {'kinds': (2000, 2000, 3)}
+ch_hilly_nesslau {'kinds': (2000, 2000, 3)}
+ch_hilly_reigoldswil {'kinds': (2000, 2000, 3)}
+ch_hilly_wattwil {'kinds': (2000, 2000, 3)}
+ch_sparse_diepoldsau {'kinds': (2000, 2000, 3)}
+ch_sparse_fontaines {'kinds': (2000, 2000, 3)}
+ch_sparse_therwil {'kinds': (2000, 2000, 3)}
+ch_urban_basel_wettstein {'kinds': (2000, 2000, 3)}
+ch_urban_la_chaux_de_fonds {'kinds': (2000, 2000, 3)}
+ch_urban_st_gallen {'kinds': (2000, 2000, 3)}
+
+== ../experiments/scripts/join_fit.py C5b
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/concurrent/futures/process.py", line 255, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "/usr/lib/python3.13/concurrent/futures/process.py", line 204, in _process_chunk
+    return [fn(*args) for args in chunk]
+            ~~^^^^^^^
+  File "/tmp/work/show/code/../experiments/scripts/join_fit.py", line 67, in space
+    world, each = parts(name, photo.pixel)
+                  ~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/tmp/work/show/code/../experiments/scripts/join_fit.py", line 26, in parts
+    world, told = np.load(KEPT / "world" / f"{name}.npz"), np.load(KEPT / NAME / f"{name}.npz")
+                                                           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/numpy/lib/_npyio_impl.py", line 459, in load
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ~~~~^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '../experiments/cache/C5b/imphal.npz'
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/work/show/code/../experiments/scripts/join_fit.py", line 94, in <module>
+    seen = [(n, v) for n, v in pool.map(space, jobs) if v]
+                               ~~~~~~~~^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/concurrent/futures/process.py", line 621, in _chain_from_iterable_of_lists
+    for element in iterable:
+                   ^^^^^^^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 625, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 318, in _result_or_cancel
+    return fut.result(timeout)
+           ~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 460, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/concurrent/futures/_base.py", line 402, in __get_result
+    raise self._exception
+FileNotFoundError: [Errno 2] No such file or directory: '../experiments/cache/C5b/imphal.npz'
+
+== ../experiments/scripts/join_try.py C5b
+                        Swiss  urban sparse  hilly forest   MAE   open | Imphal ground raised | Kerala ground raised
+alone                    7.22   9.29   2.74   8.55   8.30  4.75  +3.29 |           nan    nan |           nan    nan
+now                      5.65   6.86   1.96   6.50   7.28  3.54  +0.22 |           nan    nan |           nan    nan
+take away 0.7            5.92   6.59   1.95   7.31   7.85  3.67  +1.50 |           nan    nan |           nan    nan
+take away 0.8            5.66   6.63   1.92   6.87   7.21  3.46  +1.07 |           nan    nan |           nan    nan
+take away 0.9            5.56   6.72   1.93   6.60   7.00  3.41  +0.65 |           nan    nan |           nan    nan
+detail x 0.7             5.70   7.29   2.00   6.52   7.00  3.56  +1.14 |           nan    nan |           nan    nan
+detail x 0.8             5.64   7.11   1.96   6.45   7.03  3.52  +0.83 |           nan    nan |           nan    nan
+detail x 0.9             5.62   6.97   1.95   6.44   7.13  3.51  +0.52 |           nan    nan |           nan    nan
+blur 20 m                5.64   6.98   1.97   6.41   7.22  3.45  +0.73 |           nan    nan |           nan    nan
+blur 45 m                5.82   6.80   2.03   6.98   7.47  3.77  -0.35 |           nan    nan |           nan    nan
+blur 60 m                6.02   6.78   2.12   7.51   7.68  3.99  -0.77 |           nan    nan |           nan    nan
+heights minus 0.5 m      5.65   6.88   1.97   6.49   7.28  3.53  +0.27 |           nan    nan |           nan    nan
+heights minus 1 m        5.66   6.91   1.97   6.47   7.27  3.53  +0.35 |           nan    nan |           nan    nan
+heights minus 2 m        5.68   7.01   2.00   6.45   7.25  3.53  +0.52 |           nan    nan |           nan    nan
+under 1 m is 0           5.65   6.84   1.97   6.50   7.29  3.55  +0.18 |           nan    nan |           nan    nan
+under 2 m is 0           5.66   6.85   1.98   6.51   7.31  3.55  +0.16 |           nan    nan |           nan    nan
+x share of things        5.64   7.04   1.96   6.46   7.10  3.49  +0.65 |           nan    nan |           nan    nan
+only on things           5.67   6.87   1.99   6.51   7.31  3.55  +0.17 |           nan    nan |           nan    nan
+things, take 0.8         5.58   6.85   1.90   6.68   6.88  3.33  +1.35 |           nan    nan |           nan    nan
+trust from 1 m           5.65   6.86   1.97   6.50   7.28  3.54  +0.25 |           nan    nan |           nan    nan
+trust from 2 m           5.66   6.86   1.99   6.50   7.28  3.53  +0.30 |           nan    nan |           nan    nan
+trust from 4 m           5.70   6.91   2.11   6.50   7.27  3.53  +0.47 |           nan    nan |           nan    nan
+
+== ../experiments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_grey25 swiss --grey --pixel 2.5
+ch_forest_blauen {'kinds': (399, 399, 3)}
+ch_forest_chaumont {'kinds': (399, 399, 3)}
+ch_forest_tannenberg {'kinds': (399, 399, 3)}
+ch_hilly_nesslau {'kinds': (399, 399, 3)}
+ch_hilly_reigoldswil {'kinds': (399, 399, 3)}
+ch_hilly_wattwil {'kinds': (399, 399, 3)}
+ch_sparse_diepoldsau {'kinds': (399, 399, 3)}
+ch_sparse_fontaines {'kinds': (399, 399, 3)}
+ch_sparse_therwil {'kinds': (399, 399, 3)}
+ch_urban_basel_wettstein {'kinds': (399, 399, 3)}
+ch_urban_la_chaux_de_fonds {'kinds': (399, 399, 3)}
+ch_urban_st_gallen {'kinds': (399, 399, 3)}
+
+== ../experiments/scripts/join_try.py C5b_grey25 2.5
+                        Swiss  urban sparse  hilly forest   MAE   open | Imphal ground raised | Kerala ground raised
+alone                    6.77   8.84   2.54   8.06   7.64  4.41  +2.38 |           nan    nan |           nan    nan
+now                      5.57   7.29   1.98   6.35   6.68  3.50  +0.74 |           nan    nan |           nan    nan
+take away 0.7            5.50   7.05   1.89   6.60   6.46  3.37  +1.38 |           nan    nan |           nan    nan
+take away 0.8            5.46   7.11   1.91   6.44   6.37  3.35  +1.16 |           nan    nan |           nan    nan
+take away 0.9            5.49   7.19   1.94   6.36   6.45  3.40  +0.95 |           nan    nan |           nan    nan
+detail x 0.7             5.79   7.66   2.09   6.65   6.75  3.66  +1.23 |           nan    nan |           nan    nan
+detail x 0.8             5.70   7.53   2.05   6.53   6.70  3.59  +1.07 |           nan    nan |           nan    nan
+detail x 0.9             5.63   7.40   2.01   6.43   6.68  3.54  +0.90 |           nan    nan |           nan    nan
+blur 20 m                5.65   7.40   2.03   6.47   6.72  3.52  +1.07 |           nan    nan |           nan    nan
+blur 45 m                5.58   7.22   1.95   6.46   6.69  3.57  +0.36 |           nan    nan |           nan    nan
+blur 60 m                5.63   7.18   1.95   6.64   6.74  3.66  +0.07 |           nan    nan |           nan    nan
+heights minus 0.5 m      5.59   7.30   2.00   6.36   6.68  3.51  +0.79 |           nan    nan |           nan    nan
+heights minus 1 m        5.61   7.35   2.03   6.38   6.68  3.52  +0.88 |           nan    nan |           nan    nan
+heights minus 2 m        5.69   7.49   2.11   6.45   6.70  3.58  +1.06 |           nan    nan |           nan    nan
+under 1 m is 0           5.56   7.25   1.98   6.34   6.67  3.49  +0.69 |           nan    nan |           nan    nan
+under 2 m is 0           5.56   7.24   1.99   6.33   6.68  3.48  +0.69 |           nan    nan |           nan    nan
+x share of things        5.66   7.42   2.05   6.48   6.69  3.54  +1.01 |           nan    nan |           nan    nan
+only on things           5.59   7.28   2.03   6.35   6.70  3.50  +0.76 |           nan    nan |           nan    nan
+things, take 0.8         5.55   7.29   1.99   6.52   6.39  3.39  +1.32 |           nan    nan |           nan    nan
+trust from 1 m           5.58   7.29   2.00   6.36   6.68  3.50  +0.78 |           nan    nan |           nan    nan
+trust from 2 m           5.60   7.30   2.06   6.36   6.68  3.50  +0.85 |           nan    nan |           nan    nan
+trust from 4 m           5.68   7.46   2.19   6.40   6.69  3.56  +1.09 |           nan    nan |           nan    nan
+
+== ../experiments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_25 swiss --pixel 2.5
+ch_forest_blauen {'kinds': (399, 399, 3)}
+ch_forest_chaumont {'kinds': (399, 399, 3)}
+ch_forest_tannenberg {'kinds': (399, 399, 3)}
+ch_hilly_nesslau {'kinds': (399, 399, 3)}
+ch_hilly_reigoldswil {'kinds': (399, 399, 3)}
+ch_hilly_wattwil {'kinds': (399, 399, 3)}
+ch_sparse_diepoldsau {'kinds': (399, 399, 3)}
+ch_sparse_fontaines {'kinds': (399, 399, 3)}
+ch_sparse_therwil {'kinds': (399, 399, 3)}
+ch_urban_basel_wettstein {'kinds': (399, 399, 3)}
+ch_urban_la_chaux_de_fonds {'kinds': (399, 399, 3)}
+ch_urban_st_gallen {'kinds': (399, 399, 3)}
+
+== ../experiments/scripts/join_try.py C5b_25 2.5
+                        Swiss  urban sparse  hilly forest   MAE   open | Imphal ground raised | Kerala ground raised
+alone                    6.77   8.84   2.54   8.06   7.64  4.41  +2.38 |           nan    nan |           nan    nan
+now                      5.27   6.72   1.78   6.11   6.46  3.31  +0.02 |           nan    nan |           nan    nan
+take away 0.7            5.37   6.44   1.70   6.67   6.65  3.27  +0.89 |           nan    nan |           nan    nan
+take away 0.8            5.19   6.50   1.71   6.36   6.20  3.15  +0.60 |           nan    nan |           nan    nan
+take away 0.9            5.16   6.59   1.74   6.17   6.14  3.16  +0.31 |           nan    nan |           nan    nan
+detail x 0.7             5.48   7.19   1.90   6.34   6.49  3.44  +0.73 |           nan    nan |           nan    nan
+detail x 0.8             5.38   7.01   1.85   6.22   6.45  3.38  +0.49 |           nan    nan |           nan    nan
+detail x 0.9             5.31   6.85   1.81   6.15   6.43  3.33  +0.25 |           nan    nan |           nan    nan
+blur 20 m                5.32   6.85   1.82   6.15   6.47  3.29  +0.49 |           nan    nan |           nan    nan
+blur 45 m                5.35   6.65   1.79   6.41   6.55  3.46  -0.54 |           nan    nan |           nan    nan
+blur 60 m                5.48   6.61   1.82   6.79   6.70  3.61  -0.96 |           nan    nan |           nan    nan
+heights minus 0.5 m      5.27   6.73   1.79   6.11   6.45  3.31  +0.07 |           nan    nan |           nan    nan
+heights minus 1 m        5.29   6.78   1.82   6.11   6.45  3.31  +0.17 |           nan    nan |           nan    nan
+heights minus 2 m        5.34   6.90   1.88   6.13   6.45  3.34  +0.37 |           nan    nan |           nan    nan
+under 1 m is 0           5.26   6.69   1.78   6.11   6.46  3.31  -0.03 |           nan    nan |           nan    nan
+under 2 m is 0           5.26   6.67   1.80   6.10   6.46  3.30  -0.04 |           nan    nan |           nan    nan
+x share of things        5.34   6.88   1.83   6.20   6.45  3.32  +0.38 |           nan    nan |           nan    nan
+only on things           5.28   6.70   1.83   6.11   6.47  3.31  +0.00 |           nan    nan |           nan    nan
+things, take 0.8         5.23   6.70   1.77   6.33   6.11  3.12  +0.83 |           nan    nan |           nan    nan
+trust from 1 m           5.27   6.72   1.79   6.11   6.45  3.31  +0.05 |           nan    nan |           nan    nan
+trust from 2 m           5.28   6.72   1.84   6.12   6.45  3.30  +0.12 |           nan    nan |           nan    nan
+trust from 4 m           5.34   6.81   1.99   6.13   6.45  3.32  +0.32 |           nan    nan |           nan    nan
+
+== ../experiments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_grey swiss --grey
+ch_forest_blauen {'kinds': (2000, 2000, 3)}
+ch_forest_chaumont {'kinds': (2000, 2000, 3)}
+ch_forest_tannenberg {'kinds': (2000, 2000, 3)}
+ch_hilly_nesslau {'kinds': (2000, 2000, 3)}
+ch_hilly_reigoldswil {'kinds': (2000, 2000, 3)}
+ch_hilly_wattwil {'kinds': (2000, 2000, 3)}
+ch_sparse_diepoldsau {'kinds': (2000, 2000, 3)}
+ch_sparse_fontaines {'kinds': (2000, 2000, 3)}
+ch_sparse_therwil {'kinds': (2000, 2000, 3)}
+ch_urban_basel_wettstein {'kinds': (2000, 2000, 3)}
+
+== ../experiments/scripts/join_try.py C5b_grey
+                        Swiss  urban sparse  hilly forest   MAE   open | Imphal ground raised | Kerala ground raised
+alone                    8.18  13.12   2.74   8.55   8.30  4.56  +3.13 |           nan    nan |           nan    nan
+now                      6.79  11.15   2.03   6.55   7.43  3.63  +0.33 |           nan    nan |           nan    nan
+take away 0.7            6.87  10.56   2.00   7.17   7.77  3.68  +1.53 |           nan    nan |           nan    nan
+take away 0.8            6.70  10.71   1.99   6.82   7.28  3.50  +1.13 |           nan    nan |           nan    nan
+take away 0.9            6.67  10.91   2.00   6.61   7.17  3.48  +0.73 |           nan    nan |           nan    nan
+detail x 0.7             6.84  11.48   2.09   6.66   7.15  3.59  +1.17 |           nan    nan |           nan    nan
+detail x 0.8             6.79  11.35   2.05   6.57   7.19  3.57  +0.89 |           nan    nan |           nan    nan
+detail x 0.9             6.77  11.23   2.03   6.53   7.29  3.59  +0.61 |           nan    nan |           nan    nan
+blur 20 m                6.83  11.34   2.05   6.53   7.40  3.55  +0.84 |           nan    nan |           nan    nan
+blur 45 m                6.88  10.99   2.08   6.91   7.56  3.85  -0.25 |           nan    nan |           nan    nan
+blur 60 m                7.02  10.90   2.15   7.33   7.71  4.06  -0.69 |           nan    nan |           nan    nan
+heights minus 0.5 m      6.79  11.15   2.04   6.54   7.43  3.62  +0.37 |           nan    nan |           nan    nan
+heights minus 1 m        6.79  11.17   2.05   6.54   7.42  3.61  +0.44 |           nan    nan |           nan    nan
+heights minus 2 m        6.81  11.20   2.09   6.54   7.41  3.60  +0.59 |           nan    nan |           nan    nan
+under 1 m is 0           6.79  11.14   2.04   6.55   7.44  3.64  +0.30 |           nan    nan |           nan    nan
+under 2 m is 0           6.80  11.14   2.05   6.55   7.45  3.64  +0.28 |           nan    nan |           nan    nan
+x share of things        6.82  11.43   2.04   6.58   7.26  3.57  +0.76 |           nan    nan |           nan    nan
+only on things           6.80  11.15   2.06   6.55   7.45  3.64  +0.29 |           nan    nan |           nan    nan
+things, take 0.8         6.70  11.09   1.98   6.72   7.00  3.37  +1.41 |           nan    nan |           nan    nan
+trust from 1 m           6.79  11.15   2.04   6.55   7.43  3.62  +0.36 |           nan    nan |           nan    nan
+trust from 2 m           6.80  11.15   2.08   6.55   7.43  3.61  +0.42 |           nan    nan |           nan    nan
+trust from 4 m           6.83  11.16   2.19   6.56   7.43  3.60  +0.58 |           nan    nan |           nan    nan

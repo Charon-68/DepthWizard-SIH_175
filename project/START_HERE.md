@@ -1,0 +1,145 @@
+# DepthWizard: start here
+
+**The report for the next session. Read this first.** Written 28 December 2026, 00:40, when Shourya paused the work. The diary with every detail is `reports/PROGRESS_LOG.md`, the older start file `archive/START_HERE_2026-12-27.md`.
+
+## In one minute
+
+- **What it is:** our entry for Smart India Hackathon 2026, ISRO problem 26175. One photo from above in, heights (GeoTIFF) and an interactive 3D view out, also without internet. The app works from start to end.
+- **Online:** code https://github.com/Charon-68/DepthWizard-SIH_175, website https://charon-68.github.io/DepthWizard-SIH_175/
+- **Best network so far: C5b**, 6.3 m typical error (RMSE) against laser on 12 Swiss validation scenes. The free elevation model alone: 7.9 m.
+- **Not done:** final training, uncertainty map, final test, published model. Then the final numbers in the documents, slides, website and film.
+- **What holds us up:** finding a GPU that works. Prajna starts no jobs since 27 December, 02:53. Kaggle works, but our first training there was far too slow and failed.
+
+## First steps in the next session
+
+1. **Log in:** campus VPN on, Shourya types `ssh prajna` in the app's terminal, with password and code there, never in the chat. The Kaggle login lies on Prajna too.
+2. **Look at the Kaggle run "Height training", version 4.** It was in the queue at 00:31 on 28 December and runs without us (five hours at most, private):
+   ```
+   ssh -o BatchMode=yes prajna 'cd ~/depthwizard/kaggle; k=env/bin/kaggle; who=$($k config view | grep -i username | awk "{print \$NF}"); $k kernels status $who/height-training; $k kernels logs $who/height-training | tail -c 6000; mkdir -p back_v4; $k kernels output $who/height-training -p back_v4'
+   ```
+   - It says every 15 minutes what the GPUs, processors and programs are doing. **Find out from that why training is slow.** Expected: 2.4 s per step at most. The first run needed more than 8 s, or hung.
+   - "TOO SLOW: stopping" in the log means that the brake ended it after 45 minutes. Its state (`unfinished.pt`) is then in the output, and `train_run.py` can go on from it if that output is attached as an input.
+   - If the networks are finished: `scenes.json` and `val_scores.json` of each run go to `experiments/scores/cluster/NAME/`.
+3. **Look at the Prajna queue** (at most every half hour, Shourya): C4b2 439826, C5b1 439840, C5b2 439844. If they ran, they give the same three repeats. Do not change `~/depthwizard/code` there before they are finished.
+4. **Compare** the means of C4b and C5b with their repeats (`scripts/judge.py`). Closer than chance (0.08 m) means the simpler one, C4b.
+5. **Final training (C10)** with the winner's settings, `--lr 1e-4`, all data, `--strips splits/bad_strips.txt`, longer than 1,880 steps. Then **C11**, the uncertainty map (`--only-spread`). Free Kaggle hours left: about 23 of 30 before version 4 started, new ones on 2 January 2027, 05:30.
+
+## What was done
+
+| When | What |
+|---|---|
+| 24 and 25 December | Version 2 of the program: app, 3D view, exports, tests, documentation. Small networks S1 to S4 trained on this Mac |
+| 26 December | Prajna: 10,299 training tiles from 8 places collected and checked. Networks C1 to C9 planned and trained. Rivals and datasets looked up |
+| 27 December, night | Prajna stops starting jobs. Eight jobs without training (clean install, Windows on GitHub's computers, list of buildings, stress tests, slides, film). Website built and put online by a side chat |
+| 27 December, morning | Kaggle as backup, first run: website places with C5b, tests of joining, India, grey photos |
+| 27 December, afternoon | 81 GB of training data to Kaggle (private). First training there: six hours, nothing finished, nothing saved |
+| 28 December, 00:07 | Improved training script started. Website now shows C5b everywhere. Everything brought to GitHub |
+
+## Results so far (validation, not the final test)
+
+RMSE in metres of absolute heights, 12 Swiss validation scenes of 1 km:
+
+| | All | Urban | Sparse | Hilly | Forest |
+|---|---|---|---|---|---|
+| **Against laser** | | | | | |
+| Elevation model alone (Copernicus, 30 m) | 7.85 | 9.68 | 2.81 | 8.57 | 8.48 |
+| S4 (small, trained on the Mac) | 6.49 | 7.91 | 2.16 | 6.75 | 7.47 |
+| **C5b (large)** | **6.27** | **7.47** | **2.02** | **6.53** | **7.42** |
+| **Against SRTM, averages of its 30 m cells** | | | | | |
+| Elevation model alone | **4.28** | **3.34** | **2.30** | **5.28** | **5.37** |
+| S4 | 5.60 | 4.41 | 2.73 | 7.35 | 6.63 |
+| C5b | 5.89 | 4.52 | 2.76 | 7.80 | 7.03 |
+
+So we are closer to real heights and farther from SRTM, which shows no buildings.
+
+**All runs**, average of five errors in metres (four Swiss landscapes and Atlanta), smaller is better: C1 7.12, C2 6.92, C3 7.43, C4 failed, C4b 6.81, C4b1 6.73, **C5b 6.72**, C5 7.04, C6 6.96, C7 6.98, C8 6.91, C9 failed. C4 and C9 failed because the learning rate 5e-4 is too high for the large network.
+
+**India, C5b against laser from space** (open ground / raised things): Imphal ours 1.01 / 2.46, elevation model alone 0.70 / 3.30. Near Kochi ours 2.02 / 6.61, alone 2.07 / 7.09. So buildings and trees get better, open ground does not.
+
+**Weak spots:** things over 20 m come out too low (a 217 m tower in Basel became 44 m with the small network), India, no Cartosat photo tested, a large file (671 MB, 9 s for 1000 x 1000 pixels on this Mac, 32 s without graphics card).
+
+**Joining with the elevation model stays as it is** (measured on 27 December, log of 09:00). Mirrored looks help a little everywhere (0.03 to 0.18 m). Use them in the final test or not: decide it in the protocol before the test.
+
+## Website, film, slides
+
+- **Website:** eight places and all numbers use C5b since 28 December. How to build it: `code/website/README.md`. Online are only the light files (branch `gh-pages`, no `layers.bin` and `photo.webp`).
+- **Film** (`media/videos/DepthWizard_demo.mp4`, also on the website) still shows the older network C5. Make it again with the final model, not before.
+- **Slides** (`reports/slides/`): blank boxes for theme, team ID and team name, which Shourya fills in.
+- Small thing to mend: `Listener` in `code/website/export.py` wraps the network again for each place and gets slower. The same mistake was mended in `experiments/scripts/join_cache.py`. Test first.
+
+## Kaggle and Prajna
+
+- **Kaggle** (all scripts in `experiments/scripts/kaggle/`): the run "Height tests" is public (Shourya wants that). The two data packages are private, because their photos and heights belong to others. The run "Height training" is private, because its output holds trained networks, and publishing the model is a separate decision.
+- **Prajna:** our folder is `~/depthwizard/`. Login node: only light work. Computers with GPUs have no internet. Send jobs with `code/cluster/send.sh`, queue commands need `bash -lc`.
+- **This Mac:** no training and no networks over many photos, it freezes.
+
+## What is where
+
+Everything about DepthWizard is in this one folder, `~/Downloads/DepthWizard-SIH2026`:
+
+| Folder | What is in it | On GitHub? |
+|---|---|---|
+| `code/` | The project itself, a Git repository: branch `depthwizard/v2` of github.com/Charon-68/DepthWizard-SIH_175 (public) | Yes, all of it |
+| `data/` | Training photos and heights, laser scenes, Indian test scenes (6.8 GB). See `data/README.md` | No, too large |
+| `models/` | Trained models and downloaded starting networks. **On this Mac: `models/S4/model.safetensors`. The best one, C5b, lies on Prajna in `~/depthwizard/runs/C5b/`.** See `models/README.md` | No |
+| `experiments/` | Lab scripts, saved scores, logs, difficult test photos. See `experiments/README.md` | Scripts, scores and logs, in `project/experiments/` |
+| `reports/` | `PROGRESS_LOG.md` (diary, newest at the end), `FINAL_REPORT_DRAFT.md`, `DEMO_SCRIPT.md` (demo, backup plan, hard questions), `slides/` (six slides), `RESEARCH.md` (sources with links), `README_DRAFT.md` (what to change in the README at the end) | Yes, in `project/reports/` |
+| `media/` | The demo film, the two older explainer videos with their Blender file, and screenshots | No |
+| `website/` | The finished website. Made from `code/website/` | Yes, branch `gh-pages` |
+| `tools/` | `python/` (Python with all packages), `heavy` (runs one heavy job at a time) | No |
+| `archive/` | Logs of the first night and the restart report as first written. Not needed for the work | No |
+
+`code/data` is a link to `data/`, so every command in the documentation works from inside `code/`.
+`main` and `depthwizard/v2` on GitHub are kept the same.
+
+Start the app (opens in the browser):
+
+```bash
+cd ~/Downloads/DepthWizard-SIH2026/code && ../tools/python/bin/python -m scripts.app --model ../models/S4/model.safetensors
+```
+
+Run the tests:
+
+```bash
+cd ~/Downloads/DepthWizard-SIH2026/code && ../tools/all_tests
+```
+
+After changing this file, `reports/` or lab scripts, bring them to GitHub: `tools/copy_to_github`, then commit and push in `code/`.
+
+If this folder is moved or renamed: the lab scripts, `tools/heavy` and `tools/python/bin` contain its path and need it replaced. `code/`, `data/` and `models/` work anywhere.
+
+## Decisions already made (do not reopen without a reason)
+
+1. Network: the largest one, **Depth Anything 3 Mono-Large** (Apache 2.0), won by the rule written down before (27 December). Depth Anything V2 Small stays as reserve for weak computers. V2 Base and Large forbid commercial use.
+2. Swiss scenes in training: kept. Wide loss (delta 10): dropped. Half precision on the Mac: dropped.
+3. Surface = elevation model + detail finer than 30 m (half a cell for finer models, nothing below 4 m cells). Cubic enlargement, **to be decided again with the final model**: it helps the plain elevation model (7.97 to 7.85 m) and S2 (6.86 to 6.81), but not S4 (6.46 to 6.49), and it moves everything away from SRTM (S4 5.03 to 5.60). It is one word in `on_photo_grid`, `src/terrain.py`.
+4. Both versions are always saved, each with its score: "buildings and trees" (closer to laser) and "large shapes only" (closer to SRTM). ISRO's README says LiDAR or reference data, its FAQ says "such as SRTM or Copernicus". Nobody has asked ISRO which one it is.
+5. GAMUS pixels are 0.25 m, not the published 0.33 m.
+6. French scenes, Indian scenes, the 40 closed Kerala squares and the 150 GAMUS test tiles are **final tests: no network has been run on them.**
+
+## Later steps
+
+### 2. Before the final test
+- The rules are written in `docs/EXPERIMENTS.md`, "The final test" (26 December, before any run). Still to add there before the run: checksums of the three models, commit, and the settings that were open.
+- `COARSEST` is decided: 10 m (27 December, on validation scenes).
+- Rebuild the "with or without detail" table with the final model.
+
+### 3. Final test, once
+Old (`models/version1/v1.safetensors`) and new model together: `scripts.evaluate --split test`, `scripts.evaluate_scenes --split test --also-at ...`, `scripts.evaluate_india`, `scripts.evaluate_laser_points` (closed Kerala squares, on Prajna in `data/kerala/closed`). With 3 to 6 scenes per landscape, list every scene and give no narrow ranges.
+
+### 4. Publish and finish
+- Put the model's SHA-256 into `src/weights.py`, make the release file, give Shourya the exact publish command. **Publishing needs Shourya's yes.**
+- The edits in `reports/README_DRAFT.md`, every @@ in `reports/`, the slides (their notes say which numbers).
+- Once more with the final model: clean clone, 35 planted mistakes, bad inputs, user journeys, list of buildings, one fresh review.
+- Look at ISRO's FAQ again for new answers.
+
+### Small things still open from the reviews
+- A comparison with SRTM must be stated first where we lose (method review, point 2).
+- France: the test scene Mouthe lies 11 km from the Swiss training scene Le Brassus. Say so.
+
+## Decisions only Shourya can make
+- Publishing the model (place and files are named first).
+- Theme, team ID and team name on the slides, the stage of the hackathon and its dates.
+
+## Rules that stay
+Code, reports and lab scripts may be pushed to our own repository, `main` too (Shourya, 26 and 28 December: nothing in the project needs to be kept private). Still not in Git: passwords and keys, training data, models. No releases, published models or spending without asking. No licence for the code. Photo and heights of Joshimath are CC BY-NC: test only, never bundle. The final tests are scored once, after the protocol is written. Failing test first, one topic per commit. Never invent results, report failures too.

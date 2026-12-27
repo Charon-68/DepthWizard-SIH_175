@@ -1,0 +1,12 @@
+12 caught  zero level shifted the wrong way  (3 s)  FAILED tests/test_evaluate_scenes.py::test_scenes_are_scored_in_the_zero_level_of_the_elevation_model
+13 caught  -5 read as a real height  (2 s)  FAILED tests/test_dataset.py::test_missing_heights_are_masked_but_zero_is_kept
+14 caught  tiles with erased buildings are used  (2 s)  FAILED tests/test_check_tiles.py::test_tiles_with_erased_buildings_are_listed_and_then_left_out
+15 caught  downloaded model not checked  (2 s)  FAILED tests/test_weights.py::test_a_changed_download_is_refused_and_not_kept
+16 caught  other websites may use the local app  (9 s)  FAILED tests/test_app.py::test_other_websites_cannot_use_the_app - assert 200...
+17 caught  GeoTIFF written without coordinates  (3 s)  FAILED tests/test_terrain.py::test_written_file_opens_with_coordinates_and_the_same_heights
+18 caught  sideways phone photos stay sideways  (1 s)  FAILED tests/test_photo.py::test_a_phone_photo_is_turned_the_right_way_up - V...
+19 caught  test tiles scored a second time without asking  (2 s)  FAILED tests/test_evaluate.py::test_scores_that_were_already_made_are_not_made_again
+20 MISSED  averaged weights are not the ones saved  (16 s)  
+21 caught  3D view: heights one row off  (1 s)  FAILED tests/test_viewer.py::test_heights_come_back_within_the_step - Asserti...
+22 caught  list: x and y of the buildings swapped  (2 s)  FAILED tests/test_buildings.py::test_each_roof_is_one_entry_with_its_height_area_and_place
+10 caught

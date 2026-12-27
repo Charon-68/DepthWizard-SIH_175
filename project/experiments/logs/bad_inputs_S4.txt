@@ -1,0 +1,227 @@
+empty.jpg               0.0s STOP: empty.jpg is empty
+folder.jpg              0.0s STOP: ~/Downloads/DepthWizard-SIH2026/experiments/bad_inputs/bad/folder.jpg is a folder. Give one photo
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+roof.png                6.6s OK (1024, 1024) mean 4.9 max 25.3 empty 0% | 0 buildings | 
+text.jpg                0.1s STOP: text.jpg is not a picture that can be read. Use PNG, JPG or TIFF
+trunc.jpg               0.0s STOP: trunc.jpg is cut off or damaged
+trunc.png               0.0s STOP: trunc.png is cut off or damaged
+band4_alpha8.tif        2.2s OK (512, 512) mean 13.4 max 33.3 empty 0% | 4 buildings | 
+band4_planar8.tif       1.1s OK (512, 512) mean 13.4 max 33.3 empty 0% | 4 buildings | 
+band4_rgbn16.tif        1.1s OK (512, 512) mean 13.3 max 33.1 empty 0% | 4 buildings | 16-bit colours were stretched from 64..1864 to 0..255
+band4_rgbn8.tif         2.3s OK (512, 512) mean 13.4 max 33.3 empty 0% | 4 buildings | 
+band5_8.tif             1.7s OK (512, 512) mean 13.4 max 33.3 empty 0% | 4 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+bilevel.png             1.7s OK (512, 512) mean 0.2 max 2.0 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+black.png               0.9s OK (512, 512) mean 1.4 max 7.0 empty 0% | 0 buildings | the photo is almost one colour, so its heights mean nothing
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+c512.png                1.1s OK (512, 512) mean 13.7 max 35.0 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+cmyk.jpg                1.2s OK (512, 512) mean 13.7 max 35.0 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+dc.png                  2.4s OK (1024, 1024) mean 4.9 max 25.3 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+exif6.jpg               1.0s OK (400, 640) mean 13.1 max 35.1 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+exif_ref.png            1.0s OK (400, 640) mean 13.1 max 34.9 empty 0% | 0 buildings | 
+f32_0to1.tif            1.0s OK (512, 512) mean 14.6 max 32.2 empty 0% | 3 buildings | 32-bit colours were stretched from 0.0352941..0.913725 to 0..255
+f32_0to255.tif          1.0s OK (512, 512) mean 14.6 max 32.2 empty 0% | 3 buildings | 32-bit colours were stretched from 9..233 to 0..255
+f32_nan.tif             1.0s OK (512, 512) mean 14.5 max 32.5 empty 20% | 3 buildings | 32-bit colours were stretched from 0.0392157..0.835294 to 0..255
+f32_rgb.tif             1.0s OK (512, 512) mean 13.3 max 33.1 empty 0% | 4 buildings | 32-bit colours were stretched from 0.0313726..0.913725 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+full.jpg                2.0s OK (1024, 1024) mean 9.1 max 36.4 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+full.png                2.1s OK (1024, 1024) mean 9.0 max 36.2 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+full.tif                2.2s OK (1024, 1024) mean 9.0 max 36.2 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+full.webp               2.2s OK (1024, 1024) mean 9.1 max 36.1 empty 0% | 0 buildings | 
+geo_rgb8.tif            1.2s OK (512, 512) mean 13.4 max 33.3 empty 0% | 4 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+gradient.png            0.9s OK (512, 512) mean 0.0 max 0.2 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+grey16.png              1.0s OK (512, 512) mean 14.4 max 33.2 empty 0% | 0 buildings | 16-bit colours were stretched from 2313..59881 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+grey16.tif              1.2s OK (512, 512) mean 14.4 max 33.2 empty 0% | 0 buildings | 16-bit colours were stretched from 2313..59881 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+grey16_11bit.png        1.0s OK (512, 512) mean 14.4 max 33.2 empty 0% | 0 buildings | 16-bit colours were stretched from 72..1864 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+grey8.png               0.9s OK (512, 512) mean 14.4 max 33.5 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+i16_dem.tif             0.9s OK (512, 512) mean 14.4 max 33.2 empty 0% | 0 buildings | 16-bit colours were stretched from 72..1864 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+la.png                  1.0s OK (512, 512) mean 14.4 max 33.5 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+nodata_black.png        0.9s OK (512, 512) mean 8.6 max 35.6 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+nodata_white.png        0.9s OK (512, 512) mean 13.1 max 36.5 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+noise.png               0.9s OK (512, 512) mean 8.1 max 10.6 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+palette.png             1.0s OK (512, 512) mean 13.9 max 34.7 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+palette_trans.png       1.3s OK (512, 512) mean 13.8 max 34.4 empty 1% | 0 buildings | 
+phone.heic              0.0s STOP: phone.heic is not a picture that can be read. Use PNG, JPG or TIFF
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+rgb16_11bit.png         1.1s OK (512, 512) mean 13.7 max 34.9 empty 0% | 0 buildings | 16-bit colours were stretched from 64..1864 to 0..255
+rgb16_11bit.tif         1.1s OK (512, 512) mean 13.1 max 30.7 empty 0% | 2 buildings | 16-bit colours were stretched from 64..1864 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+rgb16_full.png          0.9s OK (512, 512) mean 13.7 max 34.9 empty 0% | 0 buildings | 16-bit colours were stretched from 2056..59881 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+rgb16_full.tif          0.9s OK (512, 512) mean 13.7 max 34.9 empty 0% | 0 buildings | 16-bit colours were stretched from 2056..59881 to 0..255
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+rgba_black.png          0.9s OK (512, 512) mean 15.0 max 38.5 empty 50% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+rgba_hidden.png         0.9s OK (512, 512) mean 15.0 max 38.5 empty 50% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+rgba_magenta.png        0.9s OK (512, 512) mean 15.0 max 38.5 empty 50% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+rgba_white.png          0.9s OK (512, 512) mean 15.0 max 38.5 empty 50% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+roof.png                0.9s OK (512, 512) mean 13.7 max 35.0 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+s1500x1000.jpg          2.4s OK (1000, 1500) mean 9.6 max 40.2 empty 0% | 0 buildings | 
+s1x1.png                0.0s STOP: the photo is too small: each side needs 32 pixels
+s1x200.png              0.0s STOP: the photo is too small: each side needs 32 pixels
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+s333x777.jpg            1.3s OK (777, 333) mean 10.0 max 35.2 empty 0% | 0 buildings | 
+s40x30.jpg              0.0s STOP: the photo is too small: each side needs 32 pixels
+s9x7.png                0.0s STOP: the photo is too small: each side needs 32 pixels
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+small100.png            1.3s OK (75, 100) mean 0.6 max 17.6 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+small150.png            1.0s OK (112, 150) mean 0.2 max 12.7 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+small200.png            0.9s OK (150, 200) mean 10.4 max 32.1 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+small256.png            0.8s OK (192, 256) mean 14.4 max 36.4 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+small64.png             0.9s OK (48, 64) mean 1.7 max 12.8 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+text.png                0.9s OK (512, 512) mean 0.3 max 1.9 empty 0% | 0 buildings | 
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = writer(
+~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+  dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+white.png               0.9s OK (512, 512) mean 0.3 max 1.2 empty 0% | 0 buildings | the photo is almost one colour, so its heights mean nothing
+$P ../experiments/scripts/bad_inputs.py  46.16s user 9.68s system 78% cpu 1:11.19 total

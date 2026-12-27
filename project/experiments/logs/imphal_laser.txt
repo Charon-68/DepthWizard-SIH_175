@@ -1,0 +1,17 @@
+1/1 photos
+all: 1728 pieces of 10 m in 1 photos
+  elevation model alone    RMSE  0.86  MAE  0.51  steady error +0.09 m
+  v1                       RMSE  2.09  MAE  1.22  steady error -0.04 m   against the elevation model +1.23 (+1.23 to +1.23)
+  S4                       RMSE  1.39  MAE  0.87  steady error -0.07 m   against the elevation model +0.53 (+0.53 to +0.53)
+
+ground: 1687 pieces of 10 m in 1 photos
+  elevation model alone    RMSE  0.70  MAE  0.45  steady error +0.14 m
+  v1                       RMSE  2.05  MAE  1.18  steady error +0.01 m   against the elevation model +1.34 (+1.34 to +1.34)
+  S4                       RMSE  1.34  MAE  0.84  steady error -0.07 m   against the elevation model +0.64 (+0.64 to +0.64)
+
+raised: 41 pieces of 10 m in 1 photos
+  elevation model alone    RMSE  3.30  MAE  2.94  steady error -1.92 m
+  v1                       RMSE  3.49  MAE  2.99  steady error -2.35 m   against the elevation model +0.19 (+0.19 to +0.19)
+  S4                       RMSE  2.65  MAE  2.22  steady error +0.20 m   against the elevation model -0.65 (-0.65 to -0.65)
+
+Saved to ../experiments/scores/imphal_laser_v1_S4.json

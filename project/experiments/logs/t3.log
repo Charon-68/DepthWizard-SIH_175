@@ -1,0 +1,65 @@
+........................................................................ [ 41%]
+........................................................................ [ 82%]
+..............................                                           [100%]
+=============================== warnings summary ===============================
+../tools/python/lib/python3.11/site-packages/rasterio/transform.py:178: 8 warnings
+tests/test_datum.py: 7 warnings
+tests/test_india.py: 53 warnings
+tests/test_laser_points.py: 5 warnings
+tests/test_photo.py: 23 warnings
+tests/test_scenes_to_tiles.py: 45 warnings
+tests/test_terrain.py: 24 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/transform.py:178: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(west, north) * Affine.scale(xsize, -ysize)
+
+tests/test_fetch_geonrw.py::test_the_archive_becomes_tiles_of_one_metre
+tests/test_fetch_geonrw.py::test_waiting_files_are_kept_on_disk_and_not_in_memory
+tests/test_fetch_geonrw.py::test_several_processes_make_the_same_tiles_as_one
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/io.py:143: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    rd = writer(
+
+tests/test_india.py: 38 warnings
+tests/test_terrain.py: 10 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:360: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    x, y = transform * (window.col_off or 0.0, window.row_off or 0.0)
+
+tests/test_india.py: 38 warnings
+tests/test_terrain.py: 10 warnings
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:361: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    return Affine.translation(
+
+tests/test_photo.py::test_sixteen_bit_colour_png_keeps_its_steps
+tests/test_terrain.py::test_a_file_without_coordinates_is_no_elevation_model
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:366: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    dataset = writer(
+
+tests/test_terrain.py::test_a_file_without_coordinates_is_no_elevation_model
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/__init__.py:356: NotGeoreferencedWarning: Dataset has no geotransform, gcps, or rpcs. The identity matrix will be returned.
+    dataset = DatasetReader(path, driver=driver, sharing=sharing, **kwargs)
+
+tests/test_terrain.py::test_copernicus_window_is_cut_joined_and_kept
+tests/test_terrain.py::test_a_tile_that_fails_is_not_replaced_by_invented_ground
+tests/test_terrain.py::test_open_sea_has_no_tile_and_is_level_zero
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/merge.py:341: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    output_transform = Affine.translation(dst_w, dst_n) * Affine.scale(
+
+tests/test_terrain.py::test_copernicus_window_is_cut_joined_and_kept
+tests/test_terrain.py::test_copernicus_window_is_cut_joined_and_kept
+tests/test_terrain.py::test_a_tile_that_fails_is_not_replaced_by_invented_ground
+tests/test_terrain.py::test_a_tile_that_fails_is_not_replaced_by_invented_ground
+tests/test_terrain.py::test_open_sea_has_no_tile_and_is_level_zero
+tests/test_terrain.py::test_open_sea_has_no_tile_and_is_level_zero
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:387: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    left, bottom = transform * (col_min, row_max)
+
+tests/test_terrain.py::test_copernicus_window_is_cut_joined_and_kept
+tests/test_terrain.py::test_copernicus_window_is_cut_joined_and_kept
+tests/test_terrain.py::test_a_tile_that_fails_is_not_replaced_by_invented_ground
+tests/test_terrain.py::test_a_tile_that_fails_is_not_replaced_by_invented_ground
+tests/test_terrain.py::test_open_sea_has_no_tile_and_is_level_zero
+tests/test_terrain.py::test_open_sea_has_no_tile_and_is_level_zero
+  ~/Downloads/DepthWizard-SIH2026/tools/python/lib/python3.11/site-packages/rasterio/windows.py:388: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    right, top = transform * (col_max, row_min)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+174 passed, 282 warnings in 49.48s

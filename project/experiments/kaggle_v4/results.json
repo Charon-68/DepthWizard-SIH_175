@@ -1,0 +1,30 @@
+{
+ "show: periments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_grey swiss --grey": [
+  0,
+  234
+ ],
+ "show: ../experiments/scripts/join_try.py C5b_grey": [
+  0,
+  19
+ ],
+ "join: riments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b swiss imphal kerala": [
+  0,
+  1115
+ ],
+ "join: ../experiments/scripts/join_fit.py C5b": [
+  0,
+  121
+ ],
+ "join: ../experiments/scripts/join_try.py C5b": [
+  0,
+  140
+ ],
+ "show: s/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_flips swiss imphal kerala --flips": [
+  0,
+  1730
+ ],
+ "show: ../experiments/scripts/join_try.py C5b_flips": [
+  0,
+  104
+ ]
+}

@@ -1,0 +1,21 @@
+forest_ch_forest_blauen
+forest_ch_forest_chaumont
+forest_ch_forest_tannenberg
+hilly_ch_hilly_nesslau
+hilly_ch_hilly_reigoldswil
+hilly_ch_hilly_wattwil
+sparse_ch_sparse_diepoldsau
+sparse_ch_sparse_fontaines
+sparse_ch_sparse_therwil
+urban_ch_urban_basel_wettstein
+urban_ch_urban_la_chaux_de_fonds
+urban_ch_urban_st_gallen
+share    0: all 11.17/6.96  forest 16.38/13.59  hilly 12.22/7.69  sparse 2.68/1.09  urban 8.63/5.46   open ground +4.54 m   against 1: +4.68 (+3.69 to +5.68)
+share 0.25: all 9.18/5.51  forest 12.75/10.14  hilly 10.18/6.24  sparse 2.38/0.98  urban 8.07/4.67   open ground +3.54 m   against 1: +2.69 (+1.98 to +3.41)
+share  0.5: all 7.55/4.29  forest 9.59/7.06  hilly 8.43/5.08  sparse 2.18/0.93  urban 7.75/4.08   open ground +2.54 m   against 1: +1.06 (+0.62 to +1.53)
+share  0.6: all 7.06/3.91  forest 8.58/6.05  hilly 7.86/4.72  sparse 2.14/0.92  urban 7.70/3.93   open ground +2.14 m   against 1: +0.57 (+0.25 to +0.92)
+share  0.7: all 6.69/3.62  forest 7.79/5.29  hilly 7.38/4.45  sparse 2.11/0.93  urban 7.68/3.83   open ground +1.74 m   against 1: +0.20 (-0.03 to +0.44)
+share  0.8: all 6.46/3.47  forest 7.31/4.89  hilly 7.03/4.27  sparse 2.10/0.94  urban 7.72/3.79   open ground +1.34 m   against 1: -0.03 (-0.17 to +0.12)
+share  0.9: all 6.39/3.48  forest 7.20/4.92  hilly 6.80/4.22  sparse 2.12/0.96  urban 7.79/3.81   open ground +0.94 m   against 1: -0.10 (-0.17 to -0.03)
+share    1: all 6.49/3.64  forest 7.46/5.35  hilly 6.73/4.30  sparse 2.16/1.00  urban 7.91/3.90   open ground +0.54 m   against 1: +0.00 (+0.00 to +0.00)
+share  1.1: all 6.74/3.92  forest 8.08/6.11  hilly 6.82/4.50  sparse 2.21/1.04  urban 8.07/4.04   open ground +0.14 m   against 1: +0.25 (+0.19 to +0.33)

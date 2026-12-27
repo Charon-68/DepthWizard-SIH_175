@@ -1,0 +1,104 @@
+Loading weights:   0%|          | 0/287 [00:00<?, ?it/s]Loading weights: 100%|██████████| 287/287 [00:00<00:00, 7232.86it/s]
+colour and texture, fitted on 126 tiles
+  error left on the training tiles: 0.25 m 6.76, 0.5 m 6.52, 1.0 m 6.57
+untouched depth network, fitted on 126 tiles
+  error left on the training tiles: 0.25 m 7.76, 0.5 m 7.57, 1.0 m 7.49
+1/72 tiles2/72 tiles3/72 tiles4/72 tiles5/72 tiles6/72 tiles7/72 tiles8/72 tiles9/72 tiles10/72 tiles11/72 tiles12/72 tiles13/72 tiles14/72 tiles15/72 tiles16/72 tiles17/72 tiles18/72 tiles19/72 tiles20/72 tiles21/72 tiles22/72 tiles23/72 tiles24/72 tiles25/72 tiles26/72 tiles27/72 tiles28/72 tiles29/72 tiles30/72 tiles31/72 tiles32/72 tiles33/72 tiles34/72 tiles35/72 tiles36/72 tiles37/72 tiles38/72 tiles39/72 tiles40/72 tiles41/72 tiles42/72 tiles43/72 tiles44/72 tiles45/72 tiles46/72 tiles47/72 tiles48/72 tiles49/72 tiles50/72 tiles51/72 tiles52/72 tiles53/72 tiles54/72 tiles55/72 tiles56/72 tiles57/72 tiles58/72 tiles59/72 tiles60/72 tiles61/72 tiles62/72 tiles63/72 tiles64/72 tiles65/72 tiles66/72 tiles67/72 tiles68/72 tiles69/72 tiles70/72 tiles71/72 tiles72/72 tiles1/12 scenes2/12 scenes3/12 scenes4/12 scenes5/12 scenes6/12 scenes7/12 scenes8/12 scenes9/12 scenes10/12 scenes11/12 scenes12/12 scenesval: 72 tiles. Errors in metres, lower is better.
+
+RMSE                                         all tiles                    CH                    DC                   NYC                   PHL
+0 m everywhere                   11.40 (9.51 to 13.05)13.46 (10.32 to 16.17) 12.67 (8.43 to 16.63)  9.96 (7.39 to 12.35)   3.59 (3.04 to 4.13)
+same height everywhere            9.64 (8.21 to 10.98) 11.38 (9.02 to 13.46) 10.49 (6.77 to 13.89)   8.01 (6.10 to 9.85)   4.56 (4.42 to 4.68)
+average of the true class         8.78 (7.37 to 10.08) 11.38 (9.02 to 13.46)  7.97 (4.73 to 10.79)   5.62 (4.15 to 7.02)   4.02 (3.37 to 4.61)
+the same, per city                 8.54 (7.15 to 9.80) 11.38 (9.02 to 13.46)   7.22 (5.04 to 9.30)   5.59 (4.14 to 6.96)   2.41 (2.01 to 2.81)
+colour and texture                 8.09 (6.93 to 9.09)  9.56 (7.46 to 11.36)   8.33 (6.74 to 9.97)   7.08 (5.80 to 8.32)   4.13 (3.58 to 4.71)
+untouched depth network            8.77 (7.67 to 9.81) 10.15 (8.30 to 11.78)  9.74 (6.90 to 12.47)   7.47 (6.17 to 8.70)   4.55 (3.90 to 5.29)
+its best case                      6.73 (5.89 to 7.50)   7.93 (6.34 to 9.34)   6.71 (5.70 to 7.81)   6.53 (5.47 to 7.46)   2.85 (2.40 to 3.27)
+S4                                 5.24 (4.37 to 6.09)   6.27 (4.65 to 7.83)   4.85 (3.90 to 5.74)   5.03 (4.05 to 5.94)   2.54 (1.99 to 3.07)
+
+RMSE, all tiles                        all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                       11.40            9.74           15.85            2.45            0.61            6.66           14.95           28.73
+same height everywhere                9.64            6.38           12.32            5.10            4.88            2.35           10.04           23.88
+average of the true class             8.78            5.82            9.97            2.33            4.12            4.05            8.33           22.09
+the same, per city                    8.54            5.75            8.68            2.28            3.85            4.46            8.30           21.41
+colour and texture                    8.09            6.61            9.12            5.12            4.68            3.89            7.91           19.20
+untouched depth network               8.77            6.38           11.25            4.95            4.85            2.91            9.37           21.02
+its best case                         6.73            5.38            7.79            4.24            4.82            4.86            7.88           13.15
+S4                                    5.24            4.20            6.59            2.36            2.97            4.77            6.35           10.84
+
+MAE, all tiles                         all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                        6.19            7.88           12.37            0.55            0.21            6.37           14.68           27.76
+same height everywhere                7.03            4.02            8.97            4.92            4.85            1.94            9.62           22.70
+average of the true class             5.62            4.23            7.97            0.91            3.03            3.41            7.15           20.61
+the same, per city                    5.44            4.26            6.89            0.90            2.87            3.49            7.15           19.73
+colour and texture                    5.48            4.75            7.14            4.19            3.55            3.06            6.91           17.42
+untouched depth network               6.46            4.22            8.49            4.49            4.54            2.35            8.77           19.66
+its best case                         4.60            4.08            6.13            2.98            3.24            3.70            6.80           10.46
+S4                                    2.72            2.76            5.10            0.95            1.09            3.46            5.16            7.44
+
+bias, all tiles                        all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                       -6.19           -7.88          -12.37           -0.55           -0.21           -6.37          -14.68          -27.76
+same height everywhere               -1.14           -2.83           -7.31            4.51            4.85           -1.31           -9.62          -22.70
+average of the true class            -1.20            1.04           -1.03            0.05            2.94            1.89           -7.06          -20.61
+the same, per city                   -1.15            1.10           -0.80            0.09            2.78            1.71           -6.49          -19.73
+colour and texture                   -0.72           -1.70           -3.96            3.95            3.51            0.01           -6.51          -17.42
+untouched depth network              -0.88           -3.30           -6.69            4.02            4.54           -1.43           -8.75          -19.66
+its best case                         0.06           -2.57           -3.77            2.63            3.19           -0.64           -4.90           -9.79
+S4                                   -0.34           -0.51           -1.43            0.46            0.96            0.41           -1.59           -6.79
+
+S4 against the same, per city: change in RMSE (below zero is better)
+  all tiles   -3.30  (-4.20 to -2.41)
+  CH          -5.11  (-6.53 to -3.66)
+  DC          -2.37  (-3.82 to -1.04)
+  NYC         -0.56  (-1.26 to +0.02)
+  PHL         +0.13  (-0.11 to +0.36)
+
+S4 against its best case: change in RMSE (below zero is better)
+  all tiles   -1.49  (-1.77 to -1.25)
+  CH          -1.66  (-2.13 to -1.25)
+  DC          -1.86  (-2.45 to -1.23)
+  NYC         -1.51  (-1.85 to -1.17)
+  PHL         -0.31  (-0.57 to -0.09)
+
+val: 12 scenes. RMSE / mean error in metres / correlation (the average of the scenes)
+
+against laser                                 all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   7.85 / 4.75 / 0.93      8.48 / 6.34 / 0.99      8.57 / 5.42 / 0.99      2.81 / 1.17 / 0.89      9.68 / 6.07 / 0.83
+colour and texture                      7.74 / 4.77 / 0.92      8.34 / 6.24 / 0.99      8.47 / 5.45 / 0.99      2.82 / 1.57 / 0.89      9.52 / 5.82 / 0.83
+untouched depth network                 7.66 / 4.59 / 0.93      8.36 / 6.23 / 0.99      8.24 / 5.14 / 0.99      2.71 / 1.14 / 0.90      9.45 / 5.85 / 0.84
+S4                                      6.49 / 3.64 / 0.95      7.47 / 5.36 / 0.99      6.75 / 4.32 / 0.99      2.16 / 1.00 / 0.93      7.91 / 3.90 / 0.88
+
+against SRTM                                  all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   4.28 / 3.06 / 0.95      5.37 / 4.07 / 1.00      5.28 / 3.97 / 1.00      2.30 / 1.72 / 0.87      3.34 / 2.46 / 0.94
+colour and texture                      4.63 / 3.35 / 0.94      5.71 / 4.39 / 1.00      5.77 / 4.42 / 1.00      2.55 / 1.85 / 0.84      3.63 / 2.70 / 0.93
+untouched depth network                 4.42 / 3.16 / 0.95      5.46 / 4.15 / 1.00      5.56 / 4.20 / 1.00      2.34 / 1.74 / 0.87      3.44 / 2.53 / 0.93
+S4                                      5.60 / 4.03 / 0.93      6.63 / 5.19 / 0.99      7.35 / 5.68 / 0.99      2.73 / 1.93 / 0.84      4.41 / 3.29 / 0.90
+
+above ground                                  all scenes                forest                 hilly                sparse                 urban
+colour and texture                      9.56 / 5.91 / 0.51     11.09 / 8.41 / 0.57     11.59 / 6.93 / 0.63      3.63 / 2.31 / 0.52      9.76 / 5.99 / 0.31
+untouched depth network                10.15 / 7.52 / 0.47     12.17 /10.03 / 0.42     11.49 / 8.61 / 0.76      5.63 / 5.26 / 0.37     10.00 / 6.19 / 0.34
+S4                                      6.27 / 3.09 / 0.79      7.50 / 5.26 / 0.73      6.00 / 3.23 / 0.89      2.18 / 0.62 / 0.81      7.76 / 3.26 / 0.71
+
+against the elevation model (consistency, not accuracy)            all scenes                forest                 hilly                sparse                 urban
+colour and texture                      1.23 / 0.88 / 0.99      1.19 / 0.89 / 1.00      1.57 / 1.17 / 1.00      0.86 / 0.59 / 0.96      1.17 / 0.89 / 0.99
+untouched depth network                 0.55 / 0.38 / 1.00      0.55 / 0.41 / 1.00      0.68 / 0.50 / 1.00      0.25 / 0.15 / 1.00      0.61 / 0.46 / 1.00
+S4                                      2.57 / 1.74 / 0.98      2.79 / 2.09 / 1.00      3.42 / 2.52 / 1.00      1.11 / 0.55 / 0.96      2.39 / 1.79 / 0.98
+
+steady error by true height above ground (below zero: guessed too low)
+colour and texture                under 3 m: +2.4, 3 to 10 m: -0.2, 10 to 20 m: -6.7, 20 m and taller: -18.6
+untouched depth network           under 3 m: +4.7, 3 to 10 m: -0.7, 10 to 20 m: -8.3, 20 m and taller: -19.5
+S4                                under 3 m: +0.8, 3 to 10 m: +1.9, 10 to 20 m: +0.2, 20 m and taller: -7.0
+
+S4 against elevation model alone, laser: change in RMSE (below zero is better)
+  all scenes  -1.36  (-1.63 to -1.14)
+  forest      -1.01  (-1.38 to -0.65)
+  hilly       -1.82  (-2.64 to -1.24)
+  sparse      -0.65  (-0.82 to -0.54)
+  urban       -1.77  (-2.37 to -1.41)
+
+S4 against untouched depth network, laser: change in RMSE (below zero is better)
+  all scenes  -1.17  (-1.42 to -0.95)
+  forest      -0.89  (-1.23 to -0.52)
+  hilly       -1.49  (-2.24 to -0.99)
+  sparse      -0.55  (-0.68 to -0.46)
+  urban       -1.54  (-2.26 to -1.12)
+../tools/heavy ../tools/python/bin/python -m scripts.evaluate_simple   --mode  332.29s user 117.35s system 68% cpu 10:58.41 total

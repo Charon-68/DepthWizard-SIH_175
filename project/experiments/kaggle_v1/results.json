@@ -1,0 +1,58 @@
+{
+ "show: -m website.export --model /tmp/work/runs/C5b/model.safetensors": [
+  0,
+  134
+ ],
+ "join: riments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b swiss imphal kerala": [
+  -9,
+  282
+ ],
+ "join: ../experiments/scripts/join_fit.py C5b": [
+  1,
+  30
+ ],
+ "join: ../experiments/scripts/join_try.py C5b": [
+  0,
+  18
+ ],
+ "show: -every 1000 --save-every 1000 --no-half --pieces 2 --out /tmp/work/runs/speed_long_numbers": [
+  0,
+  255
+ ],
+ "join: pts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_grey25 swiss --grey --pixel 2.5": [
+  0,
+  207
+ ],
+ "join: ../experiments/scripts/join_try.py C5b_grey25 2.5": [
+  0,
+  4
+ ],
+ "show: te-every 1000 --save-every 1000 --half --pieces 2 --out /tmp/work/runs/speed_short_numbers": [
+  0,
+  322
+ ],
+ "join: iments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_25 swiss --pixel 2.5": [
+  0,
+  193
+ ],
+ "join: ../experiments/scripts/join_try.py C5b_25 2.5": [
+  0,
+  4
+ ],
+ "join: periments/scripts/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_grey swiss --grey": [
+  -9,
+  181
+ ],
+ "join: ../experiments/scripts/join_try.py C5b_grey": [
+  0,
+  27
+ ],
+ "show: s/join_cache.py /tmp/work/runs/C5b/model.safetensors C5b_flips swiss imphal kerala --flips": [
+  -9,
+  315
+ ],
+ "show: ../experiments/scripts/join_try.py C5b_flips": [
+  0,
+  23
+ ]
+}
