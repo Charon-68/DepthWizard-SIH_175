@@ -11,6 +11,7 @@ from PIL import Image
 
 from src.height_model import HeightModel
 from website.export import Listener, Pack, colours, gain, sky
+from website.shrink import read_layer, shrink
 
 SCENES = json.loads((Path(__file__).parents[1] / "website/scenes.json").read_text("utf-8"))
 
@@ -109,3 +110,36 @@ def test_each_place_names_its_source_and_licence():
     for name, scene in SCENES.items():
         assert "CC BY" in scene["credit"] or "swisstopo" in scene["credit"], name
         assert "NC" not in scene["credit"], f"{name} may not be published"
+
+
+def test_light_files_keep_the_heights_and_leave_out_what_follows_from_the_rest(tmp_path):
+    rng = np.random.default_rng(0)
+    above = rng.uniform(0, 30, (40, 60))
+    coarse, low = rng.uniform(100, 300, (40, 60)), rng.uniform(0, 5, (40, 60))
+    laser = above + 200
+    laser[3, 4] = np.nan
+    pack = Pack()
+    made = {"above": above, "surface": above + coarse - low, "coarse": coarse, "low": low}
+    for name, values in {**made, "laser": laser}.items():
+        pack.heights(name, values)
+    pack.picture("sky", rng.uniform(0, 1, (40, 60)))
+    (tmp_path / "layers.bin").write_bytes(b"".join(pack.parts))
+    Image.fromarray(rng.integers(0, 255, (90, 90, 3), np.uint8)).save(tmp_path / "photo.webp")
+    (tmp_path / "scene.json").write_text(json.dumps({"layers": pack.where, "title": "x"}))
+    shrink(tmp_path)
+    shrink(tmp_path)  # a second time changes nothing
+    about = json.loads((tmp_path / "scene.json").read_text())
+    assert about["layers"] == pack.where  # the full files stay as they are
+    light, packed = about["light"], (tmp_path / "light.bin").read_bytes()
+    assert "surface" not in light["layers"]
+    for name, values in (("above", above), ("coarse", coarse), ("laser", laser)):
+        np.testing.assert_allclose(read_layer(packed, light["layers"][name]), values, atol=0.0075)
+    assert light["layers"]["sky"]["shape"] == [20, 30]
+    assert light["bytes"] == len(packed) + (tmp_path / "light.webp").stat().st_size
+    # Phones draw every second row and column, so they get no more than that.
+    phone, packed = about["phone"], (tmp_path / "phone.bin").read_bytes()
+    np.testing.assert_allclose(
+        read_layer(packed, phone["layers"]["above"]), above[::2, ::2], atol=0.0075
+    )
+    assert phone["layers"]["sky"]["shape"] == [10, 15]
+    assert phone["bytes"] < light["bytes"]

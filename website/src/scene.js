@@ -1,15 +1,12 @@
 import {
-  BufferAttribute, BufferGeometry, BoxGeometry, ClampToEdgeWrapping, DataTexture, DataUtils, DoubleSide,
-  FloatType, GLSL3, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter,
-  LinearMipmapLinearFilter, Mesh, NearestFilter, PerspectiveCamera, PlaneGeometry, RGBAFormat,
-  RawShaderMaterial, Scene, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, WebGLRenderer,
-  WebGLRenderTarget, Color,
+  BufferAttribute, BufferGeometry, BoxGeometry, ClampToEdgeWrapping, Color, DataTexture, DoubleSide, FloatType,
+  GLSL3, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter,
+  Mesh, NearestFilter, PerspectiveCamera, PlaneGeometry, RGBAFormat, RGFormat, RawShaderMaterial, RedFormat, Scene,
+  SRGBColorSpace, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
 } from "three";
-import { Surface, blurred, sharpened } from "../../viewer/src/surface.js";
-import { halved, scanOrder } from "./data.js";
+import { half } from "./prepare.js";
 import { BLOCKS, CEILING, FLOOR, SHEET } from "./shaders.js";
 
-const JUMP = 1.1; // metres: a larger step between neighbours becomes a wall
 const HAZE = new Color("#e6edef");
 const MARK = new Color("#c80f73");
 // From low to high. Used for the height above ground and for the elevation model.
@@ -24,128 +21,87 @@ function table() {
     const c = colours[k].clone().lerp(colours[k + 1], x - k);
     data.set([c.r, c.g, c.b, 1], 4 * i);
   }
-  return grid(data, 256, 1);
+  return grid(Uint16Array.from(data, half), 256, 1);
 }
 
-// Numbers as a texture: `data` holds four for each cell. North is the first row, at v = 0.
-function grid(data, columns, rows, full = false, filter = LinearFilter) {
-  const stored = full ? data : Uint16Array.from(data, (v) => DataUtils.toHalfFloat(
-    Math.max(-65000, Math.min(65000, v))));
-  const texture = new DataTexture(stored, columns, rows, RGBAFormat, full ? FloatType : HalfFloatType);
-  texture.minFilter = texture.magFilter = filter;
-  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-function picture({ planes, shape: [bands, rows, columns] }, sharp) {
-  const data = new Uint8Array(rows * columns * 4).fill(255);
-  for (let i = 0; i < rows * columns; i++) {
-    for (let b = 0; b < bands; b++) data[4 * i + b] = planes[b * rows * columns + i];
-  }
-  const texture = new DataTexture(data, columns, rows, RGBAFormat);
+// Numbers as a texture. North is the first row, at v = 0. The copy in the memory of the page is let
+// go as soon as the graphics card has its own.
+function grid(data, columns, rows, format = RGBAFormat, filter = LinearFilter) {
+  const type = data instanceof Uint8Array ? UnsignedByteType : data instanceof Uint16Array ? HalfFloatType : FloatType;
+  const texture = new DataTexture(data, columns, rows, format, type);
   texture.minFilter = LinearFilter;
-  texture.magFilter = sharp ? NearestFilter : LinearFilter;
+  texture.magFilter = filter;
+  texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+  texture.unpackAlignment = 1;
   texture.needsUpdate = true;
+  texture.onUpdate = () => { texture.image = { data: null, width: columns, height: rows }; };
   return texture;
 }
 
-const flatNumbers = (layer) => ({ ...layer, heights: Float32Array.from(layer.heights,
-  (v) => (Number.isNaN(v) ? 0 : v)) });
-
-// Slope to the east and south. A jump is a wall, not a slope.
-function slopes(heights, rows, columns, cell, jump) {
-  const [east, south] = [new Float32Array(heights.length), new Float32Array(heights.length)];
-  const step = (a, b) => (Math.abs(b - a) <= jump ? b - a : 0);
-  for (let r = 0, i = 0; r < rows; r++) {
-    for (let c = 0; c < columns; c++, i++) {
-      east[i] = ((c ? step(heights[i - 1], heights[i]) : 0)
-        + (c < columns - 1 ? step(heights[i], heights[i + 1]) : 0)) / (2 * cell);
-      south[i] = ((r ? step(heights[i - columns], heights[i]) : 0)
-        + (r < rows - 1 ? step(heights[i], heights[i + columns]) : 0)) / (2 * cell);
-    }
-  }
-  return [blurred(east, rows, columns, 1), blurred(south, rows, columns, 1)];
+function buffer(data, size, Kind = BufferAttribute) {
+  return new Kind(data, size).onUpload(function gone() { this.array = null; });
 }
 
-// One surface that can rise: ours, or the one of the laser.
 class Sheet {
-  constructor(stage, above, terrain, { sharpen, size }) {
-    const { rows, columns } = above;
-    const [down, across] = [size[1] / rows, size[0] / columns];
-    this.size = size;
-    const tiles = sharpen ? sharpened(above, down, across) : above;
-    const lines = (count, step) => Float32Array.from({ length: count + 1 }, (_, i) => i * step);
-    const surface = new Surface({ heights: tiles.heights, rows, columns },
-      { down: lines(rows, down), across: lines(columns, across) }, JUMP * Math.max(1, across), -1);
-    this.geometry = this.build(surface, terrain, rows, columns);
-
-    const count = rows * columns;
-    const [a, b] = slopes(tiles.heights, rows, columns, across, JUMP * Math.max(1, across));
-    const [c, d] = slopes(terrain, rows, columns, across, 1e9);
-    const [facing, levels, only] = [0, 0, 0].map(() => new Float32Array(4 * count));
-    this.highest = 0;
-    this.top = 0;
-    for (let i = 0; i < count; i++) {
-      const h = Number.isNaN(tiles.heights[i]) ? 0 : tiles.heights[i];
-      facing.set([a[i] || 0, b[i] || 0, c[i] || 0, d[i] || 0], 4 * i);
-      levels.set([h, terrain[i], 0, 1], 4 * i);
-      only[4 * i] = h;
-      this.highest = Math.max(this.highest, h + terrain[i]);
-      this.top = Math.max(this.top, h);
-    }
-    this.tiles = { heights: tiles.heights, terrain, rows, columns };
-    this.facing = grid(facing, columns, rows);
-    this.levels = grid(levels, columns, rows, stage.fine);
-    this.above = grid(only, columns, rows);
-    this.ceiling = new WebGLRenderTarget(columns, rows, { type: stage.fine ? FloatType : HalfFloatType,
-      format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
-  }
-
-  build(surface, terrain, rows, columns) {
-    const corners = surface.levels.length;
-    const walls = surface.wallPlaces.length / 4;
-    const cell = new Float32Array(2 * (corners + walls));
-    const level = new Float32Array(2 * (corners + walls));
-    const wall = new Int8Array(4 * (corners + walls));
-    const ground = (x, y) => { // between the four cells around a place
-      const [px, py] = [x - 0.5, y - 0.5];
-      const [c, r] = [Math.floor(px), Math.floor(py)];
-      const at = (i, j) => terrain[Math.min(rows - 1, Math.max(0, j)) * columns
-        + Math.min(columns - 1, Math.max(0, i))];
-      const [u, v] = [px - c, py - r];
-      return (at(c, r) * (1 - u) + at(c + 1, r) * u) * (1 - v)
-        + (at(c, r + 1) * (1 - u) + at(c + 1, r + 1) * u) * v;
-    };
-    for (let i = 0; i < corners; i++) {
-      const [x, y] = [surface.cells[2 * i], surface.cells[2 * i + 1]];
-      cell[2 * i] = x; cell[2 * i + 1] = y;
-      level[2 * i] = surface.levels[i]; level[2 * i + 1] = ground(x, y);
-      wall[4 * i] = -1;
-    }
-    for (let i = 0; i < walls; i++) {
-      const j = corners + i;
-      const [x, y, h] = surface.wallPlaces.subarray(4 * i, 4 * i + 3);
-      const [side, cut] = [surface.wallKinds[4 * i], surface.wallKinds[4 * i + 1]];
-      cell[2 * j] = x; cell[2 * j + 1] = y;
-      level[2 * j] = h; level[2 * j + 1] = ground(x, y);
-      wall.set([side, cut && i % 4 > 1 ? 1 : 0, cut, 0], 4 * j);
-    }
-    const index = new Uint32Array(surface.faces.length + surface.wallFaces.length);
-    index.set(surface.faces);
-    for (let i = 0; i < surface.wallFaces.length; i++) {
-      index[surface.faces.length + i] = surface.wallFaces[i] + corners;
-    }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("cell", new BufferAttribute(cell, 2));
-    geometry.setAttribute("level", new BufferAttribute(level, 2));
-    geometry.setAttribute("wall", new BufferAttribute(wall, 4));
-    geometry.setIndex(new BufferAttribute(index, 1));
-    return geometry;
+  constructor(ready, fine) {
+    const { rows, columns, cell, level, wall, index } = ready;
+    this.geometry = new BufferGeometry();
+    this.geometry.setAttribute("cell", buffer(cell, 2));
+    this.geometry.setAttribute("level", buffer(level, 2));
+    this.geometry.setAttribute("wall", buffer(wall, 4));
+    this.geometry.setIndex(new BufferAttribute(index, 1));
+    [this.highest, this.top] = [ready.highest, ready.top];
+    this.tiles = { heights: ready.heights, terrain: ready.terrain, rows, columns };
+    this.facing = grid(ready.facing, columns, rows);
+    this.levels = grid(ready.levels, columns, rows, RGFormat);
+    this.above = grid(ready.above, columns, rows, RedFormat);
+    this.ceiling = new WebGLRenderTarget(columns, rows, { type: fine ? FloatType : HalfFloatType,
+      format: RedFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+    this.bytes = cell.byteLength + level.byteLength + wall.byteLength + index.byteLength + rows * columns * 22;
   }
 
   free() {
     for (const thing of [this.geometry, this.facing, this.levels, this.above, this.ceiling]) thing.dispose();
+  }
+}
+
+// Everything the graphics card holds for one place.
+class Model {
+  constructor(about, photo, ready, renderer, fine) {
+    Object.assign(this, { about, size: ready.size, base: ready.base, rows: ready.rows, columns: ready.columns });
+    this.sheet = new Sheet(ready.sheet, fine);
+    this.laser = ready.laser ? new Sheet(ready.laser, fine) : null;
+    this.order = grid(ready.order, 128, 128, RedFormat);
+    const texture = this.photo = new Texture(photo);
+    texture.flipY = false;
+    texture.colorSpace = SRGBColorSpace;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    texture.needsUpdate = true;
+    const picture = ({ data, rows, columns }, filter) => grid(data, columns, rows, RGBAFormat, filter);
+    this.pictures = { patches: picture(ready.pictures.patches, NearestFilter), sky: picture(ready.pictures.sky) };
+    if (ready.pictures.kinds) this.pictures.kinds = picture(ready.pictures.kinds);
+    if (ready.difference) this.pictures.difference = grid(ready.difference, this.columns, this.rows, RedFormat);
+    if (ready.blocks) {
+      const { each, low, high, columns, rows } = ready.blocks;
+      const box = new BoxGeometry(1, 1, 1);
+      const geometry = new InstancedBufferGeometry();
+      geometry.index = box.index;
+      geometry.setAttribute("position", box.getAttribute("position"));
+      geometry.setAttribute("normal", box.getAttribute("normal"));
+      geometry.setAttribute("block", new InstancedBufferAttribute(each, 3));
+      this.blocks = { geometry, low, high, count: [columns, rows] };
+    }
+    this.bytes = this.sheet.bytes + (this.laser?.bytes ?? 0) + photo.width * photo.height * 5.4;
+    // Handing over is split into steps, so that none of them takes longer than a picture or two.
+    const all = (thing) => [thing.facing, thing.levels, thing.above];
+    this.waiting = [this.photo, ...all(this.sheet), ...(this.laser ? all(this.laser) : []), this.order,
+      ...Object.values(this.pictures), this.sheet.geometry, this.laser?.geometry].filter(Boolean);
+  }
+
+  free() {
+    for (const thing of [this.sheet, this.laser]) thing?.free();
+    for (const thing of [this.photo, this.order, this.blocks?.geometry, ...Object.values(this.pictures)]) thing?.dispose();
   }
 }
 
@@ -198,105 +154,71 @@ export class Stage {
       { depthTest: false, depthWrite: false }));
     this.light.frustumCulled = false;
     this.lights.add(this.light);
+    this.probe = new Mesh(new BufferGeometry(), sheet());
+    this.probe.frustumCulled = false;
+    this.trial = new Scene();
+    this.trial.add(this.probe);
+    this.point = new WebGLRenderTarget(1, 1);
+    this.renderer.compile(this.scene, this.camera); // while the first place is still on its way
+    this.renderer.compile(this.lights, this.camera);
   }
 
-  load({ about, photo, layers }, small = false) {
-    this.free();
-    const make = (layer) => flatNumbers(small ? halved(layer) : layer);
-    const size = about.size_m;
-    const above = make(layers.above);
-    const { rows, columns } = above;
-    const count = rows * columns;
-    let terrain = new Float32Array(count);
-    this.base = 0;
-    if (layers.coarse) {
-      const [coarse, low, surface] = [layers.coarse, layers.low, layers.surface].map(make);
-      this.base = surface.heights.reduce((a, b) => Math.min(a, b), Infinity);
-      terrain = coarse.heights.map((v, i) => v - low.heights[i] - this.base);
-    }
-    this.about = about;
-    this.width = Math.max(...size);
-    this.sheet = new Sheet(this, above, terrain, { sharpen: true, size });
-    const { shared } = this;
-    shared.uSize.value.set(...size);
-    const order = scanOrder(about.windows);
-    const spread = new Float32Array(order.length * 4);
-    order.forEach((v, i) => { spread[4 * i] = v; });
-    this.order = shared.uOrder.value = grid(spread, 128, 128);
+  model(about, photo, ready) {
+    return new Model(about, photo, ready, this.renderer, this.fine);
+  }
 
-    const texture = this.photo = new Texture(photo);
-    texture.flipY = false;
-    texture.colorSpace = SRGBColorSpace;
-    texture.minFilter = LinearMipmapLinearFilter;
-    texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    texture.needsUpdate = true;
-    this.pictures = { patches: picture(layers.patches, true), sky: picture({ planes: layers.sky.planes,
-      shape: [1, ...layers.sky.shape] }) };
-    if (layers.kinds) this.pictures.kinds = picture(layers.kinds);
-
-    if (layers.laser) {
-      const laser = make(layers.laser);
-      const heights = laser.heights.map((v, i) => (Number.isNaN(layers.laser.heights[i]) ? 0
-        : v - this.base));
-      this.laser = new Sheet(this, { heights, rows, columns }, new Float32Array(count),
-        { sharpen: false, size });
-      const ours = make(layers.surface);
-      const off = new Float32Array(4 * count);
-      for (let i = 0; i < count; i++) off[4 * i] = ours.heights[i] - this.base - heights[i];
-      this.pictures.difference = grid(off, columns, rows);
+  // Gives the graphics card one more part of a place. False when it has everything.
+  handOver(model) {
+    const thing = model.waiting.shift();
+    if (!thing) return false;
+    if (thing.isTexture) this.renderer.initTexture(thing);
+    else {
+      // Shapes are only taken over when they are drawn: here one triangle, on a target of one point.
+      this.probe.geometry = thing;
+      const { start, count } = thing.drawRange;
+      thing.setDrawRange(0, 3);
+      this.renderer.setRenderTarget(this.point);
+      this.renderer.render(this.trial, this.camera);
+      this.renderer.setRenderTarget(null);
+      thing.setDrawRange(start, count);
     }
-    for (const [mesh, sheet] of [[this.ours, this.sheet], [this.theirs, this.laser]]) {
-      if (!sheet) continue;
-      mesh.geometry = sheet.geometry;
+    if (thing === model.photo) {
+      const { width, height } = thing.image;
+      thing.image.close?.();
+      thing.image = { width, height };
+    }
+    return true;
+  }
+
+  use(model) {
+    while (this.handOver(model));
+    const { about, sheet, laser, pictures, blocks, size } = model;
+    Object.assign(this, { about, sheet, laser, base: model.base, width: Math.max(...size), highest: sheet.highest,
+      hasBlocks: Boolean(blocks), lit: null });
+    this.shared.uSize.value.set(...size);
+    this.shared.uOrder.value = model.order;
+    for (const [mesh, from] of [[this.ours, sheet], [this.theirs, laser]]) {
+      if (!from) continue;
+      mesh.geometry = from.geometry;
       const u = mesh.material.uniforms;
-      u.uCells.value.set(columns, rows);
-      u.uPhoto.value = texture;
+      u.uCells.value.set(model.columns, model.rows);
+      u.uPhoto.value = model.photo;
       u.uGain.value = about.gain ?? 1.4;
-      u.uPatches.value = this.pictures.patches;
-      u.uKinds.value = this.pictures.kinds ?? this.pictures.patches;
-      u.uSky.value = this.pictures.sky;
-      u.uFacing.value = sheet.facing;
-      u.uCeiling.value = sheet.ceiling.texture;
-      u.uAbove.value = this.sheet.above;
-      u.uDifference.value = this.pictures.difference ?? this.order;
+      u.uPatches.value = pictures.patches;
+      u.uKinds.value = pictures.kinds ?? pictures.patches;
+      u.uSky.value = pictures.sky;
+      u.uFacing.value = from.facing;
+      u.uCeiling.value = from.ceiling.texture;
+      u.uAbove.value = sheet.above;
+      u.uDifference.value = pictures.difference ?? model.order;
       u.uTop.value.set(Math.max(8, about.above_max), 0);
     }
-    if (layers.blocks) this.loadBlocks(layers.blocks);
-    this.highest = this.sheet.highest;
-    this.lit = null;
-  }
-
-  loadBlocks({ heights, rows, columns }) {
-    const box = new BoxGeometry(1, 1, 1);
-    const geometry = new InstancedBufferGeometry();
-    geometry.index = box.index;
-    geometry.setAttribute("position", box.getAttribute("position"));
-    geometry.setAttribute("normal", box.getAttribute("normal"));
-    const each = new Float32Array(rows * columns * 3);
-    let [low, high] = [Infinity, -Infinity];
-    heights.forEach((h, i) => {
-      const y = h - this.base;
-      each.set([i % columns, Math.floor(i / columns), y], 3 * i);
-      [low, high] = [Math.min(low, y), Math.max(high, y)];
-    });
-    geometry.setAttribute("block", new InstancedBufferAttribute(each, 3));
-    this.blocks.geometry = geometry;
-    const u = this.blocks.material.uniforms;
-    u.uCount.value.set(columns, rows);
-    u.uRange.value.set(low, high);
-    this.blockTop = high;
-    this.hasBlocks = true;
-  }
-
-  free() {
-    this.sheet?.free();
-    this.laser?.free();
-    this.photo?.dispose();
-    this.order?.dispose();
-    for (const texture of Object.values(this.pictures ?? {})) texture.dispose();
-    if (this.hasBlocks) this.blocks.geometry.dispose();
-    this.sheet = this.laser = this.photo = null;
-    this.hasBlocks = false;
+    if (blocks) {
+      this.blocks.geometry = blocks.geometry;
+      this.blocks.material.uniforms.uCount.value.set(...blocks.count);
+      this.blocks.material.uniforms.uRange.value.set(blocks.low, blocks.high);
+      this.blockTop = blocks.high;
+    }
   }
 
   resize(width, height, ratio) {

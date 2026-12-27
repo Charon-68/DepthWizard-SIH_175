@@ -5,35 +5,76 @@ async function inflated(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// Two planes, high and low bytes, of whole numbers. 0 is "no height here".
-export function heightsOf(planes, { shape: [, rows, columns], low, step }) {
+// Two planes, high and low bytes, of whole numbers. With `delta` each number is the step from its
+// neighbour on the left.
+export function numbersOf(planes, { shape: [, rows, columns], delta }) {
   const count = rows * columns;
-  const heights = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    const number = (planes[i] << 8) | planes[count + i];
-    heights[i] = number ? low + (number - 1) * step : NaN;
+  const numbers = new Uint16Array(count);
+  for (let r = 0, i = 0; r < rows; r++) {
+    for (let c = 0, sum = 0; c < columns; c++, i++) {
+      const number = (planes[i] << 8) | planes[count + i];
+      numbers[i] = sum = delta ? sum + number : number; // kept modulo 65536
+    }
   }
-  return { heights, rows, columns };
+  return numbers;
 }
 
-export async function loadScene(name, base = "scenes/") {
+// 0 is "no height here".
+export function heightsOf(planes, where) {
+  const heights = Float32Array.from(numbersOf(planes, where), (number) => (number
+    ? where.low + (number - 1) * where.step : NaN));
+  return { heights, rows: where.shape[1], columns: where.shape[2] };
+}
+
+// Tries again when the line breaks. `pause` in milliseconds, longer each time.
+export async function patient(job, pause = 700, times = 4) {
+  for (let i = 1; ; i++) {
+    try { return await job(); } catch (error) {
+      if (i === times) throw error;
+      await new Promise((done) => { setTimeout(done, pause * i); });
+    }
+  }
+}
+
+// The files of a scene, still packed. `told` hears how many bytes have come. `small`: for phones.
+export async function fetchScene(name, { told = () => {}, small = false, pause } = {}) {
   const get = async (file) => {
-    const answer = await fetch(`${base}${name}/${file}`);
+    const answer = await fetch(`scenes/${name}/${file}`);
     if (!answer.ok) throw new Error(`${name}/${file} could not be loaded (${answer.status})`);
     return answer;
   };
-  const about = await (await get("scene.json")).json();
-  const [packed, photo] = await Promise.all([
-    get("layers.bin").then((answer) => answer.arrayBuffer()),
-    get("photo.webp").then((answer) => answer.blob())
-      .then((blob) => createImageBitmap(blob, { imageOrientation: "none" })),
-  ]);
+  const bytes = async (file) => {
+    const parts = [];
+    let come = 0;
+    try {
+      for (const reader = (await get(file)).body.getReader(); ;) {
+        const { done, value } = await reader.read();
+        if (done) return new Blob(parts);
+        parts.push(value);
+        come += value.length;
+        told(value.length);
+      }
+    } catch (error) {
+      told(-come);
+      throw error;
+    }
+  };
+  const about = await patient(async () => (await get("scene.json")).json(), pause);
+  const kind = small && about.phone ? "phone" : about.light ? "light" : null;
+  told(0, about[kind]?.bytes);
+  const [packed, photo] = await Promise.all((kind ? [`${kind}.bin`, `${kind}.webp`] : ["layers.bin", "photo.webp"])
+    .map((file) => patient(() => bytes(file), pause)));
+  return { about, where: about[kind]?.layers ?? about.layers, packed, photo, halved: kind === "phone" };
+}
+
+export async function unpack({ where, packed }) {
+  const buffer = await packed.arrayBuffer();
   const layers = {};
-  await Promise.all(Object.entries(about.layers).map(async ([key, where]) => {
-    const planes = await inflated(new Uint8Array(packed, where.from, where.bytes));
-    layers[key] = "low" in where ? heightsOf(planes, where) : { planes, shape: where.shape };
+  await Promise.all(Object.entries(where).map(async ([key, at]) => {
+    const planes = await inflated(new Uint8Array(buffer, at.from, at.bytes));
+    layers[key] = "low" in at ? heightsOf(planes, at) : { planes, shape: at.shape };
   }));
-  return { name, about, photo, layers };
+  return layers;
 }
 
 // Every second row and column, for phones.

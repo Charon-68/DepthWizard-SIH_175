@@ -1,5 +1,7 @@
-import { loadScene } from "./data.js";
+import { patient } from "./data.js";
+import { Pace, approach } from "./pace.js";
 import { part, stepsFor, viewAt } from "./phases.js";
+import { Places } from "./places.js";
 import { SHORT, words } from "./words.js";
 import { Stage } from "./scene.js";
 
@@ -9,6 +11,12 @@ const narrow = matchMedia("(max-width: 60rem)");
 const asked = new URLSearchParams(location.hash.slice(1));
 
 let stage;
+let places;
+let pace;
+let sharp = true;      // all points of the screen, or fewer while something moves
+let goal = 0;          // where scrolling wants to be. `at` glides there
+let calmFor = 0;
+let rested = 0;        // seconds without movement
 let names = [];
 let about;
 let at = 0;            // place in the steps, from scrolling
@@ -80,7 +88,7 @@ let glide = null;
 function goTo(i, seconds = 1.6) {
   const to = placeOf(Math.min(names.length - 1, Math.max(0, i)));
   if (calm.matches) { scrollTo(0, to); return; }
-  glide = { from: scrollY, to, start: performance.now(), seconds };
+  glide = { from: scrollY, to, start: performance.now(), seconds, step: i };
 }
 function follow(now) {
   if (!glide) return;
@@ -112,7 +120,8 @@ function playOn(now) {
 function resize() {
   const wide = film ? film.wide : document.documentElement.clientWidth;
   const high = film ? film.high : innerHeight;
-  stage.resize(wide, high, film ? 1 : Math.min(devicePixelRatio, narrow.matches ? 1.75 : 2));
+  pace.most = Math.min(devicePixelRatio, narrow.matches ? 1.75 : 2);
+  stage.resize(wide, high, film ? 1 : sharp ? pace.most : Math.min(pace.most, pace.ratio));
   dirty = true;
 }
 
@@ -184,11 +193,12 @@ let before = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (film || !about) return;
-  const passed = Math.min(0.1, (now - before) / 1000);
+  const waited = now - before;
+  const passed = Math.min(0.1, waited / 1000);
   before = now;
   follow(now);
   playOn(now);
-  const place = whereScrolled();
+  goal = whereScrolled();
   if (document.body.classList.contains("past") && $("rest").getBoundingClientRect().top <= 0) return;
   if (opening !== null) {
     risen = Math.min(1, (now - opening) / 2600);
@@ -196,44 +206,82 @@ function frame(now) {
     if (risen === 1) opening = null;
     dirty = true;
   }
-  const moving = !calm.matches && (place < 0.6 || Math.abs(place - names.indexOf("draped")) < 1);
-  if (moving) spin += passed;
-  if (place !== at || moving || dirty) {
+  const place = calm.matches ? goal : approach(at, goal, passed);
+  const drifting = !calm.matches && (place < 0.6 || Math.abs(place - names.indexOf("draped")) < 1);
+  if (drifting) spin += passed;
+  const moves = place !== at || drifting || dirty;
+  if (moves) {
+    const coarser = !sharp && rested === 0 && pace.seen(waited);
+    rested = 0;
+    if (sharp || coarser) { sharp = false; resize(); }
+  } else {
+    rested += passed;
+    if (!sharp && rested > 0.15) { sharp = true; resize(); }
+  }
+  if (moves || dirty) {
     at = place;
     dirty = false;
     draw(at, spin);
     mark();
   }
+  // Rarely enough that the slow turning at the start does not show it.
+  if (!glide && opening === null && risen === 1 && place === goal && !dragged && ++calmFor % 8 === 0) places.handOver();
 }
 
 // ---- Choosing a place ----
 
+const nextPicture = () => new Promise((done) => { requestAnimationFrame(done); });
+
+function told(name, share) {
+  const button = document.querySelector(`[data-scene="${name}"]`);
+  button?.style.setProperty("--share", share);
+  if (name === wanted) $("wait-share").style.transform = `scaleX(${share})`;
+}
+
 let loading = 0;
+let wanted = null;
 async function show(name, list) {
   const turnNumber = ++loading;
-  document.body.classList.remove("ready");
-  let data;
+  wanted = name;
+  const waits = (on) => { for (const b of $("scenes")?.children ?? []) b.toggleAttribute("data-waits", on && b.dataset.scene === name); };
+  waits(true);
+  let model;
   try {
-    data = await loadScene(name);
+    // The place before stays on the screen and keeps moving until the new one is complete.
+    model = await places.get(name);
+    while (!film && turnNumber === loading && stage.handOver(model)) await nextPicture();
   } catch (error) {
+    waits(false);
+    $("wait").hidden = true;
+    if (turnNumber !== loading) return;
     problem(`This place could not be loaded. ${location.protocol === "file:" ? "Open the page through a small web server: "
       + "double-click “Open website”." : error.message}`);
     return;
   }
   if (turnNumber !== loading) return;
   $("problem").hidden = true;
-  about = Object.assign(data.about, { name });
+  $("wait").hidden = true;
+  about = Object.assign(model.about, { name });
   names = stepsFor(about);
-  stage.load(data, narrow.matches || (navigator.deviceMemory ?? 8) < 4);
+  stage.use(model);
+  places.tidy(name);
   [paint, wipe, turned, shown, spin] = [null, 0.5, [0, 0], -1, 0];
   writeSteps(list);
   resize();
   if (!film) {
-    opening = calm.matches || at > 0.5 ? null : performance.now() + 250;
-    risen = opening === null ? 1 : 0;
+    const opens = !calm.matches && at <= 0.5;
+    risen = opens ? 0 : 1;
+    // The rise begins when the first picture stands, not while it is still being made.
+    if (opens) {
+      const began = turnNumber;
+      nextPicture().then(nextPicture).then(nextPicture).then(() => {
+        if (began === loading && risen === 0) opening = performance.now() + 120;
+      });
+    }
     history.replaceState(null, "", `#place=${name}`);
   }
   dirty = true;
+  waits(false);
   document.body.classList.add("ready");
 }
 
@@ -251,7 +299,20 @@ function chart(scores) {
   document.querySelector("[data-score=srtm-alone]").textContent = `${srtm.alone.all.RMSE.toFixed(1)} m`;
 }
 
+let dragged = false;
 function listen(list) {
+  // A small picture that got lost on a slow line is asked for again.
+  document.addEventListener("error", ({ target }) => {
+    const tries = Number(target.dataset?.tries ?? 0) + 1;
+    if (target.tagName !== "IMG" || tries > 4) return;
+    target.dataset.tries = tries;
+    setTimeout(() => { target.src = `${target.src.split("?")[0]}?${tries}`; }, 1000 * tries);
+  }, true);
+  // Pointing at a place is enough to have it ready for the click.
+  document.addEventListener("pointerover", (event) => {
+    const name = event.target.closest?.("[data-scene]")?.dataset.scene;
+    if (name && name !== about?.name) places.get(name).catch(() => {});
+  });
   addEventListener("resize", resize);
   for (const kind of ["wheel", "touchstart"]) {
     addEventListener(kind, () => { glide = null; if (playing) play(false); }, { passive: true });
@@ -275,7 +336,7 @@ function listen(list) {
     if (event.target.matches("input, a") || event.metaKey || event.ctrlKey || event.altKey) return;
     const way = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[event.key];
     if (!way || document.body.classList.contains("past")) return;
-    const to = Math.round(at) + way;
+    const to = (glide?.step ?? Math.round(goal)) + way;
     if (to < 0 || to >= names.length) return;
     event.preventDefault();
     if (playing) play(false);
@@ -286,6 +347,7 @@ function listen(list) {
   addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, input, a, #rest, .ramp, h1, h2, p")) return;
     from = [event.clientX, event.clientY, ...turned];
+    dragged = true;
     if (event.pointerType === "mouse") event.preventDefault();
   });
   addEventListener("pointermove", (event) => {
@@ -294,7 +356,7 @@ function listen(list) {
       event.pointerType === "mouse" ? Math.min(50, Math.max(-50, from[3] + (event.clientY - from[1]) * 0.2)) : from[3]];
     dirty = true;
   });
-  for (const kind of ["pointerup", "pointercancel"]) addEventListener(kind, () => { from = null; });
+  for (const kind of ["pointerup", "pointercancel"]) addEventListener(kind, () => { from = null; dragged = false; });
   $("view").addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
     problem("The graphics chip stopped the 3D picture. Load the page again.");
@@ -302,25 +364,42 @@ function listen(list) {
 }
 
 async function begin() {
-  const [list, scores] = await Promise.all(["scenes/list.json", "scores.json"].map((file) => fetch(file)
-    .then((answer) => answer.json())));
-  chart(scores);
-  $("credits").innerHTML = (await Promise.all(list.map(async ({ name }) => (await fetch(`scenes/${name}/scene.json`)).json())))
-    .map((s) => `<li><b>${s.title}</b> ${s.credit}</li>`).join("");
+  const read = (file) => patient(async () => {
+    const answer = await fetch(file);
+    if (!answer.ok) throw new Error(`${file} (${answer.status})`);
+    return answer.json();
+  });
+  // The numbers and names further down do not hold up the model.
+  read("scores.json").then(chart).catch((error) => problem(`The scores could not be loaded: ${error.message}`));
+  const list = await read("scenes/list.json");
+  const first = list.some((s) => s.name === asked.get("place")) ? asked.get("place") : list[0].name;
+  $("wait-photo").src = `scenes/${first}/small.webp`;
   try {
     stage = new Stage($("view"));
   } catch {
     problem("This browser cannot draw in 3D. Accuracy and downloads are further down on this page.");
     return;
   }
+  const small = narrow.matches || (navigator.deviceMemory ?? 8) < 4;
+  pace = new Pace(Math.min(devicePixelRatio, 2));
+  places = new Places(stage, { small, room: (small ? 160 : 600) * 1e6, told });
   listen(list);
-  const wanted = asked.get("place");
-  await show(list.some((s) => s.name === wanted) ? wanted : list[0].name, list);
-  if (asked.has("step")) scrollTo(0, placeOf(Number(asked.get("step"))));
+  const shows = show(first, list);
+  // Title, places and texts stand long before the model is there.
+  about = { ...await read(`scenes/${first}/scene.json`), name: first };
+  if (!document.body.classList.contains("ready")) {
+    names = stepsFor(about);
+    writeSteps(list);
+  }
+  Promise.all(list.map(({ name }) => read(`scenes/${name}/scene.json`))).then((all) => {
+    $("credits").innerHTML = all.map((s) => `<li><b>${s.title}</b> ${s.credit}</li>`).join("");
+  }).catch(() => { $("credits").textContent = "The names could not be loaded. Load the page again."; });
+  await shows;
+  if (asked.has("step")) { scrollTo(0, placeOf(Number(asked.get("step")))); at = whereScrolled(); }
   requestAnimationFrame(frame);
   // For recording and tests: draws one exact moment, independent of the clock and of scrolling.
   window.depthwizard = {
-    list, names: () => names, about: () => about,
+    list, names: () => names, about: () => about, stage, places, pace,
     async film(name, { wide = 1920, high = 1080, free = [0.06, 0.08, 0.94, 0.86] } = {}) {
       film = { wide, high, free };
       document.body.classList.add("film");
@@ -334,4 +413,9 @@ async function begin() {
   };
 }
 
-begin().catch((error) => { problem(`The page could not start: ${error.message}`); throw error; });
+begin().then(async () => {
+  // The opening has the computer for itself.
+  while (opening !== null || risen < 1) await nextPicture();
+  const from = places?.known.size ? window.depthwizard.list.map((s) => s.name) : [];
+  if (!navigator.connection?.saveData) places?.rest(from, () => about?.name);
+}).catch((error) => { problem(`The page could not start: ${error.message}`); throw error; });

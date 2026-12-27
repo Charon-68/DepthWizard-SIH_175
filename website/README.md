@@ -6,6 +6,7 @@ written by `export.py`. The built page lies in `../website/`, outside Git, becau
 ```
 python -m website.fetch                                   # sharp photos, elevation, laser heights
 python -m website.export --model MODEL                    # runs the program on each place
+python -m website.shrink                                  # light files, which the page loads in the background
 python -m website.scores RUN_FOLDER                       # numbers of the accuracy part
 cd website && npm ci && npm run build                     # the page
 python -m http.server 8123 --directory ../../website      # look at it

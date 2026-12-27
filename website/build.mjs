@@ -9,7 +9,7 @@ const here = (path) => new URL(path, import.meta.url).pathname;
 const out = (path) => here(`../../website/${path}`);
 
 mkdirSync(out("fonts"), { recursive: true });
-await build({ entryPoints: [here("src/main.js")], outfile: out("app.js"), bundle: true, minify: true,
+await build({ entryPoints: { app: here("src/main.js"), worker: here("src/worker.js") }, outdir: out(""), bundle: true, minify: true,
   format: "esm", target: "es2022", legalComments: "eof", nodePaths: [here("node_modules")] });
 await build({ entryPoints: [here("src/style.css")], outfile: out("style.css"), minify: true,
   external: ["fonts/*"], bundle: true });
