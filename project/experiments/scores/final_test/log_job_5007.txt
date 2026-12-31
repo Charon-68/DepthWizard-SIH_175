@@ -1,0 +1,233 @@
+all test files identical
+code 9f01147
+a40: 2026-12-31T20:02:39
+l40: 2026-12-31T19:47:12
+dgx: 2027-01-01T10:41:03
+interactive: 2026-12-31T23:01:48
+Submitted batch job 5007
+Thu Dec 31 20:06:06 IST 2026
+code 9f011472450a7cc90ad46fc41142cdd4c830240f
+?? data
+947d91341f22cd82aa4d304668a6e7e8b1185de03adb65e429ee8ab4a7f00484  ../models/v1.safetensors
+aa4c8920ff336f0ce888a24d28117430128782a02b56f37eb110f8fffcb9271f  ../models/S4/model.safetensors
+59ea64f8819a063d5b70dae56c42d43b2562eabb5f5c3d49533f8eebc2a248a9  ../models/final/model.safetensors
+=== SCENES
+
+test: 24 scenes. RMSE / mean error in metres / correlation (the average of the scenes)
+
+against laser                                 all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   9.32 / 4.20 / 0.74      7.41 / 5.49 / 0.80      4.62 / 2.58 / 0.99      1.99 / 0.89 / 0.70     16.35 / 7.82 / 0.48
+v1                                      9.50 / 4.70 / 0.68      8.17 / 6.27 / 0.74      4.83 / 2.87 / 0.99      3.28 / 2.05 / 0.44     16.12 / 7.61 / 0.54
+S4                                      8.24 / 3.59 / 0.87      6.79 / 5.04 / 0.83      3.87 / 2.41 / 0.99      1.56 / 0.86 / 0.89     14.42 / 6.07 / 0.76
+final                                   7.58 / 3.31 / 0.89      6.49 / 4.76 / 0.85      3.42 / 1.99 / 0.99      1.35 / 0.72 / 0.91     13.20 / 5.76 / 0.82
+
+against SRTM                                  all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   4.17 / 2.91 / 0.80      6.13 / 5.06 / 0.86      2.83 / 2.11 / 1.00      1.62 / 1.21 / 0.65      4.58 / 3.22 / 0.70
+v1                                      4.50 / 3.18 / 0.74      6.51 / 5.28 / 0.80      3.09 / 2.29 / 0.99      2.28 / 1.64 / 0.48      4.85 / 3.48 / 0.66
+S4                                      5.05 / 3.60 / 0.74      6.78 / 5.66 / 0.81      4.32 / 3.07 / 0.99      2.27 / 1.47 / 0.56      5.61 / 4.14 / 0.62
+final                                   5.09 / 3.52 / 0.75      6.61 / 5.49 / 0.82      3.69 / 2.66 / 0.99      2.07 / 1.37 / 0.60      6.42 / 4.52 / 0.60
+
+against laser, photo at 0.6 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   9.30 / 4.17 / 0.74      7.34 / 5.44 / 0.81      4.58 / 2.56 / 0.99      1.99 / 0.89 / 0.70     16.33 / 7.79 / 0.49
+v1                                      9.47 / 4.67 / 0.68      8.13 / 6.24 / 0.74      4.77 / 2.84 / 0.99      3.26 / 2.04 / 0.44     16.10 / 7.57 / 0.55
+S4                                      8.21 / 3.57 / 0.87      6.71 / 4.99 / 0.83      3.80 / 2.37 / 0.99      1.56 / 0.86 / 0.89     14.40 / 6.05 / 0.77
+final                                   7.56 / 3.29 / 0.90      6.42 / 4.72 / 0.85      3.40 / 1.98 / 0.99      1.35 / 0.72 / 0.91     13.19 / 5.74 / 0.82
+
+against laser, photo at 1 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   9.22 / 4.13 / 0.75      7.23 / 5.37 / 0.81      4.53 / 2.53 / 0.99      1.97 / 0.88 / 0.70     16.23 / 7.72 / 0.49
+v1                                      9.40 / 4.64 / 0.68      8.10 / 6.22 / 0.75      4.71 / 2.81 / 0.99      3.23 / 2.01 / 0.44     15.97 / 7.51 / 0.55
+S4                                      8.13 / 3.53 / 0.87      6.61 / 4.94 / 0.83      3.73 / 2.31 / 0.99      1.52 / 0.85 / 0.89     14.30 / 6.00 / 0.77
+final                                   7.54 / 3.27 / 0.90      6.33 / 4.67 / 0.86      3.39 / 1.97 / 0.99      1.36 / 0.71 / 0.91     13.17 / 5.73 / 0.82
+
+against laser, photo at 2.5 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   8.94 / 3.94 / 0.76      6.78 / 5.06 / 0.83      4.29 / 2.41 / 0.99      1.88 / 0.85 / 0.71     15.86 / 7.43 / 0.50
+v1                                      9.24 / 4.59 / 0.68      8.08 / 6.21 / 0.75      4.55 / 2.75 / 0.99      3.21 / 2.02 / 0.44     15.64 / 7.36 / 0.56
+S4                                      8.01 / 3.44 / 0.86      6.28 / 4.76 / 0.83      3.56 / 2.21 / 0.99      1.46 / 0.80 / 0.84     14.21 / 5.97 / 0.76
+final                                   7.49 / 3.18 / 0.89      5.94 / 4.45 / 0.87      3.26 / 1.93 / 1.00      1.37 / 0.70 / 0.90     13.27 / 5.63 / 0.81
+
+against laser, photo at 5 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   8.49 / 3.64 / 0.78      6.11 / 4.59 / 0.85      3.89 / 2.22 / 0.99      1.73 / 0.80 / 0.73     15.23 / 6.94 / 0.53
+v1                                      8.89 / 4.42 / 0.69      7.62 / 5.89 / 0.76      4.25 / 2.62 / 0.99      3.09 / 1.99 / 0.45     15.15 / 7.14 / 0.55
+S4                                      7.93 / 3.35 / 0.83      5.81 / 4.43 / 0.84      3.34 / 2.08 / 0.99      1.47 / 0.78 / 0.80     14.28 / 6.08 / 0.70
+final                                   7.40 / 3.08 / 0.88      5.51 / 4.18 / 0.87      3.02 / 1.83 / 1.00      1.35 / 0.70 / 0.87     13.31 / 5.60 / 0.79
+
+against laser, photo at 10 m (resampled)            all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   7.74 / 3.20 / 0.81      5.33 / 4.05 / 0.88      3.30 / 1.93 / 0.99      1.45 / 0.72 / 0.77     14.04 / 6.06 / 0.58
+v1                                      8.22 / 4.07 / 0.71      6.93 / 5.40 / 0.78      3.79 / 2.41 / 0.99      2.74 / 1.81 / 0.50     14.11 / 6.60 / 0.56
+S4                                      7.70 / 3.22 / 0.81      5.34 / 4.08 / 0.87      3.09 / 1.86 / 1.00      1.40 / 0.75 / 0.79     14.00 / 6.13 / 0.59
+final                                   7.23 / 2.97 / 0.85      5.08 / 3.91 / 0.86      2.74 / 1.74 / 1.00      1.32 / 0.71 / 0.82     13.16 / 5.50 / 0.72
+
+above ground                                  all scenes                forest                 hilly                sparse                 urban
+v1                                     11.12 / 5.80 / 0.17     11.58 / 8.71 / 0.14      7.22 / 3.77 / 0.21      5.23 / 2.62 / 0.05     16.76 / 8.12 / 0.25
+S4                                      8.00 / 3.19 / 0.74      6.99 / 5.24 / 0.65      3.78 / 1.82 / 0.84      1.50 / 0.50 / 0.74     13.79 / 5.19 / 0.73
+final                                   7.03 / 2.91 / 0.80      6.94 / 4.92 / 0.71      3.57 / 1.65 / 0.90      1.23 / 0.39 / 0.81     11.64 / 4.67 / 0.80
+
+against the elevation model (consistency, not accuracy)            all scenes                forest                 hilly                sparse                 urban
+v1                                      1.64 / 1.08 / 0.86      2.12 / 1.50 / 0.88      1.01 / 0.64 / 1.00      1.59 / 0.94 / 0.61      1.62 / 1.22 / 0.95
+S4                                      2.30 / 1.49 / 0.90      2.35 / 1.73 / 0.87      2.42 / 1.58 / 1.00      1.07 / 0.51 / 0.84      2.94 / 2.13 / 0.91
+final                                   2.54 / 1.29 / 0.92      1.85 / 1.23 / 0.90      1.60 / 1.00 / 1.00      0.77 / 0.34 / 0.91      4.34 / 2.57 / 0.87
+
+steady error by true height above ground (below zero: guessed too low)
+v1                                under 3 m: +1.9, 3 to 10 m: -2.7, 10 to 20 m: -9.9, 20 m and taller: -23.3
+S4                                under 3 m: +1.0, 3 to 10 m: +2.7, 10 to 20 m: -0.7, 20 m and taller: -10.1
+final                             under 3 m: +0.6, 3 to 10 m: -0.9, 10 to 20 m: -4.2, 20 m and taller: -12.2
+
+final against elevation model alone, laser: change in RMSE (below zero is better)
+  all scenes  -1.74  (-2.38 to -1.19)
+  forest      -0.92  (-1.30 to -0.51)
+  hilly       -1.20  (-1.59 to -0.87)
+  sparse      -0.64  (-0.84 to -0.41)
+  urban       -3.15  (-4.48 to -2.09)
+
+final against S4, laser: change in RMSE (below zero is better)
+  all scenes  -0.66  (-1.04 to -0.29)
+  forest      -0.30  (-0.51 to -0.17)
+  hilly       -0.45  (-0.61 to -0.30)
+  sparse      -0.21  (-0.31 to -0.11)
+  urban       -1.23  (-2.01 to -0.39)
+
+Saved to ../scores_test/scenes.json
+ended 0
+=== GAMUS
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "~/depthwizard/final/code/scripts/evaluate.py", line 155, in <module>
+    main()
+  File "~/depthwizard/final/code/scripts/evaluate.py", line 144, in main
+    scores, reduced = score(args.data, args.split, models, args.also_at)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/depthwizard/final/code/scripts/evaluate.py", line 52, in score
+    average, by_class = training_averages(data)
+                        ^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/depthwizard/final/code/scripts/evaluate.py", line 33, in training_averages
+    tiles = GamusHeightDataset(data, crop_size=None, split="train")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/depthwizard/final/code/src/gamus_dataset.py", line 90, in __init__
+    raise FileNotFoundError(
+FileNotFoundError: RGB directory not found: ../test/gamus_v2/images/train
+ended 1
+=== KERALA
+
+
+all: 3384 pieces of 10 m in 40 photos
+  elevation model alone    RMSE  2.36  MAE  1.24  steady error +0.72 m
+  v1                       RMSE  3.38  MAE  2.02  steady error +0.78 m   against the elevation model +1.03 (+0.49 to +1.70)
+  S4                       RMSE  2.79  MAE  1.52  steady error +0.15 m   against the elevation model +0.44 (+0.28 to +0.63)
+  final                    RMSE  2.38  MAE  1.22  steady error +0.38 m   against the elevation model +0.02 (-0.10 to +0.12)
+
+ground: 3338 pieces of 10 m in 40 photos
+  elevation model alone    RMSE  2.30  MAE  1.21  steady error +0.70 m
+  v1                       RMSE  3.35  MAE  2.00  steady error +0.76 m   against the elevation model +1.05 (+0.51 to +1.71)
+  S4                       RMSE  2.71  MAE  1.47  steady error +0.13 m   against the elevation model +0.41 (+0.25 to +0.62)
+  final                    RMSE  2.32  MAE  1.19  steady error +0.36 m   against the elevation model +0.01 (-0.10 to +0.12)
+
+raised: 46 pieces of 10 m in 40 photos
+  elevation model alone    RMSE  4.90  MAE  3.50  steady error +2.22 m
+  v1                       RMSE  5.08  MAE  3.79  steady error +2.45 m   against the elevation model +0.18 (-0.05 to +0.51)
+  S4                       RMSE  6.32  MAE  4.53  steady error +1.27 m   against the elevation model +1.42 (+0.47 to +2.05)
+  final                    RMSE  5.08  MAE  3.46  steady error +1.91 m   against the elevation model +0.18 (-0.40 to +1.03)
+
+Saved to ../scores_test/kerala.json
+ended 0
+=== INDIA
+
+India: 6 scenes, a stereo surface as reference, not laser. Metres
+
+against stereo                                          RMSE  mean error    bias  RMSE without bias  correlation
+all scenes                  elevation model alone      10.56        6.74   -4.82               9.39       0.9982
+all scenes                  v1                         10.77        6.98   -4.82               9.63       0.9981
+all scenes                  S4                         10.94        7.32   -4.82               9.82       0.9979
+all scenes                  final                      10.66        6.95   -4.82               9.51       0.9981
+in forest south of rini     elevation model alone      13.64        9.99   -2.69              13.38       0.9971
+in forest south of rini     v1                         14.18       10.58   -2.70              13.92       0.9968
+in forest south of rini     S4                         13.95       10.21   -2.71              13.68       0.9970
+in forest south of rini     final                      13.63        9.89   -2.71              13.36       0.9971
+in hilly north of tapoban   elevation model alone      16.68       10.76  -10.26              13.16       0.9982
+in hilly north of tapoban   v1                         16.68       10.77  -10.26              13.16       0.9982
+in hilly north of tapoban   S4                         16.68       10.77  -10.26              13.15       0.9982
+in hilly north of tapoban   final                      16.68       10.76  -10.26              13.16       0.9982
+in sparse dumgri            elevation model alone       3.71        3.11   -3.00               2.18       0.9998
+in sparse dumgri            v1                          4.15        3.45   -3.00               2.86       0.9997
+in sparse dumgri            S4                          4.86        4.12   -2.99               3.84       0.9994
+in sparse dumgri            final                       3.94        3.41   -2.99               2.56       0.9997
+in sparse karchi            elevation model alone       6.59        5.69   -4.54               4.78       0.9995
+in sparse karchi            v1                          6.65        5.74   -4.54               4.87       0.9995
+in sparse karchi            S4                          7.27        6.18   -4.53               5.69       0.9992
+in sparse karchi            final                       7.10        6.08   -4.54               5.46       0.9993
+in sparse rini              elevation model alone      11.45        7.68   -5.47              10.06       0.9949
+in sparse rini              v1                         11.69        7.89   -5.47              10.33       0.9946
+in sparse rini              S4                         11.77        8.01   -5.47              10.42       0.9945
+in sparse rini              final                      11.44        7.73   -5.47              10.05       0.9949
+in urban joshimath          elevation model alone       4.01        3.19   -2.95               2.71       0.9998
+in urban joshimath          v1                          4.32        3.48   -2.96               3.16       0.9997
+in urban joshimath          S4                          5.55        4.63   -2.95               4.70       0.9993
+in urban joshimath          final                       4.57        3.84   -2.95               3.48       0.9996
+
+against stereo, photo moved                             RMSE  mean error    bias  RMSE without bias  correlation
+all scenes                  elevation model alone      10.48        6.70   -4.79               9.32       0.9982
+all scenes                  v1                         10.64        6.89   -4.79               9.50       0.9981
+all scenes                  S4                         10.89        7.30   -4.79               9.77       0.9979
+all scenes                  final                      10.59        6.92   -4.79               9.44       0.9981
+in forest south of rini     elevation model alone      13.72       10.04   -2.75              13.44       0.9970
+in forest south of rini     v1                         14.08       10.42   -2.76              13.81       0.9969
+in forest south of rini     S4                         14.22       10.54   -2.76              13.95       0.9968
+in forest south of rini     final                      13.84       10.13   -2.76              13.56       0.9970
+in hilly north of tapoban   elevation model alone      16.41       10.60  -10.09              12.94       0.9982
+in hilly north of tapoban   v1                         16.41       10.60  -10.09              12.94       0.9982
+in hilly north of tapoban   S4                         16.40       10.60  -10.09              12.92       0.9982
+in hilly north of tapoban   final                      16.41       10.60  -10.09              12.94       0.9982
+in sparse dumgri            elevation model alone       3.71        3.11   -3.00               2.18       0.9998
+in sparse dumgri            v1                          4.13        3.42   -3.00               2.83       0.9997
+in sparse dumgri            S4                          4.80        4.08   -2.99               3.76       0.9994
+in sparse dumgri            final                       3.88        3.38   -2.99               2.47       0.9998
+in sparse karchi            elevation model alone       6.58        5.68   -4.52               4.78       0.9995
+in sparse karchi            v1                          6.64        5.72   -4.52               4.87       0.9995
+in sparse karchi            S4                          7.21        6.12   -4.51               5.62       0.9992
+in sparse karchi            final                       7.04        6.01   -4.52               5.39       0.9993
+in sparse rini              elevation model alone      11.41        7.64   -5.45              10.02       0.9948
+in sparse rini              v1                         11.59        7.79   -5.45              10.23       0.9946
+in sparse rini              S4                         11.68        7.92   -5.45              10.33       0.9945
+in sparse rini              final                      11.34        7.64   -5.45               9.95       0.9949
+in urban joshimath          elevation model alone       4.01        3.19   -2.96               2.71       0.9998
+in urban joshimath          v1                          4.26        3.44   -2.95               3.07       0.9997
+in urban joshimath          S4                          5.46        4.58   -2.96               4.59       0.9993
+in urban joshimath          final                       4.44        3.79   -2.96               3.32       0.9996
+
+against SRTM                                            RMSE  mean error    bias  RMSE without bias  correlation
+all scenes                  elevation model alone       9.53        5.77   -0.84               9.50       0.9979
+all scenes                  v1                          9.57        5.79   -0.83               9.53       0.9979
+all scenes                  S4                          9.84        6.13   -0.83               9.81       0.9977
+all scenes                  final                       9.77        6.03   -0.83               9.74       0.9978
+in forest south of rini     elevation model alone      13.66        8.94   -3.53              13.19       0.9971
+in forest south of rini     v1                         13.69        8.93   -3.53              13.22       0.9971
+in forest south of rini     S4                         14.08        9.53   -3.50              13.64       0.9969
+in forest south of rini     final                      14.13        9.62   -3.51              13.69       0.9969
+in hilly north of tapoban   elevation model alone      13.63        9.11   -3.00              13.30       0.9980
+in hilly north of tapoban   v1                         13.63        9.11   -3.00              13.30       0.9980
+in hilly north of tapoban   S4                         13.64        9.11   -3.00              13.31       0.9980
+in hilly north of tapoban   final                      13.63        9.11   -3.00              13.30       0.9980
+in sparse dumgri            elevation model alone       3.15        2.42   +1.14               2.93       0.9996
+in sparse dumgri            v1                          3.28        2.49   +1.15               3.07       0.9996
+in sparse dumgri            S4                          4.09        3.01   +1.13               3.92       0.9994
+in sparse dumgri            final                       3.53        2.65   +1.14               3.35       0.9995
+in sparse karchi            elevation model alone       6.04        4.17   +0.10               6.04       0.9990
+in sparse karchi            v1                          6.04        4.17   +0.10               6.04       0.9990
+in sparse karchi            S4                          6.39        4.45   +0.10               6.39       0.9988
+in sparse karchi            final                       6.32        4.40   +0.11               6.32       0.9989
+in sparse rini              elevation model alone      10.43        6.83   -1.76              10.29       0.9942
+in sparse rini              v1                         10.50        6.88   -1.76              10.36       0.9942
+in sparse rini              S4                         10.73        7.08   -1.74              10.58       0.9939
+in sparse rini              final                      10.63        7.01   -1.74              10.49       0.9940
+in urban joshimath          elevation model alone       3.78        3.01   +2.10               3.15       0.9997
+in urban joshimath          v1                          3.87        3.06   +2.10               3.25       0.9996
+in urban joshimath          S4                          4.62        3.49   +2.11               4.11       0.9994
+in urban joshimath          final                       4.34        3.31   +2.11               3.79       0.9995
+
+6 scenes of one valley are too few for a range of uncertainty.
+
+Saved to ../scores_test/india.json
+ended 0
+FINAL test FINISHED
+
+[exited with code 0]

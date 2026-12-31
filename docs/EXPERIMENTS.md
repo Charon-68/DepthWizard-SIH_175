@@ -255,8 +255,8 @@ points. The lower one is taken. If neither gets the order of the steps right, th
 
 ## The final test
 
-Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
-been run.**
+Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was
+run once on 31 December 2026,** see the results at the end of this chapter.
 
 **The one main question.** On the 24 French scenes, is the surface of the final model closer to laser than the
 elevation model alone (Copernicus, which is also its input)? Measured as RMSE over all pixels, with the range
@@ -323,6 +323,53 @@ India"). The closed squares were chosen with the new rule, the open ones with th
   so that a surprise can be recognised, not to be judged by.
 - **The 95% ranges** redraw scenes, tiles or squares, so they do not cover the choice of the countries. France borders on Switzerland, whose
   photos are in the training: a success there does not show that the same holds in India.
+
+### Results of the final test, 31 December 2026
+
+Run once as job 5007 with commit 9f01147. All rows: `project/experiments/scores/final_test/`. **The network does not change any more.**
+
+**The main question: yes.** On the 24 French scenes the surface is closer to laser than the elevation model alone, by 1.74 m (95% range
+1.19 to 2.38). RMSE / mean error in metres / correlation:
+
+| 24 French scenes against laser | All | Urban | Sparse | Hilly | Forest |
+|---|---|---|---|---|---|
+| Elevation model alone | 9.32 / 4.20 / 0.74 | 16.35 / 7.82 / 0.48 | 1.99 / 0.89 / 0.70 | 4.62 / 2.58 / 0.99 | 7.41 / 5.49 / 0.80 |
+| Version 1 | 9.50 / 4.70 / 0.68 | 16.12 / 7.61 / 0.54 | 3.28 / 2.05 / 0.44 | 4.83 / 2.87 / 0.99 | 8.17 / 6.27 / 0.74 |
+| S4 | 8.24 / 3.59 / 0.87 | 14.42 / 6.07 / 0.76 | 1.56 / 0.86 / 0.89 | 3.87 / 2.41 / 0.99 | 6.79 / 5.04 / 0.83 |
+| **Final** | **7.58 / 3.31 / 0.89** | **13.20 / 5.76 / 0.82** | **1.35 / 0.72 / 0.91** | **3.42 / 1.99 / 0.99** | **6.49 / 4.76 / 0.85** |
+| Final against the elevation model, RMSE | -1.74 (-2.38 to -1.19) | -3.15 (-4.48 to -2.09) | -0.64 (-0.84 to -0.41) | -1.20 (-1.59 to -0.87) | -0.92 (-1.30 to -0.51) |
+
+- It is better in all four landscapes and with photos reduced to 0.6, 1, 2.5, 5 and 10 m (10 m: 7.23 against 7.74 m).
+- **Things of 20 m and taller come out 12.2 m too low.** That is worse than S4 (10.1 m) and worse than on the validation places (4.6 m).
+- Against SRTM it is farther away than the elevation model alone (5.09 against 4.17 m), as before.
+
+**India: no gain was measured.**
+
+| 40 closed squares in Kerala against laser points | Pieces | Elevation model alone | Version 1 | S4 | Final | Final against the elevation model |
+|---|---|---|---|---|---|---|
+| Open ground | 3,338 | 2.30 | 3.35 | 2.71 | 2.32 | +0.01 (-0.10 to +0.12) |
+| Raised things | 46 | 4.90 | 5.08 | 6.32 | 5.08 | +0.18 (-0.40 to +1.03) |
+
+- Ground: a tie, as expected. Raised things: the gain seen on the open places (0.7 m on 60 and 41 pieces) **did not repeat**. 46 pieces are few,
+  so neither a small gain nor a loss is excluded.
+
+| 6 scenes in Chamoli against a stereo surface, which is itself metres off | Elevation model alone | Version 1 | S4 | Final |
+|---|---|---|---|---|
+| All | **10.56** | 10.77 | 10.94 | 10.66 |
+| Forest south of Rini | 13.64 | 14.18 | 13.95 | **13.63** |
+| Hilly, north of Tapoban | 16.68 | 16.68 | 16.68 | 16.68 |
+| Sparse, Dumgri | **3.71** | 4.15 | 4.86 | 3.94 |
+| Sparse, Karchi | **6.59** | 6.65 | 7.27 | 7.10 |
+| Sparse, Rini | 11.45 | 11.69 | 11.77 | **11.44** |
+| Urban, Joshimath | **4.01** | 4.32 | 5.55 | 4.57 |
+
+- The final model is slightly worse than the elevation model alone, most in the town of Joshimath (0.56 m). The reference is no laser and not independent
+  of the elevation model, so this proves neither.
+- In both places in India the final model is better than S4.
+
+**The GAMUS tiles crashed before any score** was made or shown: the test folder had no training tiles, which the simple guesses need. The rehearsal had
+used a folder that has them, so it did not find this. By rule 2 that command is repeated, with these tiles linked and nothing else changed.
+This was written and pushed before the repeat.
 
 ## Results
 
