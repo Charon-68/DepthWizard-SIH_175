@@ -189,7 +189,10 @@ from the rule above, which would have taken C10. The reason is the two functions
 | C10, without extras | 7.25 | 1.96 | 6.39 | 7.20 | 9.51 | 6.46 | 3.75 | 2.87 |
 | **C10x, with extras: final** | 7.24 | 1.94 | 6.39 | 7.18 | 9.27 | **6.40** | 3.67 | 2.84 |
 
-One run each, so the 0.06 m between them says nothing. Training almost four times as long helped both by about 0.3 m.
+- One run each, so the 0.06 m between them says nothing. No loss through the extras was measured, which is not proof that there is none.
+- Both are about 0.3 m better than the mean of their three short runs (6.75 and 6.66 m), and chance is up to 0.21 m. Two things changed at
+  once: almost four times the steps, and the strips of invented heights in Philadelphia left out. **How much each of them helped is not known.**
+- These validation places were used for many decisions, so 6.40 m is probably too good. Only the final test is a fair number.
 
 **C11** goes on from C10x with 2,000 steps for the spread alone. Checked with `scripts/evaluate_spread.py`.
 
@@ -212,9 +215,14 @@ so the rule is not blind. Validation and open places only.
 | Mirrored looks | 5.45 | 6.56 | 1.87 | 6.35 | 7.01 | +0.22 | 1.03, 2.64 | 2.00, 6.41 |
 
 - Taking away 0.9 fails in the hills, on open ground and in India. Mirrored looks gain 0.03 m, and 0.05 was asked for. None of the
-  other 18 ways passes either.
+  other 19 ways passes either.
 - The photo still helps at 10 m pixels (5.22 against 6.00 m, all 12 scenes), so 10 m stays. Leaning photos are scored as they are.
-- On open ground in Imphal the elevation model alone is still better, by 0.32 m. Near Kochi C10x is now slightly better than it.
+- On open ground in Imphal the elevation model alone is still better, by 0.32 m. Near Kochi the two
+  are 0.07 m apart. That is a tie: with S4 the range of this
+  difference was about 0.3 m to either side.
+- **This rule could never have helped India alone**, because it asks for a gain in Switzerland first. Seen afterwards: taking 2 m off all
+  heights gives 0.87 m on open ground in Imphal and 1.91 m near Kochi, but 0.14 m more error in Swiss towns. Nothing was changed after
+  seeing this. For flat open ground in India the elevation model alone can be the better choice.
 
 **C11, first try: the stated spread is wrong.** 52% of the errors are smaller than it, and about 63% was expected. 66% without
 Atlanta, 44% in Atlanta, which is two thirds of the pixels and which no training tile shows. Worse, it does not rank the errors: where
@@ -225,6 +233,24 @@ The heights are those of C10x to the last bit.
 steps and `--lr 5e-3`. Measure: for each step of the spread, how far the share of errors inside is from 63%, averaged over the pixels. C11 has 23
 points. The lower one is taken. If neither gets the order of the steps right, that is written into the program and the documents.
 
+**C11b, finished on 31 December 2026: taken, with limits.** 19.3 points against 23.2, and the order is right now:
+
+| Stated spread | Pixels | Errors inside, C11b | Mean error, C11b | Mean error, C11 |
+|---|---|---|---|---|
+| under 0.5 m | 28% | 89% | 0.4 m | 0.5 m |
+| 0.5 to 1 m | 11% | 72% | 1.4 m | 2.1 m |
+| 1 to 2 m | 14% | 54% | 2.7 m | 6.0 m |
+| 2 to 4 m | 27% | 43% | 4.9 m | 6.6 m |
+| 4 to 8 m | 19% | 42% | 8.0 m | 3.5 m |
+| 8 m and more | 0.4% | 31% | 35 m | 1.2 m |
+
+- 60% of all errors are inside, close to the 63% that would be right. **But that is two mistakes that cancel:** 53% in Atlanta, which it had
+  never seen (too sure), and 75% in the other places (too careful; the first try had 66% there).
+- Large errors are larger than it says. Where it says about 5 m the mean error is 8 m.
+- So it shows *where* to be careful, and is no guarantee for a number. The measure above did not look at the order, which was the main fault of
+  C11. That was a gap in the rule. Here both agree.
+- The heights are those of C10x to the last bit.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
@@ -234,7 +260,7 @@ been run.**
 elevation model alone (Copernicus, which is also its input)? Measured as RMSE over all pixels, with the range
 that holds 95% of the redraws. The answer is yes only if the whole range of the difference lies on one side.
 
-**What is scored.** The final model C10x (with the spread of C11, which cannot change a height), S4 and version 1.
+**What is scored.** The final model C10x (with the spread of C11b, which cannot change a height), S4 and version 1.
 Until 31 December 2026 this said C10. The change was made before any score of either was seen.
 Nothing else, and nothing is chosen afterwards.
 

@@ -32,7 +32,8 @@ net, and its walls are steep slopes. The file says which height its zero stands 
 
 A network that was also trained to know its errors adds `uncertainty.tif`: how many metres each height
 is probably off. The 3D view then has the colouring "Uncertainty", and a click also says how wrong the
-height probably is. One that was trained to see the lean of a photo says how far from straight above it
+height probably is. Take it as a guide to where care is needed, not as a guarantee: it is too sure in cities
+unlike those of the training, and large errors are larger than it says. One that was trained to see the lean of a photo says how far from straight above it
 was taken. With `--upright`, roofs are then moved back over their feet (`src/lean.py`), and the ground
 they had hidden takes the height next to it. The published model has neither yet.
 

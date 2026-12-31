@@ -6,25 +6,24 @@
 
 - **What it is:** our entry for Smart India Hackathon 2026, ISRO problem 26175. One photo from above in, heights (GeoTIFF) and an interactive 3D view out, also without internet. The app works from start to end.
 - **Online:** code https://github.com/Charon-68/DepthWizard-SIH_175, website https://charon-68.github.io/DepthWizard-SIH_175/
-- **Best network so far: C5b**, 6.3 m typical error (RMSE) against laser on 12 Swiss validation scenes. The free elevation model alone: 7.9 m.
-- **Not done:** final training, uncertainty map, final test, published model. Then the final numbers in the documents, slides, website and film.
-- **What holds us up:** finding a GPU that works. Prajna starts no jobs since 27 December, 02:53. Kaggle works, but our first training there was far too slow and failed.
+- **Final network: C10x** (Shourya's choice, made before its scores were seen). Average error (RMSE) 6.40 m on the validation places, probably too good because they were used for many decisions. Uncertainty map: C11b, same heights.
+- **Not done:** protocol with checksums, final test, published model. Then the final numbers in the documents, slides, website and film (the website still shows C5b, the film C5).
+- **What holds us up:** nothing. Prajna works again since 31 December 2026.
 
-**Update, 31 December 2026, 11:00:** Prajna works again. The second Kaggle training failed too. The repeats are finished: a tie between C4b and C5b (`code/docs/EXPERIMENTS.md`). The final training runs on Prajna: C10 (4097) and C10x (4100, with extras). Steps 2 to 4 below are done. Shourya chose C10x (with extras) as final before any score was seen. Next: C11 (uncertainty map), protocol, final test.
+**Update, 31 December 2026, evening.** All in `code/docs/EXPERIMENTS.md`:
+- Repeats: C4b and C5b are a tie. The rule said C4b, Shourya chose the extras for their two functions.
+- Final trainings: C10 6.46 m, C10x 6.40 m. About 0.3 m better than the short runs, from more steps and from leaving out bad strips, which cannot be told apart.
+- Settings of the final test: nothing changes (joining as it is, no mirrored looks, photos up to 10 m, leaning photos as they are).
+- Uncertainty: C11 failed its check, C11b is taken. It ranks errors rightly, but is too sure in Atlanta (53%) and too careful elsewhere (75%), where 63% would be right.
+- India, open ground: in Imphal the elevation model alone is better by 0.32 m, near Kochi a tie. Say so openly.
 
 ## First steps in the next session
 
-1. **Log in:** campus VPN on, Shourya types `ssh prajna` in the app's terminal, with password and code there, never in the chat. The Kaggle login lies on Prajna too.
-2. **Look at the Kaggle run "Height training", version 4.** It was in the queue at 00:31 on 28 December and runs without us (five hours at most, private):
-   ```
-   ssh -o BatchMode=yes prajna 'cd ~/depthwizard/kaggle; k=env/bin/kaggle; who=$($k config view | grep -i username | awk "{print \$NF}"); $k kernels status $who/height-training; $k kernels logs $who/height-training | tail -c 6000; mkdir -p back_v4; $k kernels output $who/height-training -p back_v4'
-   ```
-   - It says every 15 minutes what the GPUs, processors and programs are doing. **Find out from that why training is slow.** Expected: 2.4 s per step at most. The first run needed more than 8 s, or hung.
-   - "TOO SLOW: stopping" in the log means that the brake ended it after 45 minutes. Its state (`unfinished.pt`) is then in the output, and `train_run.py` can go on from it if that output is attached as an input.
-   - If the networks are finished: `scenes.json` and `val_scores.json` of each run go to `experiments/scores/cluster/NAME/`.
-3. **Look at the Prajna queue** (at most every half hour, Shourya): C4b2 439826, C5b1 439840, C5b2 439844. If they ran, they give the same three repeats. Do not change `~/depthwizard/code` there before they are finished.
-4. **Compare** the means of C4b and C5b with their repeats (`scripts/judge.py`). Closer than chance (0.08 m) means the simpler one, C4b.
-5. **Final training (C10)** with the winner's settings, `--lr 1e-4`, all data, `--strips splits/bad_strips.txt`, longer than 1,880 steps. Then **C11**, the uncertainty map (`--only-spread`). Free Kaggle hours left: about 23 of 30 before version 4 started, new ones on 2 January 2027, 05:30.
+1. **Log in** if Prajna is needed: campus VPN on, Shourya types `ssh prajna` in the app's terminal, with password and code there, never in the chat. At most one look at the queue every half hour.
+2. **Write the protocol** into "The final test" in `code/docs/EXPERIMENTS.md`: SHA-256 of the three models, commit, settings. Commit and push it **before** any network sees a test file. Final model: `~/depthwizard/runs/C11b/model.safetensors` on Prajna, SHA-256 `59ea64f8...a248a9`. C10x has a verified copy in `models/C10x/`.
+3. **Run the final test once**, with the commands in that chapter.
+4. **Ask Shourya** whether to publish the network, naming place and files.
+5. **Then the presentation, half of the marks:** website, film, slides and README with the final network. From Shourya: theme, team ID, team name.
 
 ## What was done
 
@@ -46,17 +45,19 @@ RMSE in metres of absolute heights, 12 Swiss validation scenes of 1 km:
 | **Against laser** | | | | | |
 | Elevation model alone (Copernicus, 30 m) | 7.85 | 9.68 | 2.81 | 8.57 | 8.48 |
 | S4 (small, trained on the Mac) | 6.49 | 7.91 | 2.16 | 6.75 | 7.47 |
-| **C5b (large)** | **6.27** | **7.47** | **2.02** | **6.53** | **7.42** |
+| C5b (large, short training) | 6.27 | 7.47 | 2.02 | 6.53 | 7.42 |
+| **C10x (final)** | **6.09** | **7.24** | **1.94** | **6.39** | **7.18** |
 | **Against SRTM, averages of its 30 m cells** | | | | | |
 | Elevation model alone | **4.28** | **3.34** | **2.30** | **5.28** | **5.37** |
 | S4 | 5.60 | 4.41 | 2.73 | 7.35 | 6.63 |
 | C5b | 5.89 | 4.52 | 2.76 | 7.80 | 7.03 |
+| C10x | 5.89 | 4.65 | 2.75 | 7.77 | 6.98 |
 
 So we are closer to real heights and farther from SRTM, which shows no buildings.
 
-**All runs**, average of five errors in metres (four Swiss landscapes and Atlanta), smaller is better: C1 7.12, C2 6.92, C3 7.43, C4 failed, C4b 6.81, C4b1 6.73, **C5b 6.72**, C5 7.04, C6 6.96, C7 6.98, C8 6.91, C9 failed. C4 and C9 failed because the learning rate 5e-4 is too high for the large network.
+**All runs**, average of five errors in metres (four Swiss landscapes and Atlanta), smaller is better: C1 7.12, C2 6.92, C3 7.43, C4 failed, C4b 6.81, C4b1 6.73, C4b2 6.72, C5b 6.72, C5b1 6.74, C5b2 6.53, C10 6.46, **C10x 6.40**, C5 7.04, C6 6.96, C7 6.98, C8 6.91, C9 failed. C4 and C9 failed because the learning rate 5e-4 is too high for the large network.
 
-**India, C5b against laser from space** (open ground / raised things): Imphal ours 1.01 / 2.46, elevation model alone 0.70 / 3.30. Near Kochi ours 2.02 / 6.61, alone 2.07 / 7.09. So buildings and trees get better, open ground does not.
+**India, C10x against laser from space** (open ground / raised things): Imphal ours 1.02 / 2.64, elevation model alone 0.70 / 3.30. Near Kochi ours 2.00 / 6.38, alone 2.07 / 7.09. So raised things get better (few pieces: 41 and 60). Open ground gets worse in Imphal and is a tie near Kochi.
 
 **Weak spots:** things over 20 m come out too low (a 217 m tower in Basel became 44 m with the small network), India, no Cartosat photo tested, a large file (671 MB, 9 s for 1000 x 1000 pixels on this Mac, 32 s without graphics card).
 
@@ -83,7 +84,7 @@ Everything about DepthWizard is in this one folder, `~/Downloads/DepthWizard-SIH
 |---|---|---|
 | `code/` | The project itself, a Git repository: branch `depthwizard/v2` of github.com/Charon-68/DepthWizard-SIH_175 (public) | Yes, all of it |
 | `data/` | Training photos and heights, laser scenes, Indian test scenes (6.8 GB). See `data/README.md` | No, too large |
-| `models/` | Trained models and downloaded starting networks. **On this Mac: `models/S4/model.safetensors`. The best one, C5b, lies on Prajna in `~/depthwizard/runs/C5b/`.** See `models/README.md` | No |
+| `models/` | Trained models and downloaded starting networks. **The final one, C10x, is in `models/C10x/` and on Prajna in `~/depthwizard/runs/C10x/`. With the uncertainty map: `runs/C11b/` there.** See `models/README.md` | No |
 | `experiments/` | Lab scripts, saved scores, logs, difficult test photos. See `experiments/README.md` | Scripts, scores and logs, in `project/experiments/` |
 | `reports/` | `PROGRESS_LOG.md` (diary, newest at the end), `FINAL_REPORT_DRAFT.md`, `DEMO_SCRIPT.md` (demo, backup plan, hard questions), `slides/` (six slides), `RESEARCH.md` (sources with links), `README_DRAFT.md` (what to change in the README at the end) | Yes, in `project/reports/` |
 | `media/` | The demo film, the two older explainer videos with their Blender file, and screenshots | No |
