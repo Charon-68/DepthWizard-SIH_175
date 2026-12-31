@@ -7,7 +7,8 @@
 - **What it is:** our entry for Smart India Hackathon 2026, ISRO problem 26175. One photo from above in, heights (GeoTIFF) and an interactive 3D view out, also without internet. The app works from start to end.
 - **Online:** code https://github.com/Charon-68/DepthWizard-SIH_175, website https://charon-68.github.io/DepthWizard-SIH_175/
 - **Final network: C10x** (Shourya's choice, made before its scores were seen). Average error (RMSE) 6.40 m on the validation places, probably too good because they were used for many decisions. Uncertainty map: C11b, same heights.
-- **Not done:** protocol with checksums, final test, published model. Then the final numbers in the documents, slides, website and film (the website still shows C5b, the film C5).
+- **Final test: done on 31 December 2026, never again.** France against laser: 7.58 m, elevation model alone 9.32 m (difference -1.74, range -2.38 to -1.19). American tiles: 3.98 m above ground, S4 4.57. India: **no gain measured** (Kerala ground 2.32 against 2.30, Chamoli 10.66 against 10.56). Things of 20 m and taller come out 12 m too low in France. The network does not change any more.
+- **Not done:** published model. Then the final numbers in the documents, slides, website and film (the website still shows C5b, the film C5).
 - **What holds us up:** nothing. Prajna works again since 31 December 2026.
 
 **Update, 31 December 2026, evening.** All in `code/docs/EXPERIMENTS.md`:
@@ -20,8 +21,8 @@
 ## First steps in the next session
 
 1. **Log in** if Prajna is needed: campus VPN on, Shourya types `ssh prajna` in the app's terminal, with password and code there, never in the chat. At most one look at the queue every half hour.
-2. **Write the protocol** into "The final test" in `code/docs/EXPERIMENTS.md`: SHA-256 of the three models, commit, settings. Commit and push it **before** any network sees a test file. Final model: `~/depthwizard/runs/C11b/model.safetensors` on Prajna, SHA-256 `59ea64f8...a248a9`. C10x has a verified copy in `models/C10x/`.
-3. **Run the final test once**, with the commands in that chapter.
+2. **Do not run the final test again.** Results: end of the chapter "The final test" in `code/docs/EXPERIMENTS.md`, scores in `experiments/scores/final_test/`. Final model: `~/depthwizard/runs/C11b/model.safetensors` on Prajna, SHA-256 `59ea64f8...a248a9`.
+3. **Never claim a gain in India.** The one on the open places did not repeat.
 4. **Ask Shourya** whether to publish the network, naming place and files.
 5. **Then the presentation, half of the marks:** website, film, slides and README with the final network. From Shourya: theme, team ID, team name.
 

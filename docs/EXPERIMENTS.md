@@ -371,6 +371,19 @@ Run once as job 5007 with commit 9f01147. All rows: `project/experiments/scores/
 used a folder that has them, so it did not find this. By rule 2 that command is repeated, with these tiles linked and nothing else changed.
 This was written and pushed before the repeat.
 
+**The repeat, job 5055, same code and models.** Height above ground, 150 tiles, RMSE in metres:
+
+| | All | Washington DC | New York | Philadelphia | Buildings | Trees | 20 m and taller |
+|---|---|---|---|---|---|---|---|
+| Average of the true class, per city | 5.53 | 7.27 | 5.08 | 3.68 | 7.66 | 8.06 | 16.85 |
+| Version 1 | 6.20 | 7.20 | 6.65 | 4.39 | 8.24 | 7.93 | 16.77 |
+| S4 | 4.57 | 5.31 | 4.66 | 3.59 | 6.03 | 6.59 | 11.60 |
+| **Final** | **3.98 (3.63 to 4.34)** | **4.53** | **4.23** | **3.04** | **4.84** | **6.05** | **9.70** |
+
+- 0.59 m better than S4 (0.48 to 0.70) and 1.55 m better than the average of the true class (1.23 to 1.91), in every city.
+- Mean error 2.16 m. Things of 20 m and taller are 7.2 m too low on average.
+- Other tiles of these three cities are in the training, so this shows new streets, not new cities.
+
 ## Results
 
 Screening on the 60 validation tiles, RMSE in metres, with the range that holds 95% of the redraws.
