@@ -182,6 +182,26 @@ functions. The other one never sees the final test.
 **Decided by Shourya on 31 December 2026, before any score of C10 or C10x was seen: C10x, with extras, is final.** This departs
 from the rule above, which would have taken C10. The reason is the two functions, not accuracy: by the rule the two are equal.
 
+**C10 and C10x, finished on 31 December 2026.** The choice of C10x was already committed (3d38b9e). Validation, RMSE in metres:
+
+| Run | Urban | Sparse | Hilly | Forest | Atlanta | Average | GAMUS | German |
+|---|---|---|---|---|---|---|---|---|
+| C10, without extras | 7.25 | 1.96 | 6.39 | 7.20 | 9.51 | 6.46 | 3.75 | 2.87 |
+| **C10x, with extras: final** | 7.24 | 1.94 | 6.39 | 7.18 | 9.27 | **6.40** | 3.67 | 2.84 |
+
+One run each, so the 0.06 m between them says nothing. Training almost four times as long helped both by about 0.3 m.
+
+**C11** goes on from C10x with 2,000 steps for the spread alone. Checked with `scripts/evaluate_spread.py`.
+
+**How the open settings are decided, written before C10x was tried with any of them.** With C5b these trials were already seen,
+so the rule is not blind. Validation and open places only.
+
+- *Joining and mirrored looks:* the program stays as it is, unless another way lowers the Swiss average by at least 0.05 m and is
+  worse by more than 0.02 m nowhere: not in a landscape, not on ground or raised pieces in Imphal or near Kochi. On open
+  ground its steady error may not be more than 0.02 m farther from zero either.
+- *Coarsest pixel:* 10 m stays if the photo still helps there on the 12 Swiss scenes, otherwise the largest size at which it does.
+- *Leaning photos:* scored as they are, not put upright, because the laser is compared pixel by pixel with the photo as it was taken.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
