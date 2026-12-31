@@ -156,6 +156,29 @@ end and show what chance does to the small network.
 runs each. If their means are closer than chance, the simpler one, C4b without extras, is taken for C10. Whatever is
 taken, C10 uses `--lr 1e-4`.
 
+**C4b2, C5b1 and C5b2, finished on 31 December 2026.** The cluster had started no jobs for days. Two tries on Kaggle in
+between ended without any result.
+
+| Run | Urban | Sparse | Hilly | Forest | Atlanta | Average | GAMUS | German |
+|---|---|---|---|---|---|---|---|---|
+| C4b2 (2) | 7.54 | 2.02 | 6.48 | 7.31 | 10.27 | 6.72 | 4.22 | 3.21 |
+| C5b1 (1), with extras | 7.42 | 2.02 | 6.52 | 7.35 | 10.37 | 6.74 | 4.21 | 2.96 |
+| C5b2 (2), with extras | 7.40 | 2.00 | 6.47 | 7.35 | 9.43 | 6.53 | 4.22 | 3.04 |
+| Mean of three without extras | 7.53 | 2.02 | 6.48 | 7.32 | 10.42 | 6.75 | 4.25 | 3.09 |
+| Mean of three with extras | 7.43 | 2.02 | 6.50 | 7.37 | 10.00 | 6.66 | 4.21 | 3.01 |
+
+- **By the rule it is a tie.** The means differ by 0.09 m, chance by up to 0.21 m (`better_than_chance` in `scripts/judge.py`).
+  So the simpler network, without extras, is taken for C10. Chance is larger than the 0.08 m stated above.
+- 0.21 m is 3% of the average, as much as the first rule asks of a larger network. So a single run each could not have
+  told the networks apart safely. The three large runs without extras (6.72 to 6.81) are all better than the small one (7.12).
+- What the rule did not think of: only the network with extras tells ground, buildings and trees apart, and only it notices
+  a photo taken from the side.
+
+**C10, decided before it was sent.** 7,050 steps: the 2.5 hours planned above, at the speed that set the 1,880 steps for 40
+minutes. `--lr 1e-4`, `--strips splits/bad_strips.txt`, random start 0, all training tiles. It is made twice, without extras (C10) and
+with them (C10x). **Which of the two is final is not chosen by their scores.** It is C10 by the rule, unless Shourya wants the two
+functions. The other one never sees the final test.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
