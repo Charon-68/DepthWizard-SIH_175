@@ -303,6 +303,27 @@ India"). The closed squares were chosen with the new rule, the open ones with th
    the mistake is explained.
 5. RMSE, MAE and correlation are given for each landscape. A median or "without bias" never stands alone.
 
+**Protocol, written and pushed on 31 December 2026 before any network has seen a test file.**
+
+| Name in the tables | File | SHA-256 |
+|---|---|---|
+| v1 | version 1 | `947d91341f22cd82aa4d304668a6e7e8b1185de03adb65e429ee8ab4a7f00484` |
+| S4 | S4 | `aa4c8920ff336f0ce888a24d28117430128782a02b56f37eb110f8fffcb9271f` |
+| final | C10x with the spread of C11b | `59ea64f8819a063d5b70dae56c42d43b2562eabb5f5c3d49533f8eebc2a248a9` |
+
+- **Code:** commit 8243558. Later commits up to the run change documents only.
+- **Settings:** those of the program. Surface = elevation model + heights - their average over 30 m. The photo is used up to pixels of 10 m.
+  No mirrored looks. Leaning photos are scored as they are.
+- **Commands:** the four above, with the folders of the cluster, in one job: `project/experiments/scripts/final_test.sbatch`, `MODE=test`. It checks
+  the SHA-256 of the models and of all 624 files of the French, Indian and GAMUS tests first, and stops if one differs. The names of the 40 closed
+  squares of Kerala were compared with `splits/kerala.json`.
+- **Rehearsed** with `MODE=rehearsal` without errors (job 4964): the same commands on validation tiles, validation scenes and the open squares. The command for Chamoli
+  has no open places to rehearse on, only its own tests.
+- **What we expect:** closer to laser than the elevation model alone on the French scenes. No gain, or a loss, on open ground in Kerala. Written down
+  so that a surprise can be recognised, not to be judged by.
+- **The 95% ranges** redraw scenes, tiles or squares, so they do not cover the choice of the countries. France borders on Switzerland, whose
+  photos are in the training: a success there does not show that the same holds in India.
+
 ## Results
 
 Screening on the 60 validation tiles, RMSE in metres, with the range that holds 95% of the redraws.
