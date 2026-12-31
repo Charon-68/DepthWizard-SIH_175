@@ -218,8 +218,10 @@ so the rule is not blind. Validation and open places only.
   other 19 ways passes either.
 - The photo still helps at 10 m pixels (5.22 against 6.00 m, all 12 scenes), so 10 m stays. Leaning photos are scored as they are.
 - On open ground in Imphal the elevation model alone is still better, by 0.32 m. Near Kochi the two
-  are 0.07 m apart. That is a tie: with S4 the range of this
-  difference was about 0.3 m to either side.
+  are 0.07 m apart. That is a tie.
+- C10x minus the elevation model alone, with the range that holds 95% of the redraws (`india_range.py`). Open ground: Kochi -0.07 m (-0.21 to +0.08),
+  Imphal +0.32 m (+0.18 to +0.47). Raised things: Kochi -0.71 m (-1.47 to -0.18), Imphal -0.66 m (-1.21 to -0.10). Kochi redraws whole squares.
+  Imphal is one place, so its range is rough. Raised pieces are few: 60 and 41.
 - **This rule could never have helped India alone**, because it asks for a gain in Switzerland first. Seen afterwards: taking 2 m off all
   heights gives 0.87 m on open ground in Imphal and 1.91 m near Kochi, but 0.14 m more error in Swiss towns. Nothing was changed after
   seeing this. For flat open ground in India the elevation model alone can be the better choice.
