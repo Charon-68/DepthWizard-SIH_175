@@ -179,6 +179,9 @@ minutes. `--lr 1e-4`, `--strips splits/bad_strips.txt`, random start 0, all trai
 with them (C10x). **Which of the two is final is not chosen by their scores.** It is C10 by the rule, unless Shourya wants the two
 functions. The other one never sees the final test.
 
+**Decided by Shourya on 31 December 2026, before any score of C10 or C10x was seen: C10x, with extras, is final.** This departs
+from the rule above, which would have taken C10. The reason is the two functions, not accuracy: by the rule the two are equal.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not

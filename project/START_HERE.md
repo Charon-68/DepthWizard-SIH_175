@@ -10,6 +10,8 @@
 - **Not done:** final training, uncertainty map, final test, published model. Then the final numbers in the documents, slides, website and film.
 - **What holds us up:** finding a GPU that works. Prajna starts no jobs since 27 December, 02:53. Kaggle works, but our first training there was far too slow and failed.
 
+**Update, 31 December 2026, 11:00:** Prajna works again. The second Kaggle training failed too. The repeats are finished: a tie between C4b and C5b (`code/docs/EXPERIMENTS.md`). The final training runs on Prajna: C10 (4097) and C10x (4100, with extras). Steps 2 to 4 below are done. Shourya chose C10x (with extras) as final before any score was seen. Next: C11 (uncertainty map), protocol, final test.
+
 ## First steps in the next session
 
 1. **Log in:** campus VPN on, Shourya types `ssh prajna` in the app's terminal, with password and code there, never in the chat. The Kaggle login lies on Prajna too.

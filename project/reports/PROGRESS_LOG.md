@@ -362,3 +362,11 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 - Website: the eight places now show C5b (computed on Kaggle on 27 December) instead of C5, for example St. Gallen 5.31 instead of 5.58 m, and the India paragraph has the C5b numbers. The film still shows C5. Old places: `archive/website_scenes_C5/`.
 - `START_HERE.md` written anew as the report for the next session.
 - Kaggle training, version 4: in the queue at 00:31, goes on by itself. Prajna: three jobs waiting.
+
+## 31 December 2026, 10:15: Kaggle failed again, Prajna works again
+- **Second Kaggle training (version 4): stopped at the six-hour limit, log and output empty.** So neither the 45-minute brake nor the five-hour stop ended it in time, and the cause is still unknown. Cost: 6 GPU hours (12.91 of 30 used). No third try without a short test that shows the cause.
+- **Prajna starts jobs again:** in the last six hours 69 finished, 116 running, no NODE_FAIL. Our three waiting jobs had been cancelled there on 28 December, 11:28, all in the same second, not by us in this session.
+- Sent again with the same settings and program (ab31f02): C5b1 4042 (runs since 10:16), C5b2 4046, C4b2 4050, all a40.
+- 10:50: **all three repeats finished** (about 11 minutes each). Averages: C4b2 6.72, C5b1 6.74, C5b2 6.53. Means of three: 6.75 without extras, 6.66 with. Difference 0.09 m, chance up to 0.21 m, so **a tie, and by the rule the simpler network (C4b) goes on**. Written in `code/docs/EXPERIMENTS.md`, commit 79e3e9b, before the next runs were sent.
+- 10:57: final training sent to Prajna, 7,050 steps, both ways: C10 (4097, without extras) and C10x (4100, with extras). Which one is final is not chosen by score: C10 by the rule, unless Shourya wants the two functions of the extras (ground/building/tree, noticing slanted photos).
+- **Decision by Shourya: C10x (with extras) is the final network**, for its two functions, before any score of C10 or C10x was seen. This departs from the written rule and is stated so in `code/docs/EXPERIMENTS.md`.
