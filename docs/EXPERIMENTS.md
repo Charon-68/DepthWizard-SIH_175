@@ -202,6 +202,29 @@ so the rule is not blind. Validation and open places only.
 - *Coarsest pixel:* 10 m stays if the photo still helps there on the 12 Swiss scenes, otherwise the largest size at which it does.
 - *Leaning photos:* scored as they are, not put upright, because the laser is compared pixel by pixel with the photo as it was taken.
 
+**Settings, decided on 31 December 2026 by the rule above. Nothing changes.** RMSE in metres with C10x, average of the four Swiss landscapes:
+
+| | Swiss | Urban | Sparse | Hilly | Forest | Open ground, steady error | Imphal: ground, raised | Kochi: ground, raised |
+|---|---|---|---|---|---|---|---|---|
+| Elevation model alone | 7.22 | 9.29 | 2.74 | 8.55 | 8.30 | +3.29 | 0.70, 3.30 | 2.07, 7.09 |
+| **As it is** | 5.48 | 6.63 | 1.88 | 6.36 | 7.03 | +0.23 | 1.02, 2.64 | 2.00, 6.38 |
+| Take away 0.9 of the average | 5.38 | 6.47 | 1.84 | 6.46 | 6.75 | +0.65 | 1.03, 2.73 | 2.06, 6.66 |
+| Mirrored looks | 5.45 | 6.56 | 1.87 | 6.35 | 7.01 | +0.22 | 1.03, 2.64 | 2.00, 6.41 |
+
+- Taking away 0.9 fails in the hills, on open ground and in India. Mirrored looks gain 0.03 m, and 0.05 was asked for. None of the
+  other 18 ways passes either.
+- The photo still helps at 10 m pixels (5.22 against 6.00 m, all 12 scenes), so 10 m stays. Leaning photos are scored as they are.
+- On open ground in Imphal the elevation model alone is still better, by 0.32 m. Near Kochi C10x is now slightly better than it.
+
+**C11, first try: the stated spread is wrong.** 52% of the errors are smaller than it, and about 63% was expected. 66% without
+Atlanta, 44% in Atlanta, which is two thirds of the pixels and which no training tile shows. Worse, it does not rank the errors: where
+it says 1 to 4 m the mean error is about 6 m, where it says 4 to 8 m it is 3.5 m. This holds in Switzerland and the other cities too.
+The heights are those of C10x to the last bit.
+
+**C11b, written before it was sent.** The guess: one new layer had only 2,000 steps at a low rate and had not settled. So the same with 6,000
+steps and `--lr 5e-3`. Measure: for each step of the spread, how far the share of errors inside is from 63%, averaged over the pixels. C11 has 23
+points. The lower one is taken. If neither gets the order of the steps right, that is written into the program and the documents.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It has not
