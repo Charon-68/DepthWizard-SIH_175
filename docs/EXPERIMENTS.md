@@ -191,7 +191,8 @@ been run.**
 elevation model alone (Copernicus, which is also its input)? Measured as RMSE over all pixels, with the range
 that holds 95% of the redraws. The answer is yes only if the whole range of the difference lies on one side.
 
-**What is scored.** The final model C10 (with the spread of C11, which cannot change a height), S4 and version 1.
+**What is scored.** The final model C10x (with the spread of C11, which cannot change a height), S4 and version 1.
+Until 31 December 2026 this said C10. The change was made before any score of either was seen.
 Nothing else, and nothing is chosen afterwards.
 
 | Files | Command, from the folder of the repository | What it answers |
