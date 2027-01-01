@@ -443,6 +443,26 @@ A strip of 1 m on both sides of each building's edge stays unknown.
 - Buildings that are given as lower than 3 m are guessed 9.0 m too tall. They are few, and some of them may be errors in the given heights. Not looked into.
 - Version 2.0 stays the published network until the repeat D4b is judged.
 
+### A first look at ISRO's own photos: Cartosat-2S over Bhubaneswar
+
+**1 January 2027, job 7640** (`cartosat_parts.py`, `cartosat_look.py`). Four places of 1.2 km from ISRO's sample product of 16 May 2020, as grey photo (0.6 m), colour photo (1.6 m), and both
+joined (0.6 m). **There are no true heights, so this is a look and no score.**
+
+- Both networks find streets, blocks and single houses in the grey, the colour and the joined photo. Nothing breaks.
+- D4 gives clearly taller buildings than version 2.0: in the dense city the tallest tenth starts at 8.8 m (version 2.0 5.9 m), at the edge of the forest one percent is above 14.7 m (7.4 m).
+  That fits what was measured in New Delhi. Whether it is right here, nobody has measured.
+- **Weakness 1, colours:** the raw numbers of ISRO's colours have different ranges. The program stretches all three together, so the photo turns green. With version 2.0 the
+  place at the edge of the forest is then 1.8 m high on average, and 2.9 m with each colour stretched by itself. D4 hardly minds (3.2 and 3.4 m).
+- **Weakness 2, windows:** the forest changes its height in square blocks. The network sees 259 m at once. A window with forest only shows no ground to compare with.
+
+**Fixed before the test of both weaknesses is run (1 January 2027, 22:41),** on the 12 Swiss validation scenes against laser, heights above ground (`colours_and_windows.py`):
+
+- **One stretch for each colour** replaces one stretch for all, for colour photos with more than 8 bits, if with both networks the RMSE is lower and no landscape is more than 0.2 m worse.
+  The photos are turned into raw numbers with the ranges that the three colours have over Bhubaneswar.
+- **Another window** (518 with 259 shared, 770 or 1036 with 252 shared) replaces 518 with 126 shared if with both networks the RMSE is lower, with the 95% range below zero, and no landscape is more
+  than 0.2 m worse. If several pass, the one with the lowest average of both networks.
+- These scenes have chosen other things before. What passes is checked on other places before it is called better.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was
