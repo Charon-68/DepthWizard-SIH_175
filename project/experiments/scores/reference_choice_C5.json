@@ -1,0 +1,149 @@
+{
+ "RMSE, large shapes only": {
+  "laser pixels": 7.2196,
+  "SRTM pixels": 4.0728,
+  "Copernicus pixels": 0.0,
+  "SRTM cells": 3.971,
+  "Copernicus cells": 0.4984
+ },
+ "RMSE, detail x 0.25": {
+  "laser pixels": 6.5699,
+  "SRTM pixels": 4.4333,
+  "Copernicus pixels": 1.1704,
+  "SRTM cells": 4.1922,
+  "Copernicus cells": 0.6768
+ },
+ "RMSE, detail x 0.5": {
+  "laser pixels": 6.0834,
+  "SRTM pixels": 5.055,
+  "Copernicus pixels": 2.3408,
+  "SRTM cells": 4.5018,
+  "Copernicus cells": 1.2388
+ },
+ "RMSE, detail x 0.75": {
+  "laser pixels": 5.8036,
+  "SRTM pixels": 5.8477,
+  "Copernicus pixels": 3.5112,
+  "SRTM cells": 4.8813,
+  "Copernicus cells": 1.8634
+ },
+ "RMSE, detail x 1": {
+  "laser pixels": 5.7597,
+  "SRTM pixels": 6.7489,
+  "Copernicus pixels": 4.6815,
+  "SRTM cells": 5.3148,
+  "Copernicus cells": 2.5042
+ },
+ "RMSE, detail, cells kept equal": {
+  "laser pixels": 6.3309,
+  "SRTM pixels": 5.5742,
+  "Copernicus pixels": 3.6735,
+  "SRTM cells": 3.9723,
+  "Copernicus cells": 0.5002
+ },
+ "RMSE, perfect network": {
+  "laser pixels": 3.5093,
+  "SRTM pixels": 8.3037,
+  "Copernicus pixels": 6.5516,
+  "SRTM cells": 5.8841,
+  "Copernicus cells": 3.2159
+ },
+ "MAE, large shapes only": {
+  "laser pixels": 4.7493,
+  "SRTM pixels": 3.1438,
+  "Copernicus pixels": 0.0,
+  "SRTM cells": 3.0558,
+  "Copernicus cells": 0.3627
+ },
+ "MAE, detail x 0.25": {
+  "laser pixels": 4.2279,
+  "SRTM pixels": 3.4277,
+  "Copernicus pixels": 0.8595,
+  "SRTM cells": 3.2283,
+  "Copernicus cells": 0.4817
+ },
+ "MAE, detail x 0.5": {
+  "laser pixels": 3.8483,
+  "SRTM pixels": 3.9231,
+  "Copernicus pixels": 1.719,
+  "SRTM cells": 3.4665,
+  "Copernicus cells": 0.8776
+ },
+ "MAE, detail x 0.75": {
+  "laser pixels": 3.6404,
+  "SRTM pixels": 4.5495,
+  "Copernicus pixels": 2.5786,
+  "SRTM cells": 3.754,
+  "Copernicus cells": 1.3179
+ },
+ "MAE, detail x 1": {
+  "laser pixels": 3.6278,
+  "SRTM pixels": 5.2515,
+  "Copernicus pixels": 3.4381,
+  "SRTM cells": 4.0772,
+  "Copernicus cells": 1.7697
+ },
+ "MAE, detail, cells kept equal": {
+  "laser pixels": 3.9582,
+  "SRTM pixels": 4.2969,
+  "Copernicus pixels": 2.4851,
+  "SRTM cells": 3.0566,
+  "Copernicus cells": 0.3645
+ },
+ "MAE, perfect network": {
+  "laser pixels": 2.491,
+  "SRTM pixels": 6.3039,
+  "Copernicus pixels": 4.6196,
+  "SRTM cells": 4.3934,
+  "Copernicus cells": 2.1219
+ },
+ "correlation, large shapes only": {
+  "laser pixels": 0.925,
+  "SRTM pixels": 0.954,
+  "Copernicus pixels": 1.0,
+  "SRTM cells": 0.9502,
+  "Copernicus cells": 0.9994
+ },
+ "correlation, detail x 0.25": {
+  "laser pixels": 0.9411,
+  "SRTM pixels": 0.9488,
+  "Copernicus pixels": 0.9959,
+  "SRTM cells": 0.9474,
+  "Copernicus cells": 0.9985
+ },
+ "correlation, detail x 0.5": {
+  "laser pixels": 0.9503,
+  "SRTM pixels": 0.9387,
+  "Copernicus pixels": 0.9855,
+  "SRTM cells": 0.9428,
+  "Copernicus cells": 0.9953
+ },
+ "correlation, detail x 0.75": {
+  "laser pixels": 0.9542,
+  "SRTM pixels": 0.926,
+  "Copernicus pixels": 0.9716,
+  "SRTM cells": 0.937,
+  "Copernicus cells": 0.9902
+ },
+ "correlation, detail x 1": {
+  "laser pixels": 0.9545,
+  "SRTM pixels": 0.9125,
+  "Copernicus pixels": 0.9565,
+  "SRTM cells": 0.9304,
+  "Copernicus cells": 0.984
+ },
+ "correlation, detail, cells kept equal": {
+  "laser pixels": 0.943,
+  "SRTM pixels": 0.9257,
+  "Copernicus pixels": 0.9647,
+  "SRTM cells": 0.9502,
+  "Copernicus cells": 0.9994
+ },
+ "correlation, perfect network": {
+  "laser pixels": 0.9895,
+  "SRTM pixels": 0.882,
+  "Copernicus pixels": 0.923,
+  "SRTM cells": 0.9125,
+  "Copernicus cells": 0.9649
+ }
+}

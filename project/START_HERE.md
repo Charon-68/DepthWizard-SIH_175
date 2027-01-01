@@ -13,6 +13,7 @@
 - **New Delhi, 1 January 2027:** DFC2023 (Shourya's download) has building heights there. Version 2.0 fails on them: 15.49 m, one guess for all buildings 9.63 m, 12.9 m too low. D1 (longer training): a tie, 6.27 against 6.40 m. D3 (with these photos): buildings 5.38 m, but it lifts streets by 2.8 m, so not accepted. Running or planned: D2, and D4 (as D3, with the heights of version 2.0 between the buildings). Rules in `code/docs/EXPERIMENTS.md`. 36 photos of New Delhi are closed: score them once, and only if D4 passes.
 - **Critical look at everything, 1 January 2027:** `reports/ANALYSIS_2027-01-01.md`. In short: more training on the same data is nearly used up, the presentation (half of the marks) still shows old networks, and India is the open wound.
 - **What can be done about each gap, and how likely it is:** `reports/GAP_PLAN.md`. Website, film and slides wait until about February 2027 (Shourya, 1 January 2027).
+- **Direction since the evening of 1 January 2027:** safe height file, then new training data (Hong Kong, Tokyo), then tests like the final. Last part of `reports/GAP_PLAN.md`. Hong Kong's first district loads on Prajna in `raw/hongkong` (`get.log`), ISRO's sample photos on the Mac in `code/data/bhoonidhi`.
 - **What holds us up:** nothing. Prajna works again since 31 December 2026.
 
 **Update, 31 December 2026, evening.** All in `code/docs/EXPERIMENTS.md`:

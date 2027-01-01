@@ -295,6 +295,24 @@ The true height above ground takes the place of the network. RMSE in metres:
 - Smoothing the guessed ground first does not help: over 30 m it gains 0.4 m in towns and loses 0.6 m on hills (3.99 in all), over 60 m it is worse (5.59).
 - In the French final test, things of 20 m and taller are 10% of the pixels and make 73% of the squared error of the heights above ground.
 
+### Which height file is safest when we do not know the reference?
+
+**A look on 1 January 2027** (`reference_choice.py`). ISRO's statement names "LiDAR/reference data", its answers name "absolute DSM such as SRTM or
+Copernicus". How it compares, pixel by pixel or cell by cell, is not said. RMSE in metres, mean of the 12 Swiss validation scenes, heights of the earlier network C5:
+
+| Height file | Laser, pixels | SRTM, pixels | SRTM, cells | Copernicus, pixels | Copernicus, cells |
+|---|---|---|---|---|---|
+| Large shapes only | 7.22 | **4.07** | **3.97** | **0.00** | **0.50** |
+| With buildings and trees, as now | **5.76** | 6.75 | 5.32 | 4.68 | 2.50 |
+| With buildings and trees, averages of the cells kept | 6.33 | 5.57 | **3.97** | 3.67 | **0.50** |
+| Perfect network, joined as now | 3.51 | 8.30 | 5.88 | 6.55 | 3.22 |
+
+- The third file shows every building and is still closer to laser than the elevation model. Compared cell by cell with SRTM or Copernicus it loses nothing. Its price is 0.57 m against laser.
+- Pixel by pixel against a coarse model, every file with buildings loses, a perfect one most of all.
+- "Large shapes only" is Copernicus itself, so its 0.00 is no achievement.
+- We had dropped this way of joining because it was not better than the better of the two files. Seen as one file for an unknown reference, it is worth having.
+- Not decided yet: to be repeated with the network of version 2.0, and not part of the program.
+
 ### D1 and D2: longer training, for a later version
 
 **Written on 1 January 2027, before either was sent.** Version 2.0 is published and stays as it is. These runs look for a better network for a

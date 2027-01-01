@@ -15,6 +15,15 @@ Presentation, website and film wait until about February 2027 (Shourya's decisio
 | 8 | Real coarse photos (2.5 to 10 m) | So far only sharp photos made coarser. Free Cartosat-1 (2.5 m) and LISS-4 samples are on the same page | low | high | as 1 |
 | 9 | 671 MB model, no person tried it on Windows | Store the numbers at half precision, try on a Windows computer | low | high | later |
 
-Not possible for us: a laser survey of an Indian city with matching sharp photos (none found), ordering Cartosat photos (finer than 5 m is free for government bodies only).
+A laser survey of an Indian city does exist (Thiruvananthapuram, on request, see `DATASETS.md`). Not possible for us: ordering Cartosat photos (finer than 5 m is free for government bodies only).
 
 Order: D2 and D4, then 1 and 8, 5a, 2, then 3 and 4 with what was learned, 5b last. 7 runs beside them when a graphics card is free.
+
+## Direction after rereading ISRO's statement and answers (evening of 1 January 2027)
+
+1. **A height file that is safe with any reference.** Third file as in `EXPERIMENTS.md`, "Which height file is safest". No training needed.
+2. **The right training data.** 59 photos of New Delhi took the error on its buildings from 15.5 to 5.4 m (D3), four times longer training took 0.1 m off. So data counts, more of the same does not.
+   Next: Hong Kong, then Tokyo (`DATASETS.md`), each with a part held back for testing. First a small trial: one district, one short run, rules written before.
+3. **Tests that look like the final:** real Cartosat photos, then India with laser (Thiruvananthapuram on request, ICESat-2).
+4. **Photos of 0.35 to 10 m.** ISRO warns against fitting to 0.6 m only. Every new data set is trained at several pixel sizes, and every new network is scored at 0.6, 1, 2.5, 5 and 10 m.
+5. **A reference for the final.** ISRO gives only photos, teams bring the reference. SRTM for the place of the photo should be one click, and work without internet for India.

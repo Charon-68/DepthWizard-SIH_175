@@ -11,6 +11,15 @@
 | **swisstopo, more scenes** | Photos 0.1 m, laser surface and ground | Mountains, tall forest, villages. Our script already fetches it | about 11 MB per scene as we store it | Free with credit, already used | Keep the 12 validation scenes and their surroundings out |
 | **GeoNRW** ([source](https://ieee-dataport.org/open-access/geonrw), [copy](https://huggingface.co/datasets/torchgeo/geonrw)) | German aerial photos at 1 m, laser surface, 10 land classes | Real 1 m pixels, farmland and forest: helps with coarse photos | 32 GB | CC BY 4.0 on the copy; the state asks for credit (dl-de/by-2-0) | The surface is above sea level, not above ground: ground must be derived first. First return averaged to 1 m |
 
+## Found on 1 January 2027: dense Asian cities with laser heights
+
+| Dataset | What is in it | Why we want it | Licence | Watch out |
+|---|---|---|---|---|
+| **Hong Kong** ([laser](https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1629267205233_87895), [photos](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306839277_11815)) | Laser surface and ground at 0.5 m (winter 2019/20), photos at 0.2 m, the whole territory. The photo tile looked at is of January 2019 | **Towers, dense streets, steep hills and subtropical forest in one place.** Our largest error is things of 20 m and more | Free use, also commercial, with credit ([terms](https://data.gov.hk/en/terms-and-conditions), version 1.2, read 1 January 2027). Whoever uses the data also promises to cover the government's costs if that use breaks someone's rights | Buildings lean in the photos. About 10 KB/s per connection, four at once: one photo tile of 11 km2 takes about 2 hours. The photo server's certificate is incomplete |
+| **Tokyo, 23 wards** ([page](https://catalog.data.metro.tokyo.lg.jp/dataset/t000029d0000000024)) | Laser points, 16 per m2, and photos at 0.2 m. The west of Tokyo has hills and forest | Low dense houses next to towers, close to an Indian city in its pattern | CC BY 4.0 on the page | The download site sent us elsewhere on 1 January 2027, not yet fetched |
+| **Sao Paulo** ([photos](https://metadados.geosampa.prefeitura.sp.gov.br/geonetwork/geoprodam/api/records/892c862e-f564-4b1c-a3d0-9d28052e5d58)) | Laser points and photos at 0.1 m, 2017 and 2020 | Informal housing and towers, similar to Indian cities | **None stated** for the photos | Use for training only if the city answers |
+| **Thiruvananthapuram (TALD)** ([page](https://sites.google.com/view/taldiist/home)) | **Laser points of an Indian city**, 12 per m2, with colour. 80 squares of 100 m in the catalogue | The only laser heights of an Indian city found. Earlier this file said there were none | Restricted: "only to Indian Research community", on request at IIST | Small (0.8 km2 in the catalogue). Best as a test, not for training. Shourya has to ask |
+
 ## Use if the terms allow it
 
 | Dataset | What is in it | Why we want it | What is open |
@@ -30,7 +39,7 @@
 | **Maxar Open Data, India floods October 2023** | Sharp photos before and after the Sikkim flood | Non-commercial according to the credits of our Joshimath photo: test and show only |
 | **Meta/WRI canopy height, 1 m** | Tree heights worldwide | Model output. Licence of version 2 not confirmed |
 
-**Not found:** any open laser survey of an Indian city with matching sharp photos. OpenTopography lists none for India (nearest: Nepal).
+**Not found:** any openly downloadable laser survey of an Indian city with matching sharp photos (Thiruvananthapuram exists, on request). OpenTopography lists none for India (nearest: Nepal).
 
 ## Looked at and not recommended
 
