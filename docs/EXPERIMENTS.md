@@ -443,6 +443,18 @@ A strip of 1 m on both sides of each building's edge stays unknown.
 - Buildings that are given as lower than 3 m are guessed 9.0 m too tall. They are few, and some of them may be errors in the given heights. Not looked into.
 - Version 2.0 stays the published network until the repeat D4b is judged.
 
+**D4b, the repeat with another random start, finished on 1 January 2027 (job 7609): it passes all three rules too.**
+
+| Rule, open photos | Version 2.0 | D4 | D4b |
+|---|---|---|---|
+| Buildings in New Delhi, 36 validation photos, RMSE | 15.49 m | 6.23 m | **6.63 m**, 8.87 m better than version 2.0 (7.01 to 10.60), 3.00 m better than one guess for all (1.95 to 4.01) |
+| Average of the five validation errors | 6.40 m | 6.41 m | **6.39 m**, no landscape worse by more than 0.01 m |
+| Mean height 5 m and more away from buildings | 1.32 m | 1.40 m | **1.42 m** |
+
+- So the gain is no luck of one start. The two starts differ by 0.40 m in New Delhi.
+- D4b was not scored on the closed photos. They were for one scoring only. D4 is the one that was confirmed there, so D4 is the network to build on.
+- D4 has no map of its own uncertainty yet (version 2.0 has one from C11b), and nothing is published.
+
 ### A first look at ISRO's own photos: Cartosat-2S over Bhubaneswar
 
 **1 January 2027, job 7640** (`cartosat_parts.py`, `cartosat_look.py`). Four places of 1.2 km from ISRO's sample product of 16 May 2020, as grey photo (0.6 m), colour photo (1.6 m), and both
