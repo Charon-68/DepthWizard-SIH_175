@@ -401,3 +401,4 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 - 17:41: **median, LE90, shares:** version 2.0 on 12 Swiss scenes: median 1.90 m (elevation model alone 2.66), LE90 8.35 (11.93), within 2 m 51% (44%), within 5 m 78% (65%). On hills and open land a usual pixel does not get better.
 - 17:42: **D1: a tie by the rule**, average 6.27 m (C10x 6.40).
 - 17:45: why D3 lifts the ground: flat places (below 0.5 m in version 2.0) get 3.3 m, edges run out into the streets. D4 planned: version 2.0 tells the heights between the buildings (`--between`, test first).
+- 18:00: **critical analysis** (`reports/ANALYSIS_2027-01-01.md`). New measurement without a network: with perfect heights our way of joining would still be about 4.0 m off on the Swiss scenes (now 6.09, elevation model alone 7.85). Against SRTM even perfect heights lose (6.39 against 4.28). Requirements table corrected: it still named the small network.

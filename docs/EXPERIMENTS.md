@@ -276,6 +276,25 @@ for many decisions, so the numbers are probably a little too good. The final tes
 - Height above ground, 152 tiles: median 1.26 m, LE90 9.60 m, 47% within 1 m, 58% within 2 m, 76% within 5 m. Atlanta, a city that was never seen:
   1.80 m, 10.89 m, 41%, 52%, 71%.
 
+### How good could this get with a perfect network?
+
+**A look on 1 January 2027, 12 Swiss validation scenes, no network involved** (`limit_of_joining.py`, `limit_of_joining_2.py` in `project/experiments/scripts/`).
+The true height above ground takes the place of the network. RMSE in metres:
+
+| | All | Urban | Sparse | Hilly | Forest |
+|---|---|---|---|---|---|
+| Against laser: elevation model alone | 7.85 | 9.68 | 2.81 | 8.57 | 8.48 |
+| Against laser: version 2.0 | 6.09 | 7.24 | 1.94 | 6.39 | 7.18 |
+| Against laser: perfect network, joined as now | **3.99** | 4.04 | 1.10 | 4.86 | 4.75 |
+| Against laser: perfect, but nothing taller than 20 m | 5.06 | 6.56 | 1.17 | 5.44 | 5.34 |
+| Against SRTM: elevation model alone | 4.28 | 3.34 | 2.30 | 5.28 | 5.37 |
+| Against SRTM: perfect network, joined as now | 6.39 | 6.02 | 2.89 | 8.12 | 7.23 |
+
+- **About 4 m is the floor of this method.** In squared error, 43% of what version 2.0 still has wrong comes from the elevation model, which no training changes.
+- **Against SRTM even a perfect network loses** to the elevation model alone. Our larger distance there is no fault of the network: SRTM shows no single buildings.
+- Smoothing the guessed ground first does not help: over 30 m it gains 0.4 m in towns and loses 0.6 m on hills (3.99 in all), over 60 m it is worse (5.59).
+- In the French final test, things of 20 m and taller are 10% of the pixels and make 73% of the squared error of the heights above ground.
+
 ### D1 and D2: longer training, for a later version
 
 **Written on 1 January 2027, before either was sent.** Version 2.0 is published and stays as it is. These runs look for a better network for a

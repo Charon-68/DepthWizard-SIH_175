@@ -9,7 +9,7 @@ Source: problem 26175 on the [official portal](https://www.sih.gov.in/sih2026PS)
 | R2 | GeoTIFF gives an absolute surface model in metres | done | `surface_with_buildings_and_trees.tif` and `surface_large_shapes_only.tif` | `tests/test_terrain.py`, scores in [RESULTS](TECHNICAL.md#results) |
 | R3 | A standard geospatial format | done | GeoTIFF on the grid of the photo, 32-bit metres, empty value -9999, zero level written as tags | `test_every_pixel_gets_the_height_of_its_own_place` |
 | R4 | PNG, JPG and TIFF | done | also 11 and 16 bit, extra bands, grey, transparent borders, turned grids, any coordinate system | `tests/test_photo.py`, `tests/test_pipeline.py` |
-| R5 | A pretrained single-photo depth model | done | Depth Anything V2 Small, trained further on laser heights | [EXPERIMENTS.md](EXPERIMENTS.md) |
+| R5 | A pretrained single-photo depth model | done | Depth Anything 3 Mono-Large, trained further on laser heights | [EXPERIMENTS.md](EXPERIMENTS.md) |
 | R6 | From relative depth to absolute height | done | coarse elevation model (Copernicus is fetched, or your own SRTM or CartoDEM file) or measured points | `tests/test_terrain.py`, `tests/test_zero_levels.py` |
 | R7 | The photo on a 3D mesh | done | Three.js, one file | `tests/test_viewer.py`, `viewer/test/` |
 | R8 | First-person flight and any angle from the air | done | Fly, Orbit and Tour, by mouse, keyboard or touch | open any `view.html` |
@@ -31,6 +31,8 @@ Source: problem 26175 on the [official portal](https://www.sih.gov.in/sih2026PS)
   laser points from the ICESat-2 satellite. In the final test on 40 squares in Kerala and six stereo scenes around Joshimath
   no gain over the elevation model alone was measured ([results](EXPERIMENTS.md#the-final-test),
   [what the latter can and cannot show](DATA.md#india-a-stereo-test-around-joshimath)).
+- **New Delhi.** On satellite photos of its south-west, buildings of 19 m on average come out at about 7 m
+  ([test](EXPERIMENTS.md#new-delhi-how-good-is-version-20-on-buildings-there)).
 - **Real coarse sensors.** ISRO names pixels from 0.35 to 10 m. We reduced sharp photos to larger
   pixels, and there the photo helps down to 10 m ([table](EXPERIMENTS.md#how-coarse-may-the-pixels-be)). A real 2.5 m satellite has other colours, noise and shadows.
 - **Not every angle.** The network learned from photos taken from straight above. A photo taken at an
