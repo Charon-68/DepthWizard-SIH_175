@@ -420,7 +420,7 @@ A strip of 1 m on both sides of each building's edge stays unknown.
 | Average of the five validation errors | 6.40 m | 6.41 m | passed, no landscape more than 0.05 m worse |
 | Mean height 5 m and more away from buildings | 1.32 m | 1.40 m | passed: 0.08 m more, 1 m was allowed |
 
-**Fixed before the closed photos are opened (1 January 2027, 22:10).** `experiments/scripts/delhi_closed.sbatch` scores version 2.0 and D4 once on the 36 closed photos.
+**Fixed before the closed photos are opened (1 January 2027, 22:00).** `experiments/scripts/delhi_closed.sbatch` scores version 2.0 and D4 once on the 36 closed photos.
 
 - **D4 is confirmed** if its RMSE on buildings is below that of version 2.0 and below one guess for all buildings (the average of the 59 training photos),
   with the 95% range of both differences below zero, and its mean height away from buildings is at most 1 m above that of version 2.0.
