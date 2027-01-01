@@ -30,7 +30,7 @@ def balanced(path):
 
 
 photos = {}
-for path in sorted(parts.glob("*.tif")):
+for path in sorted(parts.glob("[a-z]*.tif")):  # not the hidden files of a Mac
     place, kind = path.stem.rsplit("_", 1)
     photo = read_photo(path)
     photos[place, kind] = photo.rgb, sum(photo.pixel) / 2

@@ -1,0 +1,54 @@
+59ea64f8819a063d5b70dae56c42d43b2562eabb5f5c3d49533f8eebc2a248a9  final/models/final/model.safetensors
+29ff2d593906f594fa8d5a0be2c46d3c87226f4b73ca9a720942f960b96e25f0  runs/D4/model.safetensors
+closed: 36, train: 59, val: 36
+1/36 tiles2/36 tiles3/36 tiles4/36 tiles5/36 tiles6/36 tiles7/36 tiles8/36 tiles9/36 tiles10/36 tiles11/36 tiles12/36 tiles13/36 tiles14/36 tiles15/36 tiles16/36 tiles17/36 tiles18/36 tiles19/36 tiles20/36 tiles21/36 tiles22/36 tiles23/36 tiles24/36 tiles25/36 tiles26/36 tiles27/36 tiles28/36 tiles29/36 tiles30/36 tiles31/36 tiles32/36 tiles33/36 tiles34/36 tiles35/36 tiles36/36 tilestest: 36 tiles. Errors in metres, lower is better.
+
+RMSE                                         all tiles              NewDelhi
+0 m everywhere                  19.92 (18.61 to 21.21)19.92 (18.61 to 21.21)
+same height everywhere             7.61 (6.91 to 8.33)   7.61 (6.91 to 8.33)
+average of the true class          7.61 (6.91 to 8.33)   7.61 (6.91 to 8.33)
+the same, per city                 7.61 (6.91 to 8.33)   7.61 (6.91 to 8.33)
+final                           12.93 (11.88 to 14.07)12.93 (11.88 to 14.07)
+D4                                 5.05 (4.75 to 5.35)   5.05 (4.75 to 5.35)
+
+RMSE, all tiles                        all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                       19.92           19.92               -               -            1.31            6.08           15.46           28.43
+same height everywhere                7.61            7.61               -               -           17.15           12.59            3.52           10.72
+average of the true class             7.61            7.61               -               -           17.15           12.59            3.52           10.72
+the same, per city                    7.61            7.61               -               -           17.15           12.59            3.52           10.72
+final                                12.93           12.93               -               -            2.94            3.56            9.26           19.25
+D4                                    5.05            5.05               -               -           10.26            4.96            3.61            6.76
+
+MAE, all tiles                         all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                       18.41           18.41               -               -            1.16            5.83           15.34           28.10
+same height everywhere                5.99            5.99               -               -           17.14           12.47            3.11            9.81
+average of the true class             5.99            5.99               -               -           17.14           12.47            3.11            9.81
+the same, per city                    5.99            5.99               -               -           17.14           12.47            3.11            9.81
+final                                11.27           11.27               -               -            2.08            2.98            8.74           18.54
+D4                                    3.49            3.49               -               -            9.06            3.44            2.52            5.11
+
+bias, all tiles                        all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                      -18.41          -18.41               -               -           -1.16           -5.83          -15.34          -28.10
+same height everywhere               -0.12           -0.12               -               -           17.14           12.47            2.96           -9.81
+average of the true class            -0.12           -0.12               -               -           17.14           12.47            2.96           -9.81
+the same, per city                   -0.12           -0.12               -               -           17.14           12.47            2.96           -9.81
+final                               -11.17          -11.17               -               -            1.93           -2.64           -8.72          -18.54
+D4                                   -0.44           -0.44               -               -            9.02            0.69            0.50           -3.12
+
+D4 against the same, per city: change in RMSE (below zero is better)
+  all tiles   -2.56  (-3.13 to -2.03)
+  NewDelhi    -2.56  (-3.13 to -2.03)
+
+D4 against final: change in RMSE (below zero is better)
+  all tiles   -7.88  (-8.86 to -6.97)
+  NewDelhi    -7.88  (-8.86 to -6.97)
+
+Saved to ../final/scores_delhi/closed.json
+{
+ "pixels": 5694717,
+ "mean height outside buildings, m": {
+  "../final/models/final/model.safetensors": 1.9328395003540124,
+  "../runs/D4/model.safetensors": 2.099456791487619
+ }
+}
+DELHI CLOSED FINISHED

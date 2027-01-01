@@ -427,6 +427,22 @@ A strip of 1 m on both sides of each building's edge stays unknown.
 - Otherwise D4 is not confirmed, and the numbers are reported all the same. Nothing is changed and scored again on these photos.
 - Independent of that, D4 is repeated with another random start (D4b), judged by the three rules on the open photos.
 
+**Result on the 36 closed photos, scored once on 1 January 2027 (job 7607): D4 is confirmed.**
+
+| On the 36 closed photos | Version 2.0 | One guess for all | D4 |
+|---|---|---|---|
+| Buildings, RMSE | 12.93 m (11.88 to 14.07) | 7.61 m (6.91 to 8.33) | **5.05 m** (4.75 to 5.35) |
+| Buildings, MAE | 11.27 m | 5.99 m | **3.49 m** |
+| Buildings, steady error | 11.2 m too low | 0.1 m too low | **0.4 m too low** |
+| Buildings of 20 m and taller, steady error | 18.5 m too low | 9.8 m too low | **3.1 m too low** |
+| Mean height 5 m and more away from buildings | 1.93 m | | 2.10 m |
+
+- D4 is 7.88 m better than version 2.0 (95% range 6.97 to 8.86) and 2.56 m better than one guess for all (2.03 to 3.13). Away from buildings it gives 0.17 m more, 1 m was allowed.
+- **What it does not show:** the closed block lies next to the other two, in the same quarter and the same kind of satellite picture. The given heights come from pairs of satellite
+  photos and not from laser. Only the inside of buildings is scored. So this is a result for this part of New Delhi, not for India.
+- Buildings that are given as lower than 3 m are guessed 9.0 m too tall. They are few, and some of them may be errors in the given heights. Not looked into.
+- Version 2.0 stays the published network until the repeat D4b is judged.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was
