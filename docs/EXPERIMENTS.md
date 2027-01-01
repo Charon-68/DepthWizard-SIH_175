@@ -341,7 +341,7 @@ C10x 4.57 m. The gain on D1 is 0.84 m (95% range 0.65 to 1.06) and 1 m was asked
 - **Lower things pay for it:** 10 to 20 m high, D2 is 1.2 m too tall (D1 0.4), 3 to 10 m high 1.9 m too tall (D1 1.5). Part of the gain is that everything is guessed taller.
 - The RMSE of things of 20 m and taller falls from 9.69 to 9.30 m. In Atlanta they are still 14.2 m too low (D1 15.1, C10x 15.5).
 - Against C10x the average is 0.19 m better, which is less than chance (0.21 m).
-- So neither four times as many steps nor picking tall places solves tall buildings. Training photos with many towers have not been tried.
+- So neither four times as many steps nor picking tall places solves tall buildings. Next to try: many more training photos with towers than the few we have.
 
 ### New Delhi: how good is version 2.0 on buildings there?
 
