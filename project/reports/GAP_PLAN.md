@@ -21,7 +21,7 @@ Order: D2 and D4, then 1 and 8, 5a, 2, then 3 and 4 with what was learned, 5b la
 
 ## Direction after rereading ISRO's statement and answers (evening of 1 January 2027)
 
-1. **A height file that is safe with any reference.** Third file as in `EXPERIMENTS.md`, "Which height file is safest". No training needed.
+1. **Which height file to hand in when the reference is unknown.** No file wins everywhere: full height is best against laser, kept cell averages by cell, half height is between them but shows wrong buildings. Table in `EXPERIMENTS.md`, "Which height file is safest". No training needed, to be decided.
 2. **The right training data.** 59 photos of New Delhi took the error on its buildings from 15.5 to 5.4 m (D3), four times longer training took 0.1 m off. So data counts, more of the same does not.
    Next: Hong Kong, then Tokyo (`DATASETS.md`), each with a part held back for testing. First a small trial: one district, one short run, rules written before.
 3. **Tests that look like the final:** real Cartosat photos, then India with laser (Thiruvananthapuram on request, ICESat-2).

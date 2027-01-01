@@ -298,20 +298,23 @@ The true height above ground takes the place of the network. RMSE in metres:
 ### Which height file is safest when we do not know the reference?
 
 **A look on 1 January 2027** (`reference_choice.py`). ISRO's statement names "LiDAR/reference data", its answers name "absolute DSM such as SRTM or
-Copernicus". How it compares, pixel by pixel or cell by cell, is not said. RMSE in metres, mean of the 12 Swiss validation scenes, heights of the earlier network C5:
+Copernicus". How it compares, pixel by pixel or cell by cell, is not said. RMSE in metres, mean of the 12 Swiss validation scenes, network of version 2.0 (C10x):
 
 | Height file | Laser, pixels | SRTM, pixels | SRTM, cells | Copernicus, pixels | Copernicus, cells |
 |---|---|---|---|---|---|
 | Large shapes only | 7.22 | **4.07** | **3.97** | **0.00** | **0.50** |
-| With buildings and trees, as now | **5.76** | 6.75 | 5.32 | 4.68 | 2.50 |
-| With buildings and trees, averages of the cells kept | 6.33 | 5.57 | **3.97** | 3.67 | **0.50** |
+| Buildings and trees at half height | 5.90 | 5.15 | 4.55 | 2.47 | 1.30 |
+| Buildings and trees, as now | **5.48** | 6.98 | 5.44 | 4.95 | 2.65 |
+| Buildings and trees, averages of the cells kept | 6.16 | 5.71 | **3.97** | 3.87 | **0.50** |
 | Perfect network, joined as now | 3.51 | 8.30 | 5.88 | 6.55 | 3.22 |
 
-- The third file shows every building and is still closer to laser than the elevation model. Compared cell by cell with SRTM or Copernicus it loses nothing. Its price is 0.57 m against laser.
+- With the averages kept, the file shows every building, is closer to laser than the elevation model (6.16 against 7.22) and loses nothing cell by cell. Its price is 0.68 m against laser.
+- **It is not the best compromise everywhere.** Half height is better against laser and in both comparisons by pixel, and worse by cell. But then every building is half as tall as we believe it is, which is wrong in the scene and for anyone who measures a building.
 - Pixel by pixel against a coarse model, every file with buildings loses, a perfect one most of all.
 - "Large shapes only" is Copernicus itself, so its 0.00 is no achievement.
-- We had dropped this way of joining because it was not better than the better of the two files. Seen as one file for an unknown reference, it is worth having.
-- Not decided yet: to be repeated with the network of version 2.0, and not part of the program.
+- We had dropped keeping the averages because it was not better than the better of the two files. It is worth having only where the reference is coarse and compared by cell.
+- The earlier network C5 gives the same order (`reference_choice_C5.json`).
+- Not decided, and not part of the program. These 12 scenes are validation scenes, so a choice made on them needs a check on others.
 
 ### D1 and D2: longer training, for a later version
 
