@@ -8,7 +8,7 @@ from pathlib import Path
 
 ADDRESS = ("https://github.com/Charon-68/DepthWizard-SIH_175/releases/download/v2.0/"
            "depthwizard-v2.safetensors")
-SHA256 = ""  # filled in with the final model
+SHA256 = "59ea64f8819a063d5b70dae56c42d43b2562eabb5f5c3d49533f8eebc2a248a9"
 KEPT = Path(__file__).resolve().parents[1] / "models" / "depthwizard-v2.safetensors"
 BLOCK = 1 << 20
 

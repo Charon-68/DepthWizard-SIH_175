@@ -31,6 +31,10 @@ def published(tmp_path, monkeypatch):
     server.server_close()
 
 
+def test_the_checksum_of_the_published_model_is_written_down():
+    assert len(bytes.fromhex(weights.SHA256)) == 32
+
+
 def test_the_model_is_downloaded_once(published):
     path = find_model()
     assert path.read_bytes() == published.read_bytes()

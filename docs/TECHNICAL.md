@@ -35,7 +35,7 @@ is probably off. The 3D view then has the colouring "Uncertainty", and a click a
 height probably is. Take it as a guide to where care is needed, not as a guarantee: it is too sure in cities
 unlike those of the training, and large errors are larger than it says. One that was trained to see the lean of a photo says how far from straight above it
 was taken. With `--upright`, roofs are then moved back over their feet (`src/lean.py`), and the ground
-they had hidden takes the height next to it. The published model has neither yet.
+they had hidden takes the height next to it. The published model does both.
 
 ### The list of buildings
 
@@ -159,37 +159,36 @@ tile and the part of it around the photo.
 
 ## Results
 
-The final test has not been run. These are validation scenes, on which choices were made.
-
-RMSE in metres of the absolute heights, on 12 Swiss validation scenes of 1 km (three per landscape):
+RMSE in metres of the absolute heights against laser, on 24 French scenes. France is in no training and no choice was made on it. The test was run once,
+after its [rules were published](EXPERIMENTS.md#the-final-test):
 
 | | All | Urban | Sparse | Hilly | Forest |
 |---|---|---|---|---|---|
-| **Against laser** | | | | | |
-| Elevation model alone (Copernicus, 30 m) | 7.85 | 9.68 | 2.81 | 8.57 | 8.48 |
-| Version 1 | 7.99 | 9.61 | 2.97 | 8.75 | 8.82 |
-| Best model so far | **6.49** | **7.91** | **2.16** | **6.75** | **7.47** |
-| **Against SRTM, averages of its 30 m cells** | | | | | |
-| Elevation model alone | **4.28** | **3.34** | **2.30** | **5.28** | **5.37** |
-| Best model so far | 5.60 | 4.41 | 2.73 | 7.35 | 6.63 |
+| Elevation model alone (Copernicus, 30 m) | 9.32 | 16.35 | 1.99 | 4.62 | 7.41 |
+| Version 1 | 9.50 | 16.12 | 3.28 | 4.83 | 8.17 |
+| **DepthWizard** | **7.58** | **13.20** | **1.35** | **3.42** | **6.49** |
 
-So the photo brings the result closer to real heights, and farther from SRTM, which shows no single
-buildings. The page therefore lets you choose. Mean error against laser: 3.64 m, for the elevation model
-alone 4.75 m. Correlation inside a scene: 0.95 against 0.93.
+The gain is 1.74 m (95% range 1.19 to 2.38). Mean error 3.31 m, for the elevation model alone 4.20 m. Correlation inside a scene 0.89 against 0.74.
+On 150 American tiles the heights above ground are 3.98 m off (RMSE). Other tiles of those cities were in the training.
+
+**In India no gain was measured.** On open ground in Kerala it is a tie (2.32 against 2.30 m). In six scenes in Chamoli ours is 10.66 m from a stereo
+surface that is itself metres off, the elevation model alone 10.56 m.
+
+Against SRTM, which shows no single buildings, the elevation model alone is closer (4.17 against 5.09 m). So you always get both versions as
+files, each with its own score.
 
 ## Limits
 
-- **Tall things come out too low.** On Swiss validation scenes, things of 20 m and taller are 7 m too low on
-  average with the best model so far.
+- **Tall things come out too low.** In the final test, things of 20 m and taller are 12 m too low on average in France and
+  7 m in American cities.
 - **From straight above only.** A photo taken at an angle gives wrong heights without a warning.
 - **Coarse pixels add less.** On sharp photos reduced to 10 m per pixel the photo still lowers the error against laser,
   but by 0.2 m instead of 1.4 m ([table](EXPERIMENTS.md#how-coarse-may-the-pixels-be)). Beyond 10 m only the elevation model
   is used, and also for photos above 3 m per pixel that show more than 100 square kilometres, since the time grows with
   the area: about 3 seconds for a square kilometre on a laptop. No photo of a real coarse sensor was tested.
-- **India: hardly measured, and no win on open ground so far.** S4 is farther from laser than the elevation model alone
-  on open ground, in Imphal (1.34 against 0.70 m) and near Kochi (2.43 against 2.07 m). On the few large roofs and closed
-  crowns it is closer in Imphal (2.65 against 3.30 m, 41 places) and equal near Kochi (7.08 against 7.09 m, 60 places). See [EXPERIMENTS.md](EXPERIMENTS.md#checks-with-laser-in-india). Closed laser
-  squares in Kerala and stereo scenes in Chamoli wait for the final test.
+- **India: no proven gain.** In the closed squares of Kerala the final model ties with the elevation model alone on open ground (2.32 against
+  2.30 m) and shows no gain on the 46 raised places (5.08 against 4.90 m). In Chamoli it is slightly farther from a stereo surface (10.66 against
+  10.56 m). See [EXPERIMENTS.md](EXPERIMENTS.md#the-final-test).
 - **The elevation model has a date.** What was built since is missing in it, and the photo's detail
   replaces only part of that.
 
