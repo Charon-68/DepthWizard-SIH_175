@@ -268,6 +268,21 @@ later version. The final test has been seen by now, so it cannot choose between 
 - **D2 is better** than D1 if things of 20 m and taller on the Swiss scenes are at least 1 m less too low, and the average is not more than 0.21 m worse.
 - One run each. A winner is repeated with another random start before anything is built on it. Validation places only.
 
+### New Delhi: how good is version 2.0 on buildings there?
+
+**Written on 1 January 2027, before any network has seen these photos.** DFC2023 has 131 satellite photos of New Delhi with building heights
+([what they are](DATA.md#dfc2023-buildings-in-new-delhi)). No network of ours has learned from them, so they are new to version 2.0.
+
+- **Blocks:** 59 photos in the south and at the airport (later for training), 36 in the middle (validation), 36 in the north (**closed**, scored once,
+  when a network that learned from this set is compared with version 2.0). The blocks touch and do not overlap.
+- **Scored:** only the inside of buildings. Everything else has no known height.
+- **Run:** `scripts.evaluate` on both open parts, with version 1, S4 and version 2.0.
+- **Version 2.0 is of use there** if its RMSE on the 36 validation photos is below that of the simplest guess, "every building has the average height of
+  the buildings in the 59 others", and the 95% range of the difference stays below zero. Otherwise it is not.
+- **What we expect:** too low on buildings of 20 m and more, as everywhere.
+- **Limits:** the heights come from pairs of satellite photos and not from laser, with cells of about 2 m. All photos show a few square kilometres in the
+  south-west of the city.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was

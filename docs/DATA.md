@@ -170,6 +170,16 @@ get no class.
 **Swiss scenes.** Random squares, not chosen by eye, each at least 3 km from every validation scene. Photo and
 laser are at most two years apart.
 
+## DFC2023: buildings in New Delhi
+
+Track 2 of the [2023 IEEE GRSS Data Fusion Contest](https://doi.org/10.21227/mrnt-8w27), fetched by hand with a free account. 1,773 satellite photos
+(SuperView-1 and Gaofen-2, 512 pixels of 0.5 m) with heights from pairs of photos. 131 show New Delhi.
+
+- **Only buildings have heights.** Trees are given as 0 m, like the ground. So `scripts/dfc_to_tiles.py` stores every zero as unknown.
+- The edges of buildings are smeared over a pixel or two, so the outer metre counts as unknown too.
+- Two photos of the airport say 90 and 183 m. In New Delhi everything above 60 m counts as unknown.
+- New York is left out, because the same streets may be among the GAMUS test tiles.
+
 ## Licences
 
 | What | Licence | Credit |
@@ -177,6 +187,7 @@ laser are at most two years apart.
 | GAMUS | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Xiong et al., [paper](https://arxiv.org/abs/2305.14914) |
 | Overhead Geopose (US3D) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the photos of Atlanta CC BY-SA | Christie et al., [paper](https://arxiv.org/abs/2007.00729). Photos: Maxar |
 | GeoNRW | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Baier et al., [data](https://doi.org/10.21227/s5xq-b822). Photos and heights: Geobasis NRW |
+| DFC2023, track 2 | CC BY by the [help of IEEE DataPort](http://ieee-dataport.org/faq). Its own page names no licence | 2023 IEEE GRSS Data Fusion Contest, and Huang et al. 2022, Urban Building Classification (UBC). Thanks to the IEEE GRSS Image Analysis and Data Fusion Technical Committee, Aerospace Information Research Institute, Chinese Academy of Sciences, Universität der Bundeswehr München, and GEOVIS Earth Technology Co., Ltd. |
 | Swiss data | [free use, source must be named](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | Source: Federal Office of Topography swisstopo |
 | French data | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) | IGN |
 | Copernicus DEM GLO-30 | free use, credit required | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
