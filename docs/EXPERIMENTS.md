@@ -412,6 +412,21 @@ A strip of 1 m on both sides of each building's edge stays unknown.
 - The validation photos lie next to the training photos, in the same quarter and the same satellite picture. So a good result says
   "this part of New Delhi", not "India".
 
+**Result on the open photos, 1 January 2027 (job 7079): D4 passes all three rules.**
+
+| Rule | Version 2.0 | D4 | |
+|---|---|---|---|
+| Buildings in New Delhi, 36 validation photos, RMSE | 15.49 m, 12.9 m too low | **6.23 m**, 2.0 m too low | passed: 9.26 m better (range 7.32 to 11.13), and 3.40 m better than one guess for all (2.26 to 4.51) |
+| Average of the five validation errors | 6.40 m | 6.41 m | passed, no landscape more than 0.05 m worse |
+| Mean height 5 m and more away from buildings | 1.32 m | 1.40 m | passed: 0.08 m more, 1 m was allowed |
+
+**Fixed before the closed photos are opened (1 January 2027, 22:10).** `experiments/scripts/delhi_closed.sbatch` scores version 2.0 and D4 once on the 36 closed photos.
+
+- **D4 is confirmed** if its RMSE on buildings is below that of version 2.0 and below one guess for all buildings (the average of the 59 training photos),
+  with the 95% range of both differences below zero, and its mean height away from buildings is at most 1 m above that of version 2.0.
+- Otherwise D4 is not confirmed, and the numbers are reported all the same. Nothing is changed and scored again on these photos.
+- Independent of that, D4 is repeated with another random start (D4b), judged by the three rules on the open photos.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was

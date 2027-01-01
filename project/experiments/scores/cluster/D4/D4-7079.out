@@ -1,0 +1,99 @@
+train: 1593, val: 36
+11892 training and 152 validation tiles
+2732712 D1 is a tie, D3 lifts the streets, median and LE90 of version 2.0. D4: the plan and its rules
+da3-mono-large, 334.1M parameters, cuda. 11889 training and 152 validation tiles
+  step  1000  loss 7.229  RMSE 10.44 m on every 4th validation tile  4.8 min
+  step  2000  loss 4.594  RMSE 10.36 m on every 4th validation tile  11.0 min
+  step  3000  loss 4.394  RMSE 10.01 m on every 4th validation tile  16.8 min
+  step  4000  loss 4.161  RMSE 9.60 m on every 4th validation tile  22.8 min
+  step  5000  loss 4.009  RMSE 9.18 m on every 4th validation tile  28.8 min
+  step  6000  loss 3.858  RMSE 9.12 m on every 4th validation tile  34.8 min
+  step  7000  loss 3.724  RMSE 8.82 m on every 4th validation tile  40.8 min
+  step  8000  loss 3.595  RMSE 8.72 m on every 4th validation tile  46.7 min
+  all    all 7.97  buildings 3.17  trees 6.06  ground and road 1.81  under 3 m 2.43  3 to 10 m 3.75  10 to 20 m 6.67  20 m and taller 20.37
+  ATL    all 9.32  under 3 m 2.26  3 to 10 m 3.66  10 to 20 m 7.00  20 m and taller 23.25
+  CH     all 5.39  under 3 m 2.98  3 to 10 m 5.53  10 to 20 m 5.63  20 m and taller 9.81
+  DC     all 4.06  buildings 3.99  trees 5.94  ground and road 2.55  under 3 m 2.05  3 to 10 m 3.39  10 to 20 m 5.38  20 m and taller 7.62
+  NRW    all 2.77  buildings 3.18  trees 6.25  ground and road 1.49  under 3 m 1.92  3 to 10 m 3.21  10 to 20 m 4.82  20 m and taller 11.62
+  NYC    all 4.65  buildings 2.62  trees 6.86  ground and road 2.07  under 3 m 3.85  3 to 10 m 4.31  10 to 20 m 5.70  20 m and taller 7.23
+  PHL    all 2.23  buildings 1.72  trees 4.34  ground and road 1.02  under 3 m 1.80  3 to 10 m 2.57  10 to 20 m 5.55  20 m and taller 16.83
+RMSE 7.97 m, MAE 3.57 m on 152 validation tiles after 52 min. Saved to ../runs/D4/model.safetensors
+1/12 scenes2/12 scenes3/12 scenes4/12 scenes5/12 scenes6/12 scenes7/12 scenes8/12 scenes9/12 scenes10/12 scenes11/12 scenes12/12 scenesval: 12 scenes. RMSE / mean error in metres / correlation (the average of the scenes)
+
+against laser                                 all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   7.85 / 4.75 / 0.93      8.48 / 6.34 / 0.99      8.57 / 5.42 / 0.99      2.81 / 1.17 / 0.89      9.68 / 6.07 / 0.83
+D4                                      6.08 / 3.43 / 0.96      7.18 / 5.22 / 0.99      6.39 / 4.13 / 0.99      1.95 / 0.92 / 0.94      7.18 / 3.47 / 0.91
+
+against SRTM                                  all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   4.28 / 3.06 / 0.95      5.37 / 4.07 / 1.00      5.28 / 3.97 / 1.00      2.30 / 1.72 / 0.87      3.34 / 2.46 / 0.94
+D4                                      5.92 / 4.24 / 0.93      6.99 / 5.48 / 0.99      7.78 / 6.01 / 0.99      2.77 / 1.96 / 0.84      4.79 / 3.50 / 0.89
+
+above ground                                  all scenes                forest                 hilly                sparse                 urban
+D4                                      5.39 / 2.53 / 0.84      6.72 / 4.46 / 0.80      5.06 / 2.56 / 0.92      1.96 / 0.50 / 0.84      6.44 / 2.61 / 0.81
+
+against the elevation model (consistency, not accuracy)            all scenes                forest                 hilly                sparse                 urban
+D4                                      2.95 / 1.95 / 0.98      3.09 / 2.33 / 1.00      3.92 / 2.88 / 1.00      1.17 / 0.56 / 0.97      2.92 / 2.04 / 0.96
+
+steady error by true height above ground (below zero: guessed too low)
+D4                                under 3 m: +0.8, 3 to 10 m: +1.5, 10 to 20 m: +0.6, 20 m and taller: -4.4
+
+D4 against elevation model alone, laser: change in RMSE (below zero is better)
+  all scenes  -1.77  (-2.00 to -1.59)
+  forest      -1.29  (-1.82 to -0.82)
+  hilly       -2.18  (-2.93 to -1.61)
+  sparse      -0.86  (-1.13 to -0.68)
+  urban       -2.49  (-2.91 to -2.40)
+
+Saved to ../runs/D4/scenes.json
+RUN FINISHED
+1/36 tiles2/36 tiles3/36 tiles4/36 tiles5/36 tiles6/36 tiles7/36 tiles8/36 tiles9/36 tiles10/36 tiles11/36 tiles12/36 tiles13/36 tiles14/36 tiles15/36 tiles16/36 tiles17/36 tiles18/36 tiles19/36 tiles20/36 tiles21/36 tiles22/36 tiles23/36 tiles24/36 tiles25/36 tiles26/36 tiles27/36 tiles28/36 tiles29/36 tiles30/36 tiles31/36 tiles32/36 tiles33/36 tiles34/36 tiles35/36 tiles36/36 tilesval: 36 tiles. Errors in metres, lower is better.
+
+RMSE                                         all tiles              NewDelhi
+0 m everywhere                  21.66 (19.01 to 24.22)21.66 (19.01 to 24.22)
+same height everywhere            9.63 (8.07 to 11.08)  9.63 (8.07 to 11.08)
+average of the true class         9.63 (8.07 to 11.08)  9.63 (8.07 to 11.08)
+the same, per city                9.63 (8.07 to 11.08)  9.63 (8.07 to 11.08)
+final                           15.49 (13.08 to 17.73)15.49 (13.08 to 17.73)
+D4                                 6.23 (5.38 to 6.94)   6.23 (5.38 to 6.94)
+
+RMSE, all tiles                        all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                       21.66           21.66               -               -            2.05            6.18           15.27           32.36
+same height everywhere                9.63            9.63               -               -           16.51           12.50            3.68           14.64
+average of the true class             9.63            9.63               -               -           16.51           12.50            3.68           14.64
+the same, per city                    9.63            9.63               -               -           16.51           12.50            3.68           14.64
+final                                15.49           15.49               -               -            2.01            4.36            9.73           24.11
+D4                                    6.23            6.23               -               -            7.00            4.86            4.32            8.95
+
+MAE, all tiles                         all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                       19.44           19.44               -               -            1.81            5.92           15.15           31.92
+same height everywhere                7.49            7.49               -               -           16.49           12.37            3.24           13.62
+average of the true class             7.49            7.49               -               -           16.49           12.37            3.24           13.62
+the same, per city                    7.49            7.49               -               -           16.49           12.37            3.24           13.62
+final                                13.07           13.07               -               -            1.84            3.57            9.24           23.31
+D4                                    3.98            3.98               -               -            4.79            3.62            2.88            6.08
+
+bias, all tiles                        all       buildings           trees ground and road       under 3 m       3 to 10 m      10 to 20 m 20 m and taller
+0 m everywhere                      -19.44          -19.44               -               -           -1.81           -5.92          -15.15          -31.92
+same height everywhere               -1.14           -1.14               -               -           16.49           12.37            3.15          -13.62
+average of the true class            -1.14           -1.14               -               -           16.49           12.37            3.15          -13.62
+the same, per city                   -1.14           -1.14               -               -           16.49           12.37            3.15          -13.62
+final                               -12.92          -12.92               -               -           -0.54           -2.20           -9.22          -23.31
+D4                                   -1.95           -1.95               -               -            2.57            0.48           -1.02           -4.52
+
+D4 against the same, per city: change in RMSE (below zero is better)
+  all tiles   -3.40  (-4.51 to -2.26)
+  NewDelhi    -3.40  (-4.51 to -2.26)
+
+D4 against final: change in RMSE (below zero is better)
+  all tiles   -9.26  (-11.13 to -7.32)
+  NewDelhi    -9.26  (-11.13 to -7.32)
+
+Saved to ../runs/D4/delhi.json
+{
+ "pixels": 6847667,
+ "mean height outside buildings, m": {
+  "../final/models/final/model.safetensors": 1.318666056492306,
+  "../runs/D4/model.safetensors": 1.396679627117893
+ }
+}
+D4 FINISHED
