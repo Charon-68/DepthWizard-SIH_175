@@ -1,0 +1,66 @@
+f5c61a3 D1 and D2, longer training: the plan and its rules, before they are sent
+da3-mono-large, 334.1M parameters, cuda. 10296 training and 152 validation tiles
+  step  1000  loss 8.359  RMSE 8.84 m on every 4th validation tile  5.5 min
+  step  2000  loss 5.017  RMSE 10.11 m on every 4th validation tile  11.5 min
+  step  3000  loss 4.643  RMSE 10.04 m on every 4th validation tile  17.8 min
+  step  4000  loss 4.494  RMSE 9.47 m on every 4th validation tile  23.9 min
+  step  5000  loss 4.467  RMSE 9.79 m on every 4th validation tile  29.7 min
+  step  6000  loss 4.466  RMSE 9.64 m on every 4th validation tile  35.5 min
+  step  7000  loss 4.336  RMSE 9.47 m on every 4th validation tile  41.4 min
+  step  8000  loss 4.211  RMSE 9.41 m on every 4th validation tile  47.3 min
+  step  9000  loss 4.234  RMSE 9.23 m on every 4th validation tile  53.1 min
+  step 10000  loss 4.112  RMSE 9.52 m on every 4th validation tile  59.2 min
+  step 11000  loss 4.137  RMSE 9.48 m on every 4th validation tile  65.0 min
+  step 12000  loss 4.063  RMSE 9.40 m on every 4th validation tile  71.1 min
+  step 13000  loss 4.019  RMSE 9.30 m on every 4th validation tile  77.7 min
+  step 14000  loss 3.919  RMSE 8.95 m on every 4th validation tile  83.5 min
+  step 15000  loss 3.943  RMSE 8.86 m on every 4th validation tile  89.3 min
+  step 16000  loss 3.851  RMSE 8.87 m on every 4th validation tile  95.3 min
+  step 17000  loss 3.824  RMSE 8.61 m on every 4th validation tile  101.3 min
+  step 18000  loss 3.767  RMSE 8.46 m on every 4th validation tile  107.1 min
+  step 19000  loss 3.755  RMSE 8.32 m on every 4th validation tile  112.9 min
+  step 20000  loss 3.713  RMSE 8.37 m on every 4th validation tile  118.8 min
+  step 21000  loss 3.596  RMSE 8.43 m on every 4th validation tile  124.6 min
+  step 22000  loss 3.624  RMSE 8.46 m on every 4th validation tile  131.1 min
+  step 23000  loss 3.644  RMSE 8.40 m on every 4th validation tile  137.0 min
+  step 24000  loss 3.523  RMSE 8.28 m on every 4th validation tile  143.2 min
+  step 25000  loss 3.525  RMSE 8.32 m on every 4th validation tile  149.3 min
+  step 26000  loss 3.548  RMSE 8.31 m on every 4th validation tile  155.7 min
+  step 27000  loss 3.556  RMSE 8.27 m on every 4th validation tile  161.9 min
+  step 28000  loss 3.553  RMSE 8.20 m on every 4th validation tile  168.4 min
+  all    all 7.45  buildings 2.95  trees 5.70  ground and road 1.74  under 3 m 2.43  3 to 10 m 3.74  10 to 20 m 6.66  20 m and taller 18.68
+  ATL    all 8.68  under 3 m 2.25  3 to 10 m 3.66  10 to 20 m 7.02  20 m and taller 21.31
+  CH     all 5.27  under 3 m 3.08  3 to 10 m 5.58  10 to 20 m 5.65  20 m and taller 9.30
+  DC     all 3.71  buildings 3.68  trees 5.29  ground and road 2.45  under 3 m 2.06  3 to 10 m 3.28  10 to 20 m 5.22  20 m and taller 6.30
+  NRW    all 2.68  buildings 2.97  trees 6.18  ground and road 1.41  under 3 m 1.89  3 to 10 m 3.25  10 to 20 m 4.58  20 m and taller 10.46
+  NYC    all 4.52  buildings 2.53  trees 6.66  ground and road 2.04  under 3 m 3.90  3 to 10 m 4.33  10 to 20 m 5.29  20 m and taller 6.58
+  PHL    all 2.00  buildings 1.64  trees 3.88  ground and road 0.91  under 3 m 1.46  3 to 10 m 2.21  10 to 20 m 6.15  20 m and taller 17.76
+RMSE 7.45 m, MAE 3.43 m on 152 validation tiles after 171 min. Saved to ../runs/D2/model.safetensors
+1/12 scenes2/12 scenes3/12 scenes4/12 scenes5/12 scenes6/12 scenes7/12 scenes8/12 scenes9/12 scenes10/12 scenes11/12 scenes12/12 scenesval: 12 scenes. RMSE / mean error in metres / correlation (the average of the scenes)
+
+against laser                                 all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   7.85 / 4.75 / 0.93      8.48 / 6.34 / 0.99      8.57 / 5.42 / 0.99      2.81 / 1.17 / 0.89      9.68 / 6.07 / 0.83
+D2                                      6.00 / 3.37 / 0.96      7.00 / 5.07 / 0.99      6.22 / 4.06 / 0.99      1.93 / 0.93 / 0.94      7.23 / 3.43 / 0.90
+
+against SRTM                                  all scenes                forest                 hilly                sparse                 urban
+elevation model alone                   4.28 / 3.06 / 0.95      5.37 / 4.07 / 1.00      5.28 / 3.97 / 1.00      2.30 / 1.72 / 0.87      3.34 / 2.46 / 0.94
+D2                                      6.02 / 4.31 / 0.93      7.10 / 5.55 / 0.99      7.93 / 6.13 / 0.99      2.81 / 1.99 / 0.84      4.83 / 3.55 / 0.89
+
+above ground                                  all scenes                forest                 hilly                sparse                 urban
+D2                                      5.27 / 2.43 / 0.86      6.56 / 4.35 / 0.83      4.76 / 2.34 / 0.93      1.93 / 0.50 / 0.86      6.47 / 2.53 / 0.81
+
+against the elevation model (consistency, not accuracy)            all scenes                forest                 hilly                sparse                 urban
+D2                                      3.06 / 2.03 / 0.98      3.21 / 2.40 / 1.00      4.08 / 3.01 / 1.00      1.26 / 0.61 / 0.97      2.97 / 2.10 / 0.96
+
+steady error by true height above ground (below zero: guessed too low)
+D2                                under 3 m: +0.8, 3 to 10 m: +1.9, 10 to 20 m: +1.2, 20 m and taller: -2.9
+
+D2 against elevation model alone, laser: change in RMSE (below zero is better)
+  all scenes  -1.86  (-2.15 to -1.62)
+  forest      -1.47  (-2.08 to -0.79)
+  hilly       -2.34  (-3.18 to -1.78)
+  sparse      -0.88  (-1.12 to -0.73)
+  urban       -2.45  (-3.03 to -2.24)
+
+Saved to ../runs/D2/scenes.json
+RUN FINISHED

@@ -335,6 +335,14 @@ later version. The final test has been seen by now, so it cannot choose between 
 hilly 6.25, forest 7.01, Atlanta 8.91, American tiles 3.44 (C10x 3.67), German ones 2.59 (2.84). No part got worse, so longer training does no harm, but one
 run does not prove a gain.
 
+**D2, finished on 1 January 2027 (job 6787): not accepted by the rule.** Things of 20 m and taller on the Swiss scenes are 2.90 m too low, D1 3.74 m,
+C10x 4.57 m. The gain on D1 is 0.84 m (95% range 0.65 to 1.06) and 1 m was asked. The average is 6.21 m (D1 6.27), so that part of the rule is met.
+
+- **Lower things pay for it:** 10 to 20 m high, D2 is 1.2 m too tall (D1 0.4), 3 to 10 m high 1.9 m too tall (D1 1.5). Part of the gain is that everything is guessed taller.
+- The RMSE of things of 20 m and taller falls from 9.69 to 9.30 m. In Atlanta they are still 14.2 m too low (D1 15.1, C10x 15.5).
+- Against C10x the average is 0.19 m better, which is less than chance (0.21 m).
+- So neither four times as many steps nor picking tall places solves tall buildings. Training photos with many towers have not been tried.
+
 ### New Delhi: how good is version 2.0 on buildings there?
 
 **Written on 1 January 2027, before any network has seen these photos.** DFC2023 has 131 satellite photos of New Delhi with building heights
