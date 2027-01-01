@@ -180,6 +180,15 @@ Track 2 of the [2023 IEEE GRSS Data Fusion Contest](https://doi.org/10.21227/mrn
 - Two photos of the airport say 90 and 183 m. In New Delhi everything above 60 m counts as unknown.
 - New York is left out, because the same streets may be among the GAMUS test tiles.
 
+## Hong Kong: towers
+
+Laser surface and ground at 0.5 m (Civil Engineering and Development Department, winter 2019/20) and photos at 0.2 m (Lands Department, January 2019), from the
+[CSDI portal](https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1629267205233_87895). `scripts/hongkong_to_tiles.py` makes one tile of 750 x 600 m from each laser sheet.
+
+- The sea was not measured and counts as unknown.
+- The photos are not corrected for the height of buildings, so very tall towers lie beside their true place. Sheets where that is 0.08 m or more for each metre of height are left out.
+- No network that learned from Hong Kong is published.
+
 ## Licences
 
 | What | Licence | Credit |
@@ -189,6 +198,7 @@ Track 2 of the [2023 IEEE GRSS Data Fusion Contest](https://doi.org/10.21227/mrn
 | GeoNRW | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Baier et al., [data](https://doi.org/10.21227/s5xq-b822). Photos and heights: Geobasis NRW |
 | DFC2023, track 2 | CC BY by the [help of IEEE DataPort](http://ieee-dataport.org/faq). Its own page names no licence | 2023 IEEE GRSS Data Fusion Contest, and Huang et al. 2022, Urban Building Classification (UBC). Thanks to the IEEE GRSS Image Analysis and Data Fusion Technical Committee, Aerospace Information Research Institute, Chinese Academy of Sciences, Universität der Bundeswehr München, and GEOVIS Earth Technology Co., Ltd. |
 | Swiss data | [free use, source must be named](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | Source: Federal Office of Topography swisstopo |
+| Hong Kong | [free use, also commercial](https://data.gov.hk/en/terms-and-conditions), source must be named, the user covers the government's costs if the use breaks someone's rights | The Government of the Hong Kong Special Administrative Region: Civil Engineering and Development Department, Lands Department |
 | French data | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) | IGN |
 | Copernicus DEM GLO-30 | free use, credit required | © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
 | Photo of Joshimath | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): **not commercial, not shipped with this project** | © 2021 Maxar Technologies, Open Data Program, from OpenAerialMap |

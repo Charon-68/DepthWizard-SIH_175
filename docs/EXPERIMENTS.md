@@ -491,6 +491,32 @@ joined (0.6 m). **There are no true heights, so this is a look and no score.**
 - **Windows:** seeing more at once makes it worse, since the networks learned from smaller pieces. So the square blocks in large forests stay a known weakness. What may help:
   training with larger pieces, or with the elevation model as a second input.
 
+### H1: D4 with towers of Hong Kong
+
+**Written on 1 January 2027, before it was sent.** Our largest error is tall things. Things of 20 m and more in Atlanta, a city that no training tile shows, come out
+15.5 m too low with version 2.0, 15.0 m with D4 and 14.8 m with D4b. The training has few of them. In Hong Kong they cover 15 to 30% of most sheets.
+
+- **New tiles:** 36 laser sheets of 750 x 600 m from two districts of Kowloon (T11-NW-D and T11-NE-C), photos of January 2019, laser of winter 2019/20
+  (`scripts/hongkong_to_tiles.py`). 48 sheets were made. Left out: nine whose towers lean by 0.08 m or more per metre of height (`hongkong_lean.py`), and three that are
+  almost only sea. What was built or torn down between photo and laser is taught wrongly. It is not much, but it was not counted.
+- **Everything else as in D4.** Hong Kong is drawn twice as often as one American city (`HK=2`), and 10,000 steps instead of 8,800 keep the other photos as often as before.
+- **Two runs at once:** H1 with the random start of D4, H1b with that of D4b. Each is compared with its own partner.
+- **Open test photos:** district T7-NW-C in the New Territories. **Closed:** district T11-SW-B on Hong Kong Island, across the harbour. Neither is in the training. The same rules
+  decide which of their sheets count (lean below 0.08, at least 10% measured), before any network sees them. If fewer than five sheets of T7-NW-C
+  have 1% of their area above 20 m, the two districts change places. Only the heights decide that.
+
+H1 is taken if all three hold:
+
+1. **Towers:** on the open district, the RMSE of things of 20 m and more is lower for both pairs, with the whole 95% range below zero, and by 10% or more on average.
+2. **No harm elsewhere:** the average of the five validation errors is at most 0.21 m above that of its partner, and no landscape more than 0.2 m worse, for both pairs.
+3. **New Delhi stays:** the RMSE of buildings on the 36 open photos, averaged over H1 and H1b, is at most 0.5 m above that of D4 and D4b (6.43 m).
+
+Then H1, D4 and version 2.0 are scored **once** on the closed district. H1 is confirmed if its RMSE of all heights and of things of 20 m and more are both below those of D4, with
+ranges below zero.
+
+- "Better at tall buildings in new cities" may only be said if things of 20 m and more in Atlanta come out at least 1 m less too low in both pairs. Hong Kong alone does not show that.
+- What could go wrong: the network learns "dense city means towers" and lifts ordinary streets elsewhere. Rules 2 and 3 watch for that.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was
