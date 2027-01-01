@@ -394,3 +394,5 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 - 15:53: converter for DFC2023 (`scripts/dfc_to_tiles.py`, 4 tests). New Delhi split: 59 training, 36 validation, 36 closed. Rule for the test of version 2.0 on its buildings written before the run.
 - 16:00: **New Delhi, test of version 2.0 (job 6852): not of use on buildings there.** RMSE 15.49 m, one average height for all buildings 9.63 m, S4 16.47, version 1 20.99. 12.9 m too low on average, 23 m for buildings of 20 m and more. Order partly right (correlation 0.45 and 0.63). Written into README and limits. The 36 closed photos were not touched.
 - 16:05: D3 planned with its rules: C10x's recipe plus DFC2023, and a check that the ground between buildings is not lifted.
+- 16:15: DFC2023 photos on Prajna, checksum right. **D3 sent (job 6885)**, 8,800 steps, expected start at once.
+- 16:30: new measures (median, LE90, shares within 1, 2 and 5 m): `scripts/evaluate_limits.py` with 5 tests, for version 2.0 on validation places.

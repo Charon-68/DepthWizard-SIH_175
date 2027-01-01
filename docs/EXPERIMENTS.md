@@ -253,6 +253,13 @@ points. The lower one is taken. If neither gets the order of the steps right, th
   C11. That was a gap in the rule. Here both agree.
 - The heights are those of C10x to the last bit.
 
+### Median error, LE90 and shares within 1, 2 and 5 m
+
+**Written on 1 January 2027, before they were calculated.** RMSE is ruled by a few tall things, so these say what a usual pixel is like.
+`scripts/evaluate_limits.py` gives them for version 2.0 on the validation places: the 12 Swiss scenes (surface against laser, next to the elevation model
+alone) and the American and German tiles (height above ground). They only describe the published network and decide nothing. The validation places were used
+for many decisions, so the numbers are probably a little too good. The final test is not repeated for them.
+
 ### D1 and D2: longer training, for a later version
 
 **Written on 1 January 2027, before either was sent.** Version 2.0 is published and stays as it is. These runs look for a better network for a
