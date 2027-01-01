@@ -7,6 +7,7 @@ import rasterio
 
 from scripts import dfc_to_tiles
 from src.gamus_dataset import GamusHeightDataset
+from tests.test_evaluate import model_file
 
 
 def tif(data):
@@ -69,3 +70,18 @@ def test_impossible_heights_are_unknown(archive, tmp_path):
     (tmp_path / "b.zip").write_bytes(raw.getvalue())
     dfc_to_tiles.main([str(tmp_path / "b.zip"), "--out", str(tmp_path / "out")])
     assert not GamusHeightDataset(tmp_path / "out", crop_size=None, split="train")[0]["mask"].any()
+
+
+def test_a_network_can_tell_what_lies_between_the_buildings(archive, tmp_path):
+    """With buildings alone, a network learns to lift the streets as well (run D3)."""
+    flat = model_file(tmp_path / "flat.safetensors", -9)  # says about 0 m everywhere
+    dfc_to_tiles.main([str(archive), "--out", str(tmp_path / "out"), "--city", "NewDelhi",
+                       "--between", str(flat), "--device", "cpu"])
+    tile = GamusHeightDataset(tmp_path / "out", crop_size=None, split="train")[0]
+    known, height = tile["mask"][0], tile["height"][0]
+    assert (height[10:22, 10:22] == 12).all()
+    assert known[:6].all() and known[26:].all() and height[:6].abs().max() < 0.1
+    assert not known[6:10, 6:26].any()  # the smeared edge, inside and outside
+    assert (tile["class"][0][:6] == 255).all()
+    closer = GamusHeightDataset(tmp_path / "out", crop_size=None, split="val")[0]
+    assert closer["mask"].sum() == 12 * 12  # only for learning, a score needs real heights

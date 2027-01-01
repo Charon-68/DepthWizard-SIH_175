@@ -396,3 +396,8 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 - 16:05: D3 planned with its rules: C10x's recipe plus DFC2023, and a check that the ground between buildings is not lifted.
 - 16:15: DFC2023 photos on Prajna, checksum right. **D3 sent (job 6885)**, 8,800 steps, expected start at once.
 - 16:30: new measures (median, LE90, shares within 1, 2 and 5 m): `scripts/evaluate_limits.py` with 5 tests, for version 2.0 on validation places.
+- 17:27: **D3 (job 6885) fails its rules.** New Delhi, 36 validation photos: RMSE 5.38 m (version 2.0 15.49, one guess 9.63), 2.5 m too low instead of 12.9. Elsewhere unchanged: average 6.41 m (6.40), no landscape more than 0.02 m worse. **But it lifts what lies between the buildings:** 4.12 m on average, version 2.0 1.32 m, 1 m more was allowed. The closed photos were not touched.
+- 17:30: the error measures had failed at once at 16:49 on the dgx queue (log file not writable there), unnoticed until now. `send.sh` leaves that queue out. Repeated as job 7060.
+- 17:41: **median, LE90, shares:** version 2.0 on 12 Swiss scenes: median 1.90 m (elevation model alone 2.66), LE90 8.35 (11.93), within 2 m 51% (44%), within 5 m 78% (65%). On hills and open land a usual pixel does not get better.
+- 17:42: **D1: a tie by the rule**, average 6.27 m (C10x 6.40).
+- 17:45: why D3 lifts the ground: flat places (below 0.5 m in version 2.0) get 3.3 m, edges run out into the streets. D4 planned: version 2.0 tells the heights between the buildings (`--between`, test first).

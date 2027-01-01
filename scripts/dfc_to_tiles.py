@@ -10,6 +10,9 @@ The heights were made from pairs of satellite photos, for buildings only. Everyt
 trees too. So a zero is stored as unknown, and also the outer metre of every building, where roof
 and ground are smeared into each other.
 
+A network that learns from buildings only also lifts the streets between them. With --between, the
+training tiles get the heights that an earlier network gives there. Those are no measurements.
+
 New Delhi is split by place, from south to north: two blocks and the airport for training, one
 block for validation, one closed for a last check. New York stays out, since photos of the same
 streets may be among the GAMUS test tiles.
@@ -24,6 +27,7 @@ import torch
 from rasterio.io import MemoryFile
 
 from scripts.scenes_to_tiles import write_tile
+from src.height_model import HeightModel, pick_device
 
 LEFT_OUT = "NewYork"
 VALIDATION, CLOSED = 28.5865, 28.5955  # New Delhi from these latitudes on. The blocks only touch
@@ -38,10 +42,10 @@ def split_of(city: str, latitude: float) -> str:
     return "val" if latitude < CLOSED else "closed"
 
 
-def inside(buildings: np.ndarray) -> np.ndarray:
-    """Without the outer pixels of each building. The edge of the photo is no edge of a building."""
-    empty = torch.from_numpy(~buildings).float()[None, None]
-    return torch.nn.functional.max_pool2d(empty, 2 * EDGE + 1, 1, EDGE)[0, 0].numpy() == 0
+def inside(area: np.ndarray) -> np.ndarray:
+    """An area without its outer pixels. The edge of the photo is no edge of an area."""
+    others = torch.from_numpy(~area).float()[None, None]
+    return torch.nn.functional.max_pool2d(others, 2 * EDGE + 1, 1, EDGE)[0, 0].numpy() == 0
 
 
 def read_tif(raw: bytes) -> tuple[np.ndarray, float]:
@@ -55,7 +59,11 @@ def main(argv=None) -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--city", help="only this one, for example NewDelhi")
     parser.add_argument("--open-only", action="store_true", help="leave the closed block out")
+    parser.add_argument("--between", type=Path, metavar="MODEL", help="this network tells the "
+                        "heights between the buildings, for training tiles only")
+    parser.add_argument("--device", type=torch.device, default=pick_device())
     args = parser.parse_args(argv)
+    earlier = HeightModel.load(args.between, args.device) if args.between else None
     count: dict[str, int] = {}
     with zipfile.ZipFile(args.archive) as archive:
         for path in sorted(archive.namelist()):
@@ -69,8 +77,12 @@ def main(argv=None) -> None:
             photo, pixel = read_tif(archive.read(path))
             heights = read_tif(archive.read(path.replace("rgb/", "dsm/")))[0][0].astype(np.float32)
             known = inside(heights > 0) & (heights <= HIGHEST.get(city, np.inf))
+            above = np.where(known, heights, np.nan)
+            if earlier and split == "train":
+                seen = earlier.heights(torch.from_numpy(photo[:3]), pixel).numpy()
+                above = np.where(inside(heights == 0), seen.clip(min=0), above)
             write_tile(args.out, split, f"{city}_{satellite}_{latitude}_{longitude}",
-                       photo[:3].transpose(1, 2, 0), np.where(known, heights, np.nan),
+                       photo[:3].transpose(1, 2, 0), above,
                        np.where(known, BUILDING, UNKNOWN), pixel)
             count[split] = count.get(split, 0) + 1
     print(", ".join(f"{split}: {n}" for split, n in sorted(count.items())))

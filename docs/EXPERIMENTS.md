@@ -260,6 +260,22 @@ points. The lower one is taken. If neither gets the order of the steps right, th
 alone) and the American and German tiles (height above ground). They only describe the published network and decide nothing. The validation places were used
 for many decisions, so the numbers are probably a little too good. The final test is not repeated for them.
 
+**Result, 1 January 2027** (ranges in `experiments/scores/limits/`):
+
+| 12 Swiss scenes, surface against laser | Median error | LE90 | Within 1 m | Within 2 m | Within 5 m |
+|---|---|---|---|---|---|
+| Elevation model alone | 2.66 m | 11.93 m | 35% | 44% | 65% |
+| **Version 2.0** | **1.90 m** | **8.35 m** | 36% | **51%** | **78%** |
+| Urban: alone / version 2.0 | 4.65 / 2.27 | 11.93 / 7.46 | 10 / 24% | 19 / 45% | 53 / 80% |
+| Sparse: alone / version 2.0 | 0.31 / 0.37 | 3.10 / 2.20 | 79 / 78% | 86 / 89% | 93 / 97% |
+| Hilly: alone / version 2.0 | 2.44 / 2.52 | 14.89 / 9.71 | 34 / 25% | 47 / 43% | 63 / 73% |
+| Forest: alone / version 2.0 | 5.21 / 3.83 | 13.51 / 11.22 | 16 / 15% | 24 / 29% | 48 / 61% |
+
+- The gain is largest in towns. **On hills and open land a usual pixel does not get better:** there the median is no better, and on hills fewer pixels lie within
+  1 and 2 m. What gets better there are the large errors.
+- Height above ground, 152 tiles: median 1.26 m, LE90 9.60 m, 47% within 1 m, 58% within 2 m, 76% within 5 m. Atlanta, a city that was never seen:
+  1.80 m, 10.89 m, 41%, 52%, 71%.
+
 ### D1 and D2: longer training, for a later version
 
 **Written on 1 January 2027, before either was sent.** Version 2.0 is published and stays as it is. These runs look for a better network for a
@@ -274,6 +290,10 @@ later version. The final test has been seen by now, so it cannot choose between 
   more than 0.2 m worse. A smaller gain is reported as a tie.
 - **D2 is better** than D1 if things of 20 m and taller on the Swiss scenes are at least 1 m less too low, and the average is not more than 0.21 m worse.
 - One run each. A winner is repeated with another random start before anything is built on it. Validation places only.
+
+**D1, finished on 1 January 2027 (job 6782): a tie by the rule.** Average 6.27 m, C10x 6.40 m. 0.13 m is less than chance (0.21 m). Urban 7.24, sparse 1.91,
+hilly 6.25, forest 7.01, Atlanta 8.91, American tiles 3.44 (C10x 3.67), German ones 2.59 (2.84). No part got worse, so longer training does no harm, but one
+run does not prove a gain.
 
 ### New Delhi: how good is version 2.0 on buildings there?
 
@@ -318,6 +338,31 @@ often as one American city, the nine other cities together twice as often. 8,800
   that it gives 5 m and more away from buildings may be at most 1 m above that of version 2.0 (`experiments/scripts/delhi_outside.py`).
 - Only if all three hold, both are scored once on the 36 closed photos. That is the number to report.
 - One run. A winner is repeated with another random start before anything is built on it. Version 2.0 stays as it is.
+
+**Result, 1 January 2027 (job 6885): D3 is not accepted. It learns the buildings and lifts the streets.**
+
+| Rule | Version 2.0 | D3 | |
+|---|---|---|---|
+| Buildings in New Delhi, 36 validation photos, RMSE | 15.49 m, 12.9 m too low | **5.38 m**, 2.5 m too low | passed: 10.11 m better (range 8.05 to 12.04), and 4.25 m better than one guess for all (3.04 to 5.44) |
+| Average of the five validation errors | 6.40 m | 6.41 m | passed, no landscape more than 0.02 m worse |
+| Mean height 5 m and more away from buildings | 1.32 m | 4.12 m | **failed:** 2.80 m more, 1 m was allowed |
+
+- Where version 2.0 sees flat ground (below 0.5 m), D3 gives 3.3 m on average. Close to buildings their height runs out into the street. Trees and
+  sharp edges that version 2.0 shows are gone. Without the third rule this would have looked like a success.
+- The reason is the data: nothing between the buildings has a height there, so nothing held the network down.
+- The 36 closed photos were not touched.
+
+### D4: as D3, with the heights of version 2.0 between the buildings
+
+**Written on 1 January 2027, before it was sent.** The only change from D3: in the photos of DFC2023, version 2.0 tells the heights between the buildings
+(`dfc_to_tiles --between`). Those are no measurements. They keep what the network could see already, while the buildings get their given heights.
+A strip of 1 m on both sides of each building's edge stays unknown.
+
+- The same three rules as for D3, with the same limits. Only if all three hold, D4 and version 2.0 are scored once on the 36 closed photos.
+- The third rule now says less: D4 was taught to agree with version 2.0 there, so passing shows that nothing is lifted any more, not that the heights
+  between the buildings are right. Laser points from space would have to show that.
+- The validation photos lie next to the training photos, in the same quarter and the same satellite picture. So a good result says
+  "this part of New Delhi", not "India".
 
 ## The final test
 

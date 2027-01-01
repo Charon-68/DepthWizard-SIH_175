@@ -1,0 +1,26 @@
+code 42039e1
+
+Surface against laser: 12 places
+                                                      median                    LE90              within 1 m              within 2 m              within 5 m
+all         elevation model alone        2.66 (2.32 to 3.12)  11.93 (11.07 to 12.90)        35% (30% to 39%)        44% (40% to 48%)        65% (62% to 67%)
+all         final                        1.90 (1.64 to 2.15)     8.35 (7.56 to 9.16)        36% (31% to 40%)        51% (48% to 55%)        78% (76% to 80%)
+forest      elevation model alone        5.21 (4.45 to 6.47)  13.51 (10.77 to 18.01)        16% (10% to 25%)        24% (16% to 33%)        48% (38% to 55%)
+forest      final                        3.83 (3.37 to 4.97)   11.22 (8.53 to 14.14)        15% (12% to 17%)        29% (22% to 33%)        61% (50% to 68%)
+hilly       elevation model alone        2.44 (1.49 to 3.04)  14.89 (13.39 to 16.08)        34% (30% to 42%)        47% (42% to 55%)        63% (59% to 69%)
+hilly       final                        2.52 (1.97 to 3.00)    9.71 (9.30 to 10.64)        25% (19% to 31%)        43% (36% to 50%)        73% (71% to 77%)
+sparse      elevation model alone        0.31 (0.23 to 0.64)     3.10 (1.04 to 5.50)        79% (59% to 90%)        86% (73% to 94%)        93% (89% to 97%)
+sparse      final                        0.37 (0.23 to 0.81)     2.20 (0.95 to 3.30)        78% (58% to 90%)        89% (79% to 95%)        97% (95% to 99%)
+urban       elevation model alone        4.65 (4.17 to 5.23)  11.93 (11.50 to 12.16)         10% (5% to 12%)        19% (12% to 25%)        53% (48% to 58%)
+urban       final                        2.27 (1.84 to 2.47)     7.46 (6.70 to 8.10)        24% (17% to 31%)        45% (37% to 53%)        80% (79% to 83%)
+
+Height above ground: 152 places
+                                                      median                    LE90              within 1 m              within 2 m              within 5 m
+all         final                        1.26 (1.07 to 1.45)    9.60 (9.07 to 10.15)        47% (44% to 49%)        58% (55% to 60%)        76% (74% to 78%)
+ATL         final                        1.80 (1.56 to 2.09)  10.89 (10.22 to 11.58)        41% (38% to 43%)        52% (49% to 54%)        71% (68% to 73%)
+CH          final                        0.49 (0.07 to 1.53)     7.55 (5.51 to 8.95)        57% (45% to 70%)        66% (54% to 77%)        82% (75% to 89%)
+DC          final                        1.00 (0.58 to 1.58)     6.93 (5.41 to 8.55)        50% (42% to 59%)        63% (55% to 70%)        83% (76% to 89%)
+NRW         final                        0.44 (0.26 to 0.66)     4.48 (3.71 to 5.34)        64% (58% to 70%)        77% (72% to 81%)        92% (89% to 94%)
+NYC         final                        1.15 (0.67 to 1.76)     7.68 (6.17 to 9.14)        48% (40% to 56%)        61% (53% to 68%)        81% (75% to 86%)
+PHL         final                        0.24 (0.14 to 0.40)     3.21 (2.21 to 4.38)        71% (65% to 78%)        83% (77% to 89%)        95% (92% to 97%)
+ended 0
+LIMITS FINISHED
