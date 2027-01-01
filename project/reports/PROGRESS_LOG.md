@@ -416,3 +416,4 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 - 22:57: **Towers in the first Hong Kong photo lean little:** less than 0.06 m per metre of height in 19 of 23 sheets (rough measure, `hongkong_lean.py`). So the district can be used, sheets that lean more can be left out. Whole test suite after the change of colours: 585 passed.
 - 23:19: **D4b, the repeat of D4, passes all three rules too:** buildings in New Delhi 6.63 m (D4 6.23 m, version 2.0 15.49 m), elsewhere 6.39 m (6.40 m), away from buildings 1.42 m (1.32 m). D4 is the network to build on. Not published, an uncertainty map is missing.
 - 23:28: **Hong Kong became training tiles:** 48 sheets from two districts (`scripts/hongkong_to_tiles.py`, tested), 36 are used. The plan and the rules of H1 are written. Publishing D4 waits for Hong Kong (decided by Shourya).
+- 23:32: **H1 (job 7764) and H1b (job 7768) sent**, 10,000 steps each, after the plan was published (ab6c0a9). H1 has started, H1b waits for a GPU.
