@@ -6,6 +6,7 @@ Fetch laser surface and ground of Hong Kong (CEDD 2020, 0.5 m) for whole photo t
 The server gives about 10 KB/s per connection and asks for at most four at once.
 """
 import json
+import subprocess
 import sys
 import urllib.parse
 import urllib.request
@@ -25,17 +26,11 @@ def ask(layer, **what):
 def fetch(job):
     url, path = job
     for _ in range(12):
-        try:
-            if path.exists() and zipfile.is_zipfile(path):
-                return f"{path.name} {path.stat().st_size}"
-            have = path.stat().st_size if path.exists() else 0
-            request = urllib.request.Request(urllib.parse.quote(url, safe=":/"), headers={"Range": f"bytes={have}-"})
-            with urllib.request.urlopen(request, timeout=120) as answer, open(path, "ab" if answer.status == 206 else "wb") as file:
-                while block := answer.read(65536):
-                    file.write(block)
-        except OSError as problem:
-            last = problem
-    return f"FAILED {path.name} {last}"
+        if path.exists() and zipfile.is_zipfile(path):
+            return f"{path.name} {path.stat().st_size}"
+        subprocess.run(["curl", "-sSfL", "-C", "-", "--speed-limit", "500", "--speed-time", "60", "-o", str(path),
+                        urllib.parse.quote(url, safe=":/")], check=False)
+    return f"FAILED {path.name}"
 
 
 out, jobs = Path(sys.argv[1]), []
