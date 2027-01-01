@@ -387,3 +387,4 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 
 - 14:25: **network published** as release v2.0 on GitHub, with Shourya's yes: `depthwizard-v2.safetensors`, 670,721,454 bytes, SHA-256 `59ea64f8...a248a9`, the tested file. GitHub reports the same checksum. README and TECHNICAL.md have the final numbers, 574 tests pass.
 - 14:33: a fresh copy fetched 216 MB because of the website's branch. README now clones with `--depth 1` (40 MB).
+- 15:20: Prajna: all GPUs in use, 29 jobs wait for A40 and 35 for L40, expected start about half an hour. C10x was still improving at its last checks, so **D1** (28,200 steps) and **D2** (the same with tall places drawn more often) are planned for a later version. Rules in `docs/EXPERIMENTS.md`, written before sending.

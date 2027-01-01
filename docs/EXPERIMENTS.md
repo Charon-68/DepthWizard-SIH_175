@@ -253,6 +253,21 @@ points. The lower one is taken. If neither gets the order of the steps right, th
   C11. That was a gap in the rule. Here both agree.
 - The heights are those of C10x to the last bit.
 
+### D1 and D2: longer training, for a later version
+
+**Written on 1 January 2027, before either was sent.** Version 2.0 is published and stays as it is. These runs look for a better network for a
+later version. The final test has been seen by now, so it cannot choose between them, and a new version needs new test places for a fair number.
+
+| Run | What is different from C10x | Why |
+|---|---|---|
+| D1 | 28,200 steps, four times as many | C10x still got better at its last checks. That is a hint only, since the falling learning rate also makes the end look good |
+| D2 | as D1, and `--tall 0.3`: for 3 of 10 crops a few places are compared and the one with the tallest things is taken | things of 20 m and taller are far too low in every test |
+
+- **D1 is better** than C10x if the average of the five validation errors (6.40 m) falls by more than chance (0.21 m) and no landscape gets
+  more than 0.2 m worse. A smaller gain is reported as a tie.
+- **D2 is better** than D1 if things of 20 m and taller on the Swiss scenes are at least 1 m less too low, and the average is not more than 0.21 m worse.
+- One run each. A winner is repeated with another random start before anything is built on it. Validation places only.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was
