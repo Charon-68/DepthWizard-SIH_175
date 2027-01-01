@@ -8,7 +8,8 @@
 - **Online:** code https://github.com/Charon-68/DepthWizard-SIH_175, website https://charon-68.github.io/DepthWizard-SIH_175/
 - **Final network: C10x** (Shourya's choice, made before its scores were seen). Average error (RMSE) 6.40 m on the validation places, probably too good because they were used for many decisions. Uncertainty map: C11b, same heights.
 - **Final test: done on 31 December 2026, never again.** France against laser: 7.58 m, elevation model alone 9.32 m (difference -1.74, range -2.38 to -1.19). American tiles: 3.98 m above ground, S4 4.57. India: **no gain measured** (Kerala ground 2.32 against 2.30, Chamoli 10.66 against 10.56). Things of 20 m and taller come out 12 m too low in France. The network does not change any more.
-- **Not done:** published model. Then the final numbers in the documents, slides, website and film (the website still shows C5b, the film C5).
+- **Published on 1 January 2027** (Shourya's yes): release v2.0 on GitHub, `depthwizard-v2.safetensors`, 671 MB, the tested file C11b. README and TECHNICAL.md have the final numbers.
+- **Not done:** slides, reports, website and film with the final model (the website still shows C5b, the film C5).
 - **What holds us up:** nothing. Prajna works again since 31 December 2026.
 
 **Update, 31 December 2026, evening.** All in `code/docs/EXPERIMENTS.md`:
@@ -23,7 +24,7 @@
 1. **Log in** if Prajna is needed: campus VPN on, Shourya types `ssh prajna` in the app's terminal, with password and code there, never in the chat. At most one look at the queue every half hour.
 2. **Do not run the final test again.** Results: end of the chapter "The final test" in `code/docs/EXPERIMENTS.md`, scores in `experiments/scores/final_test/`. Final model: `~/depthwizard/runs/C11b/model.safetensors` on Prajna, SHA-256 `59ea64f8...a248a9`.
 3. **Never claim a gain in India.** The one on the open places did not repeat.
-4. **Ask Shourya** whether to publish the network, naming place and files.
+4. **The network is published.** Never replace the file of release v2.0: `src/weights.py` accepts only this checksum.
 5. **Then the presentation, half of the marks:** website, film, slides and README with the final network. From Shourya: theme, team ID, team name.
 
 ## What was done
@@ -85,7 +86,7 @@ Everything about DepthWizard is in this one folder, `~/Downloads/DepthWizard-SIH
 |---|---|---|
 | `code/` | The project itself, a Git repository: branch `depthwizard/v2` of github.com/Charon-68/DepthWizard-SIH_175 (public) | Yes, all of it |
 | `data/` | Training photos and heights, laser scenes, Indian test scenes (6.8 GB). See `data/README.md` | No, too large |
-| `models/` | Trained models and downloaded starting networks. **The final one, C10x, is in `models/C10x/` and on Prajna in `~/depthwizard/runs/C10x/`. With the uncertainty map: `runs/C11b/` there.** See `models/README.md` | No |
+| `models/` | Trained models and downloaded starting networks. **The final, tested and published one is in `models/C11b/`** (training step before it: `models/C10x/`). See `models/README.md` | No |
 | `experiments/` | Lab scripts, saved scores, logs, difficult test photos. See `experiments/README.md` | Scripts, scores and logs, in `project/experiments/` |
 | `reports/` | `PROGRESS_LOG.md` (diary, newest at the end), `FINAL_REPORT_DRAFT.md`, `DEMO_SCRIPT.md` (demo, backup plan, hard questions), `slides/` (six slides), `RESEARCH.md` (sources with links), `README_DRAFT.md` (what to change in the README at the end) | Yes, in `project/reports/` |
 | `media/` | The demo film, the two older explainer videos with their Blender file, and screenshots | No |
@@ -132,7 +133,7 @@ If this folder is moved or renamed: the lab scripts, `tools/heavy` and `tools/py
 Old (`models/version1/v1.safetensors`) and new model together: `scripts.evaluate --split test`, `scripts.evaluate_scenes --split test --also-at ...`, `scripts.evaluate_india`, `scripts.evaluate_laser_points` (closed Kerala squares, on Prajna in `data/kerala/closed`). With 3 to 6 scenes per landscape, list every scene and give no narrow ranges.
 
 ### 4. Publish and finish
-- Put the model's SHA-256 into `src/weights.py`, make the release file, give Shourya the exact publish command. **Publishing needs Shourya's yes.**
+- Done on 1 January 2027: checksum in `src/weights.py`, release v2.0.
 - The edits in `reports/README_DRAFT.md`, every @@ in `reports/`, the slides (their notes say which numbers).
 - Once more with the final model: clean clone, 35 planted mistakes, bad inputs, user journeys, list of buildings, one fresh review.
 - Look at ISRO's FAQ again for new answers.

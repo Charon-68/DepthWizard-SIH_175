@@ -17,7 +17,7 @@ Built for Smart India Hackathon 2026, problem 26175 of ISRO, *Single-View Height
 You need [Python 3.11 to 3.14](https://www.python.org/downloads/) (best is 3.13, and 3.15 is still too new for some of the libraries), about 2.5 GB of disk space. The first start downloads the trained model (671 MB) and checks it.
 
 ```bash
-git clone -b depthwizard/v2 https://github.com/Charon-68/DepthWizard-SIH_175.git
+git clone --depth 1 -b depthwizard/v2 https://github.com/Charon-68/DepthWizard-SIH_175.git
 cd DepthWizard-SIH_175
 sh start.sh
 ```

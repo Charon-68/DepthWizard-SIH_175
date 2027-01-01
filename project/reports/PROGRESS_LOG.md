@@ -382,3 +382,8 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 - 19:44: **protocol of the final test written and pushed** (checksums, commit, settings, job script, expectations). No network has seen a test file.
 - 19:47 to 20:06: **final test run once** (job 5007, commit 9f01147). France: 7.58 m against 9.32 m for the elevation model alone, difference -1.74 (-2.38 to -1.19), better in all four landscapes. Kerala: tie on ground (2.32 against 2.30), no gain on raised things. Chamoli: slightly worse (10.66 against 10.56). Tall things 12.2 m too low in France. GAMUS crashed before any score (training tiles for the simple guesses not linked, my mistake) and is repeated by rule 2.
 - 20:19: **GAMUS part of the final test repeated** (job 5055): 3.98 m, S4 4.57, version 1 6.20. The final test is complete.
+
+## 1 January 2027
+
+- 14:25: **network published** as release v2.0 on GitHub, with Shourya's yes: `depthwizard-v2.safetensors`, 670,721,454 bytes, SHA-256 `59ea64f8...a248a9`, the tested file. GitHub reports the same checksum. README and TECHNICAL.md have the final numbers, 574 tests pass.
+- 14:33: a fresh copy fetched 216 MB because of the website's branch. README now clones with `--depth 1` (40 MB).

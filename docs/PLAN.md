@@ -79,7 +79,7 @@ The runs, their hypotheses and the rules for keeping a change are in
 
 **C1. No training.** Goal: a clean clone shows a 3D view of the visitor's photo after two
 commands. The model is one file (about 50 MB) that the owner must publish. The code checks its
-SHA-256. Until it is published, `--model FILE` works. Files: `src/weights.py`. Test: a wrong or cut-off
+SHA-256. Published on 1 January 2027 as release v2.0 (671 MB). Files: `src/weights.py`. Test: a wrong or cut-off
 download is refused.
 
 **C2. Any photo.** PNG, JPG and TIFF, 8 or 16 bit, grey, transparent, turned by a phone, tiny or
