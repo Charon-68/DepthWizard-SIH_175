@@ -10,6 +10,7 @@
 - **Final test: done on 31 December 2026, never again.** France against laser: 7.58 m, elevation model alone 9.32 m (difference -1.74, range -2.38 to -1.19). American tiles: 3.98 m above ground, S4 4.57. India: **no gain measured** (Kerala ground 2.32 against 2.30, Chamoli 10.66 against 10.56). Things of 20 m and taller come out 12 m too low in France. The network does not change any more.
 - **Published on 1 January 2027** (Shourya's yes): release v2.0 on GitHub, `depthwizard-v2.safetensors`, 671 MB, the tested file C11b. README and TECHNICAL.md have the final numbers.
 - **Not done:** slides, reports, website and film with the final model (the website still shows C5b, the film C5).
+- **New Delhi, 1 January 2027:** DFC2023 (Shourya's download) has building heights there. Version 2.0 fails on them: 15.49 m, one guess for all buildings 9.63 m, 12.9 m too low. Running or planned: D1 and D2 (longer training), D3 (with these photos). Rules in `code/docs/EXPERIMENTS.md`. 36 photos of New Delhi are closed: score them once, and only if D3 passes.
 - **What holds us up:** nothing. Prajna works again since 31 December 2026.
 
 **Update, 31 December 2026, evening.** All in `code/docs/EXPERIMENTS.md`:

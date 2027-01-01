@@ -283,6 +283,35 @@ later version. The final test has been seen by now, so it cannot choose between 
 - **Limits:** the heights come from pairs of satellite photos and not from laser, with cells of about 2 m. All photos show a few square kilometres in the
   south-west of the city.
 
+**Result, 1 January 2027: version 2.0 is not of use there.** RMSE in metres, inside of buildings only (`experiments/scores/new_delhi/`):
+
+| | 36 validation photos | too low by | 59 other photos | too low by |
+|---|---|---|---|---|
+| Every building the average height of the 59 | 9.63 | 1.1 | 9.05 | 0.0 |
+| Version 1 | 20.99 | 18.6 | 19.55 | 17.4 |
+| S4 | 16.47 | 14.0 | 14.27 | 11.5 |
+| **Version 2.0** | **15.49** | **12.9** | **13.38** | **11.4** |
+
+- It is 5.86 m worse than the simplest guess (95% range 4.83 to 6.81). That guess knows how tall the quarter's buildings are on average, which no user
+  has. But a network that is of use should still be closer.
+- The buildings are 19 m tall on average, and it gives them about 7 m. Those of 20 m and taller are 23 m too low, nearly twice as much as in France.
+- It is better than S4 (by 0.97 m, range 0.28 to 1.70), and it partly knows which buildings are taller: correlation 0.45 and 0.63. So the order is
+  partly right and the size is wrong.
+- Not known: how much of this is due to the heights from satellite pairs.
+
+### D3: version 2.0 with buildings of New Delhi and nine other cities
+
+**Written on 1 January 2027, before it was sent.** D3 is trained as C10x was, with the photos of DFC2023 added: New Delhi (59 photos) is drawn as
+often as one American city, the nine other cities together twice as often. 8,800 steps instead of 7,050, so that all other photos are seen as often as before.
+
+- **D3 is better in New Delhi** if on the 36 validation photos its RMSE is below that of version 2.0 and also below the simplest guess (9.63 m), with the
+  95% range of both differences below zero.
+- **It may not get worse elsewhere:** the average of the five validation errors (6.40 m) may rise by 0.21 m at most, and no landscape by more than 0.2 m.
+- **It may not lift the ground:** nothing between the buildings has a known height, so a network could learn to lift everything. The mean height
+  that it gives 5 m and more away from buildings may be at most 1 m above that of version 2.0 (`experiments/scripts/delhi_outside.py`).
+- Only if all three hold, both are scored once on the 36 closed photos. That is the number to report.
+- One run. A winner is repeated with another random start before anything is built on it. Version 2.0 stays as it is.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was

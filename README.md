@@ -58,7 +58,8 @@ The gain is 1.74 m (95% range 1.19 to 2.38). Mean error 3.31 m, for the elevatio
 On 150 American tiles the heights above ground are 3.98 m off (RMSE). Other tiles of those cities were in the training.
 
 **In India no gain was measured.** On open ground in Kerala it is a tie (2.32 against 2.30 m). In six scenes in Chamoli ours is 10.66 m from a stereo
-surface that is itself metres off, the elevation model alone 10.56 m.
+surface that is itself metres off, the elevation model alone 10.56 m. On 95 satellite photos of New Delhi it gives buildings of 19 m on average only
+about 7 m ([test](docs/EXPERIMENTS.md#new-delhi-how-good-is-version-20-on-buildings-there)).
 
 Against SRTM, which shows no single buildings, the elevation model alone is closer (4.17 against 5.09 m). So you always get both versions as
 files, each with its own score.
@@ -73,7 +74,7 @@ A depth network, trained further on laser heights, says how far everything stand
 - **Tall things come out too low**, those of 20 m and more by about 12 m on average in France and 7 m in American cities.
 - **A wrong pixel size makes every height wrong.** GeoTIFFs carry it, other photos do not.
 - **Coarse photos add less detail.** Up to 10 m per pixel the photo helps, tested on reduced sharp photos only.
-- **No proven gain in India.** See above. No Indian place was in the training.
+- **No proven gain in India,** and buildings in New Delhi come out far too low. See above. No Indian place was in the training.
 - Not for rescue, building or flying. The heights are estimates, often several metres off.
 
 ## For developers

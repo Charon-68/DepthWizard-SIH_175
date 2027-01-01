@@ -188,7 +188,8 @@ files, each with its own score.
   the area: about 3 seconds for a square kilometre on a laptop. No photo of a real coarse sensor was tested.
 - **India: no proven gain.** In the closed squares of Kerala the final model ties with the elevation model alone on open ground (2.32 against
   2.30 m) and shows no gain on the 46 raised places (5.08 against 4.90 m). In Chamoli it is slightly farther from a stereo surface (10.66 against
-  10.56 m). See [EXPERIMENTS.md](EXPERIMENTS.md#the-final-test).
+  10.56 m). See [EXPERIMENTS.md](EXPERIMENTS.md#the-final-test). On satellite photos of New Delhi, buildings of 19 m on average come out at about 7 m, and
+  the error is larger than that of one guess for all ([test](EXPERIMENTS.md#new-delhi-how-good-is-version-20-on-buildings-there)).
 - **The elevation model has a date.** What was built since is missing in it, and the photo's detail
   replaces only part of that.
 
