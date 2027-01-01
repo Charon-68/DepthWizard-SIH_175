@@ -98,17 +98,25 @@ def _border(bands: np.ndarray, notes: list[str]) -> np.ndarray:
 
 
 def _to_eight_bits(bands: np.ndarray, valid: np.ndarray, notes: list[str]) -> np.ndarray:
-    """Stretch deeper pictures to 0..255, with one stretch for all bands to keep the colours."""
+    """
+    Stretch deeper pictures to 0..255, each colour by itself. Satellites give their colours in
+    different ranges, and one stretch for all makes the photo green (Cartosat-2S) or blue.
+    """
     if bands.dtype == np.uint8:
         return bands
     kind = f"{bands.dtype.itemsize * 8}-bit"
     bands = bands.astype(np.float32)
-    seen = bands[np.broadcast_to(valid, bands.shape) & np.isfinite(bands)]
-    if not seen.size:
+    seen = [band[valid & np.isfinite(band)] for band in bands]
+    if not all(values.size for values in seen):
         raise PhotoError("the photo has no usable pixels")
-    low, high = np.percentile(seen[:: max(1, seen.size // 1_000_000)], (0.5, 99.5))
-    notes.append(f"{kind} colours were stretched from {low:.6g}..{high:.6g} to 0..255")
-    stretched = (np.nan_to_num(bands, nan=low) - low) / max(high - low, 1e-9) * 255
+    seen = [values[:: max(1, values.size // 1_000_000)] for values in seen]
+    ranges = [np.percentile(values, (0.5, 99.5)) for values in seen]
+    whole = np.percentile(np.concatenate(seen), (0.5, 99.5))
+    ranges = [whole if low == high else (low, high) for low, high in ranges]  # a flat band
+    said = ", ".join(dict.fromkeys(f"{low:.6g}..{high:.6g}" for low, high in ranges))
+    notes.append(f"{kind} colours were stretched to 0..255, each by itself, from {said}")
+    low, high = (np.array(side, np.float32)[:, None, None] for side in zip(*ranges, strict=True))
+    stretched = (np.where(np.isnan(bands), low, bands) - low) / np.maximum(high - low, 1e-9) * 255
     return stretched.clip(0, 255).round().astype(np.uint8)
 
 

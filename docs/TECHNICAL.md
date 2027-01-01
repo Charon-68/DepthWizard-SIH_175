@@ -58,7 +58,7 @@ blue and green tin roofs. There is no true list for India here to count them.
 ## Reading the photo
 
 Any size, 8 to 32 bits, one to many bands, any coordinate system, turned or upside-down grids. Deeper
-colours are stretched once for all bands, so that hues stay. Empty borders are marked and never
+colours are stretched each by itself, since satellites give them in different ranges. Empty borders are marked and never
 become terrain. The size of a pixel is measured on the ground, because a degree or a web map metre
 is not a metre there. Very large photos are read smaller, and the program says so.
 

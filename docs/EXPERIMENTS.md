@@ -463,6 +463,22 @@ joined (0.6 m). **There are no true heights, so this is a look and no score.**
   than 0.2 m worse. If several pass, the one with the lowest average of both networks.
 - These scenes have chosen other things before. What passes is checked on other places before it is called better.
 
+**Result, 1 January 2027 (job 7673).** RMSE of the heights above ground in metres, mean of the 12 scenes, 95% range of the change in brackets:
+
+| | Version 2.0 | D4 | |
+|---|---|---|---|
+| Photo as it is, window 518 with 126 shared | 5.44 | 5.39 | |
+| Raw colours, one stretch for all | 5.54 | 5.43 | 0.9 and 0.6 m too low on average |
+| Raw colours, **one stretch for each** | **5.43** (-0.25 to +0.08) | **5.38** (-0.19 to +0.09) | **passed:** lower with both, no landscape more than 0.05 m worse |
+| Window 518 with 259 shared | 5.42 (-0.041 to +0.003) | 5.35 (-0.044 to -0.029) | **not passed:** the range of version 2.0 reaches above zero |
+| Window 770 with 252 shared | 5.58 (+0.05 to +0.22) | 5.52 (+0.08 to +0.19) | worse |
+| Window 1036 with 252 shared | 5.82 (+0.23 to +0.51) | 5.75 (+0.25 to +0.44) | worse |
+
+- **Colours:** built into the program on 1 January 2027 (`src/photo.py`). The gain is small and within chance, mostly in hilly places (0.39 and 0.20 m). All photos scored before have
+  8 bits and are read as before, so no earlier number changes.
+- **Windows:** seeing more at once makes it worse, since the networks learned from smaller pieces. So the square blocks in large forests stay a known weakness. What may help:
+  training with larger pieces, or with the elevation model as a second input.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was

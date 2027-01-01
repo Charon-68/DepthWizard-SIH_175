@@ -65,7 +65,7 @@ So we are closer to real heights and farther from SRTM, which shows no buildings
 
 **India, C10x against laser from space** (open ground / raised things): Imphal ours 1.02 / 2.64, elevation model alone 0.70 / 3.30. Near Kochi ours 2.00 / 6.38, alone 2.07 / 7.09. So raised things get better (few pieces: 41 and 60). Open ground gets worse in Imphal and is a tie near Kochi.
 
-**Weak spots:** things over 20 m come out too low (a 217 m tower in Basel became 44 m with the small network), India, no Cartosat photo tested, a large file (671 MB, 9 s for 1000 x 1000 pixels on this Mac, 32 s without graphics card).
+**Weak spots:** things over 20 m come out too low (a 217 m tower in Basel became 44 m with the small network), India, one Cartosat photo only looked at and without true heights (Bhubaneswar), height jumps in square blocks in large forests, a large file (671 MB, 9 s for 1000 x 1000 pixels on this Mac, 32 s without graphics card).
 
 **Joining with the elevation model stays as it is** (measured on 27 December, log of 09:00). Mirrored looks help a little everywhere (0.03 to 0.18 m). Use them in the final test or not: decide it in the protocol before the test.
 

@@ -69,17 +69,26 @@ def test_transparent_pixels_are_marked_not_black_ground(tmp_path):
     assert not photo.valid[:, :20].any() and photo.valid[:, 20:].all()
 
 
-def test_sixteen_bit_pictures_are_stretched_once_for_all_bands(tmp_path):
-    deep = picture().astype(np.uint16) * 7 + 100  # 11-bit data, as satellites deliver
-    path = write_tiff(tmp_path / "a.tif", deep.transpose(2, 0, 1))
-    photo = read_photo(path)
-    assert photo.rgb.max() > 240 and photo.rgb.min() < 15
-    # One stretch for all bands keeps the colours: red still equals green where it did before.
-    same = picture()[..., 0] == picture()[..., 1]
-    assert (photo.rgb[same][:, 0] == photo.rgb[same][:, 1]).all()
-    assert any("16-bit" in note for note in photo.notes)
-    Image.fromarray(deep[..., 0]).save(tmp_path / "grey16.png")
-    assert read_photo(tmp_path / "grey16.png").rgb.max() > 240
+def test_each_deep_colour_is_stretched_by_itself(tmp_path):
+    """Cartosat-2S gives its colours in different ranges. One stretch for all made photos green."""
+    ranges = np.array([[143, 516], [223, 518], [166, 315]])  # red, green, blue over Bhubaneswar
+    shares = np.random.default_rng(0).random((100, 120, 3))
+    raw = (ranges[:, 0] + shares * (ranges[:, 1] - ranges[:, 0])).round().astype(np.uint16)
+    photo = read_photo(write_tiff(tmp_path / "a.tif", raw.transpose(2, 0, 1)))
+    assert np.ptp(photo.rgb.mean((0, 1))) < 6  # no colour rules
+    assert (photo.rgb.max((0, 1)) > 240).all() and (photo.rgb.min((0, 1)) < 15).all()
+    assert any("16-bit" in note and "itself" in note for note in photo.notes)
+    Image.fromarray(raw[..., 0]).save(tmp_path / "grey16.png")
+    grey = read_photo(tmp_path / "grey16.png").rgb
+    assert grey.max() > 240 and (grey[..., 0] == grey[..., 2]).all()
+
+
+def test_a_deep_colour_without_any_range_does_not_turn_black(tmp_path):
+    """A band that is the same everywhere has no range of its own, so it is read like the others."""
+    slope = np.linspace(200, 800, 12000).reshape(100, 120)
+    raw = np.stack([slope, slope, np.full((100, 120), 500)])
+    photo = read_photo(write_tiff(tmp_path / "a.tif", raw.astype(np.uint16)))
+    assert 100 < photo.rgb[..., 2].mean() < 155
 
 
 def test_geotiff_gives_ground_pixel_size_and_place(tmp_path):
@@ -183,19 +192,19 @@ def test_a_photo_of_nothing_gets_a_warning(tmp_path):
 
 def test_four_unnamed_satellite_bands_are_blue_green_red_infrared(tmp_path):
     """Cartosat, Sentinel-2 and others order them by wavelength. Aerial files say what is red."""
-    red, green, blue = (np.full((60, 80), v, np.uint16) for v in (900, 600, 300))
-    red[:5], green[:5], blue[:5] = 100, 100, 100  # a dark corner, so that there is a range
+    red, green, blue = np.full((3, 60, 80), 100, np.uint16)
+    red[:, :60], green[:, :30], blue[:, 60:] = 900, 900, 900  # red at [30, 40]
     infrared = np.full((60, 80), 1000, np.uint16)
     path = write_tiff(tmp_path / "a.tif", [blue, green, red, infrared], photometric="MINISBLACK")
     photo = read_photo(path)
-    assert photo.rgb[30, 30, 0] > photo.rgb[30, 30, 1] > photo.rgb[30, 30, 2]
+    assert photo.rgb[30, 40].tolist() == [255, 0, 0]
     assert any("infrared" in note and "--bands" in note for note in photo.notes)
     chosen = read_photo(path, bands=(1, 2, 3))
-    assert chosen.rgb[30, 30, 2] > chosen.rgb[30, 30, 0] and not any(
+    assert chosen.rgb[30, 40].tolist() == [0, 0, 255] and not any(
         "infrared" in note for note in chosen.notes)
     eight = write_tiff(tmp_path / "b.tif", [b // 4 for b in (red, green, blue, infrared)],
                        photometric="RGB", alpha="NO")
-    assert read_photo(eight).rgb[30, 30, 0] > read_photo(eight).rgb[30, 30, 2]
+    assert read_photo(eight).rgb[30, 40, 0] > read_photo(eight).rgb[30, 40, 2]
 
 
 @pytest.mark.parametrize("bands", [(1, 2), (1, 2, 9), (0, 1, 2)])
