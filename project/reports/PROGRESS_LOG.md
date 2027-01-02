@@ -417,3 +417,8 @@ Plan: PLAN_2026-12-27_EIGHT_JOBS.md.
 - 23:19: **D4b, the repeat of D4, passes all three rules too:** buildings in New Delhi 6.63 m (D4 6.23 m, version 2.0 15.49 m), elsewhere 6.39 m (6.40 m), away from buildings 1.42 m (1.32 m). D4 is the network to build on. Not published, an uncertainty map is missing.
 - 23:28: **Hong Kong became training tiles:** 48 sheets from two districts (`scripts/hongkong_to_tiles.py`, tested), 36 are used. The plan and the rules of H1 are written. Publishing D4 waits for Hong Kong (decided by Shourya).
 - 23:32: **H1 (job 7764) and H1b (job 7768) sent**, 10,000 steps each, after the plan was published (ab6c0a9). H1 has started, H1b waits for a GPU.
+
+## 2 January 2027
+
+- 18:55: **H1 and H1b finished (00:52).** No harm elsewhere: average 6.32 and 6.36 m (partners 6.41 and 6.39 m). New Delhi just within the limit: 6.87 m on average, 6.93 m allowed, but worse than D4 and D4b (6.43 m). Tall things in Atlanta did not get better (0.1 m). The connection to Prajna had been lost overnight, the trainings were not touched by that.
+- 18:55: **The open test district of Hong Kong turned out to be a wooded mountain.** Towers are therefore judged on T11-SW-B, the old rule is scored as well, and two new closed districts (T11-SE-A, T7-SW-C) are loading. Written in `EXPERIMENTS.md` before any network saw either.

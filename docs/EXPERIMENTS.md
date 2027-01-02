@@ -517,6 +517,28 @@ ranges below zero.
 - "Better at tall buildings in new cities" may only be said if things of 20 m and more in Atlanta come out at least 1 m less too low in both pairs. Hong Kong alone does not show that.
 - What could go wrong: the network learns "dense city means towers" and lifts ordinary streets elsewhere. Rules 2 and 3 watch for that.
 
+**Rules 2 and 3, read on 2 January 2027.** Both hold, rule 3 only just.
+
+| | D4 | H1 | D4b | H1b |
+|---|---|---|---|---|
+| Average of the five validation errors | 6.41 | 6.32 | 6.39 | 6.36 |
+| Largest loss in one landscape (0.2 allowed) | | 0.06 (Atlanta) | | 0.04 (forest) |
+| New Delhi, buildings on the 36 open photos | 6.23 | 6.66 | 6.63 | 7.08 |
+| Atlanta, 20 m and taller: too low by | 15.0 | 14.9 | 14.8 | 14.8 |
+
+New Delhi: 6.87 m on average, 6.93 m was the limit. H1b is clearly worse there than D4b: +0.45 m (+0.13 to +0.76). **Tall things in Atlanta did not get better**
+(0.1 m, 1 m was asked), so "better at tall buildings in new cities" may not be said of H1, whatever Hong Kong shows.
+
+**The test districts, changed on 2 January 2027 before any network saw them.** The heights of both were looked at, and the rule above for changing places was badly made.
+Eight sheets of T7-NW-C have 1% of their area above 20 m, so by its letter the district stays the open one. But it is a wooded mountain: what is tall there is almost only trees, 99% of it
+below 30 m. It cannot say anything about towers. T11-SW-B is the city. Therefore:
+
+- **The rule as first written is still scored and reported**, on all 25 sheets of T7-NW-C.
+- **Rule 1 is decided on T11-SW-B**, with the same limits. Nine sheets count: 11SW3B, 4B, 5A, 5B, 8D, 9A, 9C, 9D and 10D. Left out by the old limits: lean of 0.08 or more (4D, 5C, 8B, 10C,
+  13B, 14A, 14B, 15A, 15B) and less than 10% measured (4A, 4C, 9B, 10A, 10B). In 3B and 9A, and in all of T7-NW-C, too little is tall to measure the lean.
+- **The closed districts are new:** T11-SE-A (Hong Kong Island, east) and T7-SW-C (Tsuen Wan), chosen from the map before their heights were fetched. Same limits for their sheets.
+- This was changed after rules 2 and 3 were known, which is why both versions are reported.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was
