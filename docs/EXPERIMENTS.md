@@ -539,6 +539,22 @@ below 30 m. It cannot say anything about towers. T11-SW-B is the city. Therefore
 - **The closed districts are new:** T11-SE-A (Hong Kong Island, east) and T7-SW-C (Tsuen Wan), chosen from the map before their heights were fetched. Same limits for their sheets.
 - This was changed after rules 2 and 3 were known, which is why both versions are reported.
 
+**Rule 1, scored on 2 January 2027 (job 10135). H1 is taken by the changed rule. By the rule as first written it would have failed.** RMSE in metres, 95% range of the change in brackets.
+
+| | D4 | H1 | change | D4b | H1b | change |
+|---|---|---|---|---|---|---|
+| **City, T11-SW-B (9 sheets), 20 m and taller** | 52.8 | 42.8 | **-19%**, -10.0 (-12.5 to -7.3) | 53.4 | 44.9 | **-16%**, -8.4 (-10.1 to -6.0) |
+| City, all heights | 26.0 | 21.7 | -4.3 (-5.2 to -3.2) | 26.2 | 22.6 | -3.6 (-4.5 to -2.5) |
+| City, 10 to 20 m | 9.2 | 11.2 | +2.0 (+1.1 to +2.7) | 8.9 | 10.8 | +1.9 (+0.8 to +2.4) |
+| City, 20 m and taller: too low by | 37.3 | 27.3 | | 38.9 | 29.3 | |
+| **Wooded mountain, T7-NW-C (25 sheets), 20 m and taller** | 8.5 | 9.7 | **+14%**, +1.2 (+0.8 to +1.7) | 7.0 | 9.8 | **+39%**, +2.8 (+2.2 to +3.3) |
+| Wooded mountain, all heights | 4.7 | 4.1 | -0.5 (-0.7 to -0.4) | 5.2 | 4.0 | -1.2 (-1.4 to -1.0) |
+
+- Towers in an unseen part of a city that was trained are clearly better, and still 27 m too low on average (things of 20 m and more are 66 m tall there on average).
+- It costs something: things of 10 to 20 m in the city get worse by 2 m, tall trees on the mountain by 1 to 3 m.
+- It does not carry over to Atlanta or New Delhi, see above. So this is knowledge of Hong Kong, not of towers in general.
+- Next: the one scoring on the closed districts, H1 against D4 and version 2.0, both districts together.
+
 ## The final test
 
 Written on 26 December 2026, before the cluster runs and before any network has seen these files. **It was
